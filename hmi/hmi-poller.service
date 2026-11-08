@@ -1,0 +1,19 @@
+[Unit]
+Description=IHM de reference Modbus/TCP (lab OT-SOC, baseline)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=hmi
+WorkingDirectory=/opt/ot-soc/hmi
+ExecStart=/opt/ot-soc/hmi/.venv/bin/python hmi_poller.py --plc 10.50.10.10 --csv /var/log/ot-soc/hmi_baseline.csv
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/log/ot-soc
+
+[Install]
+WantedBy=multi-user.target

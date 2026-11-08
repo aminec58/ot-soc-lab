@@ -1,0 +1,54 @@
+# IHM de référence — hmi_poller.py
+
+Seul maître Modbus/TCP autorisé de la cellule. Il produit le trafic de référence que la sonde Zeek apprendra : tout écart à ce comportement devient un signal de détection.
+
+- **Lecture seule** : FC1 et FC3 uniquement, aucune écriture n'est jamais émise.
+- **Une session TCP persistante**, transaction ID +1 par requête.
+- **Deux classes de polling** : 1 s pour les états et mesures (coils 0–3, HR 0–4), 10 s pour les consignes (HR 1024–1027).
+- **Période stable** : échéances calées sur une horloge monotone, sans dérive ni rafale de rattrapage.
+- **Robuste** : reconnexion avec backoff (1, 2, 4… 30 s), arrêt propre sur SIGINT/SIGTERM.
+- **Vérité terrain** : journal CSV optionnel des valeurs lues, à corréler avec les logs Zeek.
+
+## Installation sur ot-hmi01
+
+Pendant la phase d'installation (carte NAT présente), depuis la racine du dépôt :
+
+```bash
+sudo apt install -y python3-venv
+sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin hmi
+sudo install -d /opt/ot-soc/hmi
+sudo install -d -o hmi -g hmi /var/log/ot-soc
+sudo cp hmi/hmi_poller.py hmi/requirements.txt /opt/ot-soc/hmi/
+sudo python3 -m venv /opt/ot-soc/hmi/.venv
+sudo /opt/ot-soc/hmi/.venv/bin/pip install -r /opt/ot-soc/hmi/requirements.txt
+```
+
+Premier échange avec l'automate (10 cycles, une ligne par cycle) :
+
+```bash
+/opt/ot-soc/hmi/.venv/bin/python /opt/ot-soc/hmi/hmi_poller.py --plc 10.50.10.10 --cycles 10 -v
+```
+
+Service permanent :
+
+```bash
+sudo cp hmi/hmi-poller.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now hmi-poller
+journalctl -u hmi-poller -f
+```
+
+L'unité tourne sous l'utilisateur `hmi`, avec un système de fichiers en lecture seule hors `/var/log/ot-soc` (`ProtectSystem=strict`).
+
+## Options
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `--plc` | 10.50.10.10 | IP de l'automate |
+| `--port` | 502 | Port Modbus/TCP |
+| `--unit` | 1 | Unit ID |
+| `--periode` | 1.0 | Période de la classe rapide (s) |
+| `--lent` | 10 | Classe lente = 1 cycle sur N |
+| `--csv` | — | Journal CSV des valeurs lues |
+| `--cycles` | 0 | Nombre de cycles (0 = infini) |
+| `-v` | — | Une ligne de log par cycle |

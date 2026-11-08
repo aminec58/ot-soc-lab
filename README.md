@@ -31,7 +31,7 @@ Le lab prolonge mon Home SOC vers l'OT.
 - **Sonde passive** : interface d'écoute sans IP, en promiscuité sur le segment ; sous VMware Workstation, c'est l'équivalent fonctionnel d'un port miroir.
 - **Station en lecture seule** : l'IHM n'émet que FC1 et FC3 ; toute écriture est anormale par construction.
 
-Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md)
+Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md) · [baseline](docs/baseline.md)
 
 ## Détections visées
 
@@ -49,22 +49,29 @@ Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Mo
 ot-soc-lab/
 ├── docs/
 │   ├── architecture.md     décisions, schéma, plan d'adressage, sonde
-│   └── carte-modbus.md     coils et registres exposés par l'automate
-└── plc/
-    ├── station_pompage.st  programme IEC 61131-3 (ST) de la station
-    ├── tests/              tests unitaires STruC++
+│   ├── carte-modbus.md     coils et registres exposés par l'automate
+│   └── baseline.md         trafic de référence attendu, vérifications
+├── plc/
+│   ├── station_pompage.st  programme IEC 61131-3 (ST) de la station
+│   ├── tests/              tests unitaires STruC++
+│   └── README.md
+└── hmi/
+    ├── hmi_poller.py       maître Modbus/TCP de référence (lecture seule)
+    ├── hmi-poller.service  unité systemd
+    ├── requirements.txt
     └── README.md
 ```
 
 ## Démarrage
 
 - **Automate** — compiler `plc/station_pompage.st` avec OpenPLC Editor v4 et le téléverser sur le runtime : [plc/README.md](plc/README.md)
+- **IHM** — installer `hmi/hmi_poller.py` en service systemd sur ot-hmi01 : [hmi/README.md](hmi/README.md)
 
 ## Avancement
 
 | Jalon | Contenu | État |
 |---|---|---|
-| 1 | Automate, IHM de référence, réseau isolé | En cours |
+| 1 | Automate, IHM de référence, réseau isolé | Code testé hors runtime ; validation sur le runtime réel à faire |
 | 2 | Sonde Zeek (parser Modbus + ICSNPP), export Elastic / Wazuh, dashboard OT | À faire |
 | 3 | Règles de détection et scénarios de test documentés | À faire |
 | 4 | Détection d'anomalies par IA sur `modbus.log` | À faire |
