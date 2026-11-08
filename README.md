@@ -31,7 +31,7 @@ Le lab prolonge mon Home SOC vers l'OT.
 - **Sonde passive** : interface d'écoute sans IP, en promiscuité sur le segment ; sous VMware Workstation, c'est l'équivalent fonctionnel d'un port miroir.
 - **Station en lecture seule** : l'IHM n'émet que FC1 et FC3 ; toute écriture est anormale par construction.
 
-Détails : [architecture et plan d'adressage](docs/architecture.md)
+Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md)
 
 ## Détections visées
 
@@ -42,6 +42,23 @@ Détails : [architecture et plan d'adressage](docs/architecture.md)
 | Scan / énumération | Unit ID ≠ 1, balayage de plages de registres, réponses d'exception | Reconnaissance qui précède une action ciblée sur l'automate. |
 | Valeur hors plage / rafale d'écritures | Écart aux valeurs et aux volumes de la baseline | Manipulation du procédé : une consigne de démarrage pompe passée à 0 vide la cuve jusqu'à l'alarme LL et coupe la distribution. |
 | Rupture de périodicité | Intervalle de polling différent de 1 s / 10 s | Le polling OT est très régulier : une rupture trahit un maître concurrent, une injection ou une IHM tombée. |
+
+## Structure du dépôt
+
+```text
+ot-soc-lab/
+├── docs/
+│   ├── architecture.md     décisions, schéma, plan d'adressage, sonde
+│   └── carte-modbus.md     coils et registres exposés par l'automate
+└── plc/
+    ├── station_pompage.st  programme IEC 61131-3 (ST) de la station
+    ├── tests/              tests unitaires STruC++
+    └── README.md
+```
+
+## Démarrage
+
+- **Automate** — compiler `plc/station_pompage.st` avec OpenPLC Editor v4 et le téléverser sur le runtime : [plc/README.md](plc/README.md)
 
 ## Avancement
 
