@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Données de lab : captures et journaux ne sont jamais versionnés
+*.pcap
+*.pcapng
+*.csv
+*.log
+*.log.gz
+
+# Build OpenPLC / compilation
+build/
+*.o
+
+# Éditeurs et OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env

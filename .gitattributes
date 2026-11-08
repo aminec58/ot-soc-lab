@@ -1,0 +1,5 @@
+# Fichiers déployés sur des VMs Linux : fins de ligne LF partout
+* text=auto eol=lf
+
+*.pcap   binary
+*.pcapng binary
