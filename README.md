@@ -31,7 +31,7 @@ Le lab prolonge mon Home SOC vers l'OT.
 - **Sonde passive** : interface d'écoute sans IP, en promiscuité sur le segment ; sous VMware Workstation, c'est l'équivalent fonctionnel d'un port miroir.
 - **Station en lecture seule** : l'IHM n'émet que FC1 et FC3 ; toute écriture est anormale par construction.
 
-Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md) · [baseline](docs/baseline.md)
+Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md) · [baseline](docs/baseline.md) · [analyse des dossiers de référence](docs/analyse-dossiers.md)
 
 ## Détections visées
 
@@ -50,7 +50,8 @@ ot-soc-lab/
 ├── docs/
 │   ├── architecture.md     décisions, schéma, plan d'adressage, sonde
 │   ├── carte-modbus.md     coils et registres exposés par l'automate
-│   └── baseline.md         trafic de référence attendu, vérifications
+│   ├── baseline.md         trafic de référence attendu, vérifications
+│   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── plc/
 │   ├── station_pompage.st  programme IEC 61131-3 (ST) de la station
 │   ├── tests/              tests unitaires STruC++
