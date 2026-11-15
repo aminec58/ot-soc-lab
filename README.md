@@ -73,7 +73,7 @@ ot-soc-lab/
 | Jalon | Contenu | État |
 |---|---|---|
 | 1 | Automate, IHM de référence, réseau isolé | Code testé hors runtime ; validation sur le runtime réel à faire |
-| 2 | Sonde Zeek (parser Modbus + ICSNPP), export Elastic / Wazuh, dashboard OT | À faire |
+| 2 | Sonde Zeek (parser Modbus + ICSNPP), export Elastic / Wazuh, dashboard OT | Cadré (dossiers de référence analysés) ; implémentation à faire |
 | 3 | Règles de détection et scénarios de test documentés | À faire |
 | 4 | Détection d'anomalies par IA sur `modbus.log` | À faire |
 
