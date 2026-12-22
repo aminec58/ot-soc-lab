@@ -6,10 +6,13 @@ venv/
 
 # Données de lab : captures et journaux ne sont jamais versionnés
 *.pcap
+*.pcap.*
 *.pcapng
+*.pcapng.*
+*.cap
 *.csv
 *.log
-*.log.gz
+*.log.*
 
 # Build OpenPLC / compilation
 build/
@@ -22,5 +25,21 @@ build/
 .DS_Store
 Thumbs.db
 
-# Secrets
+# Secrets : environnement, clés privées, certificats, magasins de clés
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.cer
+*.der
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+*.kdbx
+id_rsa*
+id_ecdsa*
+id_ed25519*
