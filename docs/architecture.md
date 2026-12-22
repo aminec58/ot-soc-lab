@@ -9,6 +9,7 @@ Référence du jalon 1 : réseau, rôles des machines, choix de conception. Sert
 - **Cellule OT plate** (Purdue N1–N2 dans une même zone IEC 62443), isolée sur un VMnet host-only sans passerelle ni DHCP.
 - **Sonde passive** : interface d'écoute sans IP, en promiscuité sur le VMnet OT. VMware Workstation n'a pas de SPAN configurable ; une carte en promiscuité sur le même VMnet reçoit tout le trafic du segment (comportement hub), ce qui en fait l'équivalent fonctionnel d'un port miroir.
 - **Station en lecture seule** : l'IHM n'émet que FC1 et FC3. Toute écriture (FC5/6/15/16) est anormale par construction.
+- **Pas d'agent Wazuh sur l'automate** : pour joindre le SOC, il faudrait une seconde carte réseau sur ot-plc01, et un automate compromis pourrait servir de passage vers la zone SOC. La cellule est surveillée par la seule sonde Zeek. Contrepartie assumée : les journaux internes de la VM automate et le contenu des échanges TLS sur 8443 ne sont pas visibles.
 
 ## Schéma
 
@@ -48,6 +49,6 @@ Référence du jalon 1 : réseau, rôles des machines, choix de conception. Sert
 - `local.zeek` : `policy/tuning/json-logs` (requis par l'intégration Elastic), `policy/protocols/modbus/known-masters-slaves` (known_modbus.log). `policy/protocols/modbus/track-memmap` reste désactivé : bruyant et inadapté à la détection d'écriture, voir [analyse des dossiers](analyse-dossiers.md).
 - ICSNPP-Modbus (CISA) via `zkg install icsnpp-modbus` : modbus_detailed.log (adresses, quantités, valeurs) + logs mask_write / read_write_multiple / read_device_identification.
 - Script de détection maison (jalon 3) → notice.log, paramétré par la baseline de l'IHM de référence.
-- Export : Elastic Agent + intégration Zeek (flux modbus, conn, notice, known_*), intégration Custom Logs pour les logs ICSNPP ; agent Wazuh lisant notice.log en JSON + règles locales → TheHive.
+- Export : Elastic Agent + intégration Zeek (flux modbus, conn, notice, known_*), intégration Custom Logs pour les logs ICSNPP ; agent Wazuh de la sonde lisant notice.log en JSON + règles locales → TheHive.
 - Horloge : synchro VMware Tools sur toutes les VMs (la cellule OT n'a pas de NTP).
 - Baseline : 24 h de pcap sur ens37, rejouée avec `zeek -Cr` pendant le développement des règles.

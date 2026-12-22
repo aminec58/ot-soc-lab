@@ -29,7 +29,8 @@ Le lab est en **v4**, API **HTTPS 8443**. Conséquences :
   le flux est TLS, Zeek voit `ssl.log`/`conn.log`, pas d'URI en clair.
 - Décision : détecter la **connexion** au plan d'ingénierie hors session planifiée
   (`ssl.log` vers 8443 depuis une IP non autorisée), et documenter l'inspection d'URI comme
-  **angle mort réseau** relevant de l'agent Wazuh sur l'hôte OpenPLC.
+  **angle mort réseau** assumé : pas d'agent Wazuh sur l'automate, pour garder la cellule
+  isolée (voir [architecture](architecture.md)).
 
 Partout où les dossiers écrivent « 8080 » ou « v3 » : à remplacer.
 
