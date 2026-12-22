@@ -19,7 +19,7 @@ Mapping par défaut d'OpenPLC (identique v3/v4), unit ID 1.
 | HR (FC3) | 1027 | %MW3 sp_th | Très haut HH (950) | **Prise en compte** |
 
 - Le runtime v4 ne sert que l'unit 1 : toute autre valeur reçoit l'exception 0x0B (Gateway Target Device Failed to Respond).
-- Sous Editor v4, vérifier dans l'écran d'adressage Modbus que %MW démarre bien à 1024 (l'adresse d'un segment bouge si un segment précédent est réduit).
+- Sous Editor v4, fixer le nombre de `%QW` à 1024 dans la configuration du serveur Modbus. Les segments se suivent : sans valeur fixée, l'Editor 4.4.1 réserve seulement les 5 mots utilisés par le programme et `%MW0` passe à l'adresse 5 au lieu de 1024.
 
 ## Conséquences pour la détection
 

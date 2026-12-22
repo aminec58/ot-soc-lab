@@ -16,7 +16,7 @@ Les consignes `%MW0`–`%MW3` ne sont pas bornées, volontairement : les scénar
 
 1. Coller le code ST dans le projet, **sans** le bloc `CONFIGURATION` final (réservé à v3 et à STruC++ en ligne de commande).
 2. Dans `Res0`, créer une tâche cyclique de **100 ms** (la constante `CYCLE_S` du modèle en dépend) et une instance de `station_pompage`.
-3. Vérifier dans l'écran d'adressage Modbus que `%MW0` est bien à l'adresse 1024.
+3. Dans **Servers > ModbusServer**, activer le serveur sur le port 502 et fixer le nombre de `%QW` à **1024**. Sans cette valeur, l'Editor 4.4.1 dimensionne le segment d'après le programme (5 mots) et place `%MW0` à l'adresse 5 : l'IHM ne lirait plus les consignes. Vérifier ensuite que `%MW0` est à l'adresse 1024.
 4. Compiler, puis téléverser sur le runtime (`https://10.50.10.10:8443`).
 
 Sous OpenPLC v3 (fin de vie), le fichier complet, bloc `CONFIGURATION` compris, se téléverse tel quel par l'interface web.
