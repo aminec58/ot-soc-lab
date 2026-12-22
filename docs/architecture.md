@@ -1,6 +1,6 @@
 # Architecture du lab
 
-Référence du jalon 1 : réseau, rôles des machines, choix de conception. Sert de base aux règles Zeek du jalon 2.
+Référence du jalon 1 : réseau, rôles des machines, choix de conception. Sert de base à la sonde (jalon 2) et aux règles Zeek (jalon 3).
 
 ## Décisions
 
@@ -45,7 +45,7 @@ Référence du jalon 1 : réseau, rôles des machines, choix de conception. Sert
 
 - VM `soc-zeek01` : Ubuntu Server 24.04, 2 vCPU, 4 Go RAM, 40 Go ; ens33 sur le VMnet SOC (10.50.20.30), ens37 sur VMnet10 sans IP (promisc, `arp off`, GRO/LRO désactivés).
 - Zeek 9.0 LTS (paquet OBS `zeek-9.0`, préfixe `/opt/zeek`), zeekctl en standalone sur ens37, `networks.cfg` = 10.50.10.0/24.
-- `local.zeek` : `policy/tuning/json-logs` (requis par l'intégration Elastic), `policy/protocols/modbus/known-masters-slaves` (known_modbus.log), `policy/protocols/modbus/track-memmap` (modbus_register_change.log).
+- `local.zeek` : `policy/tuning/json-logs` (requis par l'intégration Elastic), `policy/protocols/modbus/known-masters-slaves` (known_modbus.log). `policy/protocols/modbus/track-memmap` reste désactivé : bruyant et inadapté à la détection d'écriture, voir [analyse des dossiers](analyse-dossiers.md).
 - ICSNPP-Modbus (CISA) via `zkg install icsnpp-modbus` : modbus_detailed.log (adresses, quantités, valeurs) + logs mask_write / read_write_multiple / read_device_identification.
 - Script de détection maison (jalon 3) → notice.log, paramétré par la baseline de l'IHM de référence.
 - Export : Elastic Agent + intégration Zeek (flux modbus, conn, notice, known_*), intégration Custom Logs pour les logs ICSNPP ; agent Wazuh lisant notice.log en JSON + règles locales → TheHive.

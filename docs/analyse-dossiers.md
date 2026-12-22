@@ -44,11 +44,16 @@ Partout où les dossiers écrivent « 8080 » ou « v3 » : à remplacer.
    reste — c'est exactement le signal exploité. La baseline n'ayant qu'une seule unit, le
    seuil « > 3 unit IDs distincts » est sans faux positif possible ici : à présenter comme
    force de l'architecture plate.
-3. **`track-memmap` ≠ détection d'écriture.** `modbus_register_change.log` se construit sur
-   les **réponses** FC3 relues par l'IHM. L'IHM du lab ne relit pas après écriture : une
-   écriture furtive reste invisible côté memmap. La détection d'écriture **doit** s'appuyer
-   sur les events `modbus_write_single_register_request` et
-   `modbus_write_multiple_registers_request`, pas sur track-memmap.
+3. **`track-memmap` ≠ détection d'écriture : script désactivé.** `modbus_register_change.log`
+   se construit sur les **réponses** FC3, jamais sur les requêtes d'écriture. L'IHM relit les
+   consignes 1024–1027 toutes les 10 s : une consigne modifiée durablement y apparaît, mais
+   avec jusqu'à 10 s de retard et attribuée à la connexion de l'IHM, pas à celle de
+   l'attaquant. Une valeur modifiée puis rétablie entre deux lectures reste invisible, tout
+   comme une écriture sur les coils (FC1 non suivi). Le heartbeat (HR 4) ajoute en plus
+   environ une ligne par seconde. La détection d'écriture **doit** s'appuyer sur les events de
+   requête : `modbus_write_single_coil_request` (FC5), `modbus_write_single_register_request`
+   (FC6), `modbus_write_multiple_coils_request` (FC15) et
+   `modbus_write_multiple_registers_request` (FC16).
 4. **Nommage des champs JSON Wazuh.** `id.orig_h` (clés à points) vs sous-logs ICSNPP qui
    utilisent parfois `source_h` / `destination_p` : à valider avec `wazuh-logtest` sur un
    échantillon avant de figer les `<field>`.
