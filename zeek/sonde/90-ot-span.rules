@@ -1,0 +1,1 @@
+ACTION=="add|move", SUBSYSTEM=="net", ENV{INTERFACE}=="ot-span", RUN+="/usr/sbin/sysctl -w net.ipv6.conf.ot-span.disable_ipv6=1"

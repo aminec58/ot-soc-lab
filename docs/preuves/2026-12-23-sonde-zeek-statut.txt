@@ -1,0 +1,35 @@
+[soc-zeek01 2026-12-23 14:58:12 CET] $ lsb_release -ds; uname -r
+Ubuntu 24.04.5 LTS
+6.8.0-163-generic
+
+[soc-zeek01 2026-12-23 14:58:12 CET] $ zeek --version
+zeek version 9.0.2
+
+[soc-zeek01 2026-12-23 14:58:12 CET] $ dpkg-query -W 'zeek*' | awk '$2'
+zeek-9.0	9.0.2-0
+zeek-9.0-btest	9.0.2-0
+zeek-9.0-btest-data	9.0.2-0
+zeek-9.0-client	9.0.2-0
+zeek-9.0-core	9.0.2-0
+zeek-9.0-core-dev	9.0.2-0
+zeek-9.0-spicy-dev	9.0.2-0
+zeek-9.0-zkg	9.0.2-0
+zeekctl-9.0	9.0.2-0
+
+[soc-zeek01 2026-12-23 14:58:12 CET] $ cat /etc/apt/sources.list.d/security-zeek.list
+deb [signed-by=/etc/apt/keyrings/security_zeek.gpg] https://download.opensuse.org/repositories/security:/zeek/xUbuntu_24.04/ /
+
+[soc-zeek01 2026-12-23 14:58:12 CET] $ gpg --show-keys --with-fingerprint /etc/apt/keyrings/security_zeek.gpg
+pub   rsa4096 2024-09-23 [SC] [expires: 2029-01-26]
+      F9FA 0223 B56B 116C 3637  37EF 5DA5 7BDD 6DD7 85CA
+uid                      security OBS Project <security@build.opensuse.org>
+
+
+[soc-zeek01 2026-12-23 14:58:12 CET] $ zeekctl status
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   1409   23 Dec 11:04:34
+
+[soc-zeek01 2026-12-23 14:58:13 CET] $ systemctl is-enabled zeek; systemctl is-active zeek; cat /etc/cron.d/zeekctl
+enabled
+active
+*/5 * * * * root /opt/zeek/bin/zeekctl cron
