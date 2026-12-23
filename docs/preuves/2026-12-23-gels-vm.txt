@@ -1,0 +1,13 @@
+# VMs alors stockees sur le disque externe USB. Heures UTC (ajouter 1 h). [extrait] : commandes disque de plus de 40 s
+[PC Windows 2026-12-23 14:59:06] C:/LAB-OT> grep -HE 'Command .* took [4-9][0-9]\.' ot-plc01/vmware*.log ot-hmi01/vmware*.log | uniq
+ot-plc01/vmware-0.log:2026-12-23T07:32:55.775Z In(05) vmx scsi0:0: Command WRITE(10) took 43.426 seconds (ok)
+ot-plc01/vmware-0.log:2026-12-23T07:32:55.775Z In(05) vmx scsi0:0: Command WRITE(10) took 43.940 seconds (ok)
+ot-plc01/vmware-0.log:2026-12-23T07:32:55.775Z In(05) vmx scsi0:0: Command WRITE(10) took 43.426 seconds (ok)
+ot-plc01/vmware-0.log:2026-12-23T07:32:55.775Z In(05) vmx scsi0:0: Command WRITE(10) took 43.425 seconds (ok)
+ot-plc01/vmware-0.log:2026-12-23T07:32:55.775Z In(05) vmx scsi0:0: Command WRITE(10) took 41.370 seconds (ok)
+ot-plc01/vmware-0.log:2026-12-23T07:32:55.775Z In(05) vmx scsi0:0: Command WRITE(10) took 43.426 seconds (ok)
+ot-plc01/vmware.log:2026-12-23T08:20:05.204Z In(05) vmx scsi0:0: Command WRITE(10) took 53.913 seconds (ok)
+ot-hmi01/vmware-2.log:2026-12-23T08:05:57.904Z In(05) vmx scsi0:0: Command WRITE(10) took 48.130 seconds (ok)
+ot-hmi01/vmware-2.log:2026-12-23T08:05:57.904Z In(05) vmx scsi0:0: Command WRITE(10) took 45.064 seconds (ok)
+ot-hmi01/vmware-2.log:2026-12-23T08:05:57.904Z In(05) vmx scsi0:0: Command WRITE(10) took 49.480 seconds (ok)
+ot-hmi01/vmware-2.log:2026-12-23T08:05:57.904Z In(05) vmx scsi0:0: Command WRITE(10) took 45.064 seconds (ok)

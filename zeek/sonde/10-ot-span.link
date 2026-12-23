@@ -1,0 +1,11 @@
+# Carte d'ecoute passive du segment OT (VMnet10)
+[Match]
+PermanentMACAddress=XX:XX:XX:XX:XX:XX
+
+[Link]
+Name=ot-span
+GenericReceiveOffload=no
+LargeReceiveOffload=no
+TCPSegmentationOffload=no
+TCP6SegmentationOffload=no
+GenericSegmentationOffload=no

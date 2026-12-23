@@ -1,0 +1,120 @@
+[soc-zeek01 2026-12-23 14:58:14 CET] $ cat /opt/zeek/etc/node.cfg
+# Sonde passive du lab OT-SOC
+[zeek]
+type=standalone
+host=localhost
+interface=ot-span
+
+[soc-zeek01 2026-12-23 14:58:14 CET] $ cat /opt/zeek/etc/networks.cfg
+# Cellule OT surveillee
+10.50.10.0/24    Cellule OT (Modbus/TCP)
+
+[soc-zeek01 2026-12-23 14:58:14 CET] $ grep -vE '^[[:space:]]*(#|$)' /opt/zeek/share/zeek/site/local.zeek
+redef digest_salt = "Please change this value.";
+@load misc/loaded-scripts
+@load misc/capture-loss
+@load misc/stats
+@load frameworks/software/vulnerable
+@load frameworks/software/version-changes
+@load-sigs frameworks/signatures/detect-windows-shells
+@load protocols/ftp/software
+@load protocols/smtp/software
+@load protocols/ssh/software
+@load protocols/http/software
+@load protocols/dns/detect-external-names
+@load protocols/ftp/detect
+@load protocols/conn/known-hosts
+@load protocols/conn/known-services
+@load protocols/ssl/known-certs
+@load protocols/ssl/validate-certs
+@load protocols/ssl/log-hostcerts-only
+@load protocols/ssh/geo-data
+@load protocols/ssh/detect-bruteforcing
+@load protocols/ssh/interesting-hostnames
+@load protocols/http/detect-sql-injection
+@load frameworks/files/hash-all-files
+@load frameworks/files/detect-MHR
+@load policy/frameworks/notice/extend-email/hostnames
+@load policy/tuning/json-logs
+@load policy/protocols/modbus/known-masters-slaves
+@load packages
+
+[soc-zeek01 2026-12-23 14:58:14 CET] $ sed -n '/Lab OT-SOC/,$p' /opt/zeek/share/zeek/site/local.zeek
+# --- Lab OT-SOC ---
+# Journaux en JSON, pour l'envoi vers Elastic et Wazuh
+@load policy/tuning/json-logs
+# Inventaire des maitres et esclaves Modbus (known_modbus.log)
+@load policy/protocols/modbus/known-masters-slaves
+# Paquets zkg : ICSNPP-Modbus (modbus_detailed.log)
+@load packages
+
+[soc-zeek01 2026-12-23 14:58:14 CET] $ zkg list installed
+zeek/cisagov/icsnpp-modbus (installed: v2.0.0) - Modbus script for detailed logging of the Modbus protocol - CISA ICSNPP
+
+[soc-zeek01 2026-12-23 14:58:14 CET] $ cat /opt/zeek/share/zeek/site/packages/packages.zeek
+# WARNING: This file is managed by zkg.
+# Do not make direct modifications here.
+@load ./icsnpp-modbus
+
+[soc-zeek01 2026-12-23 14:58:15 CET] $ zcat /opt/zeek/logs/2026-12-23/loaded_scripts.*.log.gz | grep -cE track-memmap
+0
+
+[soc-zeek01 2026-12-23 14:58:15 CET] $ cat /etc/systemd/system/zeek.service
+[Unit]
+Description=Sonde Zeek du lab OT-SOC (zeekctl)
+After=network.target sys-subsystem-net-devices-ot\x2dspan.device
+Wants=sys-subsystem-net-devices-ot\x2dspan.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/zeek/bin/zeekctl start
+ExecStop=/opt/zeek/bin/zeekctl stop
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target
+
+[soc-zeek01 2026-12-23 14:58:15 CET] $ cat /etc/systemd/network/10-ot-span.link
+# Carte d'ecoute passive du segment OT (VMnet10)
+[Match]
+PermanentMACAddress=[masqué]
+
+[Link]
+Name=ot-span
+GenericReceiveOffload=no
+LargeReceiveOffload=no
+TCPSegmentationOffload=no
+TCP6SegmentationOffload=no
+GenericSegmentationOffload=no
+
+[soc-zeek01 2026-12-23 14:58:15 CET] $ cat /etc/systemd/network/10-ot-span.network
+# Aucune IP, aucun ARP, promiscuite : la sonde ecoute et n'emet rien
+[Match]
+PermanentMACAddress=[masqué]
+
+[Link]
+ARP=no
+Multicast=no
+Promiscuous=yes
+RequiredForOnline=no
+ActivationPolicy=always-up
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+LLDP=no
+EmitLLDP=no
+ConfigureWithoutCarrier=yes
+
+[soc-zeek01 2026-12-23 14:58:15 CET] $ cat /etc/udev/rules.d/90-ot-span.rules
+ACTION=="add|move", SUBSYSTEM=="net", ENV{INTERFACE}=="ot-span", RUN+="/usr/sbin/sysctl -w net.ipv6.conf.ot-span.disable_ipv6=1"
+
+[soc-zeek01 2026-12-23 14:58:15 CET] $ cat /etc/sysctl.d/90-sonde-ot.conf
+# La sonde ne relie jamais la cellule OT au reseau de gestion
+net.ipv4.ip_forward = 0
+net.ipv4.conf.all.forwarding = 0
+net.ipv4.conf.default.forwarding = 0
+net.ipv6.conf.all.forwarding = 0
+net.ipv6.conf.default.forwarding = 0

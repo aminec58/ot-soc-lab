@@ -1,0 +1,25 @@
+[PC Windows 2026-12-23 14:58:57] PS> Get-CimInstance Win32_OperatingSystem | Select TotalVisibleMemorySize,FreePhysicalMemory (Ko)
+TotalVisibleMemorySize : 14521784
+FreePhysicalMemory     : 742740
+PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+719
+
+[ot-plc01 2026-12-23 14:59:02 CET] $ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            1463         619         508           1         518         843
+Swap:           2047           0        2047
+
+[ot-hmi01 2026-12-23 14:59:04 CET] $ free -m
+               total        used        free      shared  buff/cache   available
+Mem:             960         361         529           1         212         598
+Swap:           2047           0        2047
+
+[soc-zeek01 2026-12-23 14:59:06 CET] $ free -m
+               total        used        free      shared  buff/cache   available
+Mem:             960         572         230           1         307         387
+Swap:           2047           0        2047
+
+
+Seconde mesure, apres arret puis redemarrage de la sonde :
+[PC Windows 2026-12-23 15:04:07] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+1267

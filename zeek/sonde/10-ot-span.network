@@ -1,0 +1,18 @@
+# Aucune IP, aucun ARP, promiscuite : la sonde ecoute et n'emet rien
+[Match]
+PermanentMACAddress=XX:XX:XX:XX:XX:XX
+
+[Link]
+ARP=no
+Multicast=no
+Promiscuous=yes
+RequiredForOnline=no
+ActivationPolicy=always-up
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+LLDP=no
+EmitLLDP=no
+ConfigureWithoutCarrier=yes

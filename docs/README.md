@@ -12,7 +12,7 @@ Par où commencer, selon ce que vous cherchez.
 | Comprendre les règles de détection | [Dossier de détection v4](dossier-detection-v4.md) | Pourquoi, état et limites de chaque règle (brouillon) |
 | Suivre la préparation des règles | [Analyse des dossiers](analyse-dossiers.md) | Ce qui est gardé, corrigé ou écarté |
 
-Déploiement : [automate](../plc/README.md) · [IHM](../hmi/README.md) · [scripts](../scripts/README.md)
+Déploiement : [automate](../plc/README.md) · [IHM](../hmi/README.md) · [sonde](../zeek/sonde/README.md) · [scripts](../scripts/README.md)
 
 `images/` contient des captures d'écran réelles. `illustrations/` contient des dessins explicatifs : ils aident à comprendre et ne prouvent rien.
 

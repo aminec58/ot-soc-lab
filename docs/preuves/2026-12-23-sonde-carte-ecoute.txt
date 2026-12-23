@@ -1,0 +1,70 @@
+[soc-zeek01 2026-12-23 14:56:23 CET] $ ip -br addr show ot-span
+ot-span          UP             
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ ip -d link show ot-span
+3: ot-span: <BROADCAST,NOARP,PROMISC,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT group default qlen 1000
+    link/ether [masqué] brd [masqué] promiscuity 2  allmulti 0 minmtu 60 maxmtu 9000 addrgenmode none numtxqueues 2 numrxqueues 2 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 parentbus pci parentdev 0000:0b:00.0 
+    altname enp11s0
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ ip -4 route show dev ot-span; ip -6 route show dev ot-span; echo '(fin des routes de ot-span)'
+(fin des routes de ot-span)
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ cat /etc/systemd/network/10-ot-span.link
+# Carte d'ecoute passive du segment OT (VMnet10)
+[Match]
+PermanentMACAddress=[masqué]
+
+[Link]
+Name=ot-span
+GenericReceiveOffload=no
+LargeReceiveOffload=no
+TCPSegmentationOffload=no
+TCP6SegmentationOffload=no
+GenericSegmentationOffload=no
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ cat /etc/systemd/network/10-ot-span.network
+# Aucune IP, aucun ARP, promiscuite : la sonde ecoute et n'emet rien
+[Match]
+PermanentMACAddress=[masqué]
+
+[Link]
+ARP=no
+Multicast=no
+Promiscuous=yes
+RequiredForOnline=no
+ActivationPolicy=always-up
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+LLDP=no
+EmitLLDP=no
+ConfigureWithoutCarrier=yes
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ cat /etc/udev/rules.d/90-ot-span.rules
+ACTION=="add|move", SUBSYSTEM=="net", ENV{INTERFACE}=="ot-span", RUN+="/usr/sbin/sysctl -w net.ipv6.conf.ot-span.disable_ipv6=1"
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ cat /etc/sysctl.d/90-sonde-ot.conf
+# La sonde ne relie jamais la cellule OT au reseau de gestion
+net.ipv4.ip_forward = 0
+net.ipv4.conf.all.forwarding = 0
+net.ipv4.conf.default.forwarding = 0
+net.ipv6.conf.all.forwarding = 0
+net.ipv6.conf.default.forwarding = 0
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding net.ipv6.conf.ot-span.disable_ipv6
+net.ipv4.ip_forward = 0
+net.ipv6.conf.all.forwarding = 0
+net.ipv6.conf.ot-span.disable_ipv6 = 1
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ ethtool -k ot-span | grep -E '^(tcp-seg|generic-seg|generic-rec|large-rec)'
+tcp-segmentation-offload: off
+generic-segmentation-offload: off
+generic-receive-offload: off
+large-receive-offload: off
+
+[soc-zeek01 2026-12-23 14:56:23 CET] $ uptime -s; grep -H . /sys/class/net/ot-span/statistics/tx_packets /sys/class/net/ot-span/statistics/rx_packets
+2026-12-23 14:30:33
+/sys/class/net/ot-span/statistics/tx_packets:0
+/sys/class/net/ot-span/statistics/rx_packets:8114

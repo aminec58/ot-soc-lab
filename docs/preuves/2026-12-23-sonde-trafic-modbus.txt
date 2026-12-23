@@ -1,0 +1,49 @@
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/modbus.11:07:13*.gz | jq -r 'select(.ts>=1798020457 and .ts<1798021057) | [.func,.pdu_type,.unit] | @tsv' | sort | uniq -c
+    599 READ_COILS	REQ	1
+    599 READ_COILS	RESP	1
+    659 READ_HOLDING_REGISTERS	REQ	1
+    659 READ_HOLDING_REGISTERS	RESP	1
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/modbus.11:07:13*.gz | jq -c 'select(.ts>=1798020457 and .ts<1798021057 and .exception!=null)' | wc -l
+0
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/modbus_detailed.11:07:13*.gz | jq -r 'select(.ts>=1798020457 and .ts<1798021057) | [.func,.address,.quantity,.matched] | @tsv' | sort | uniq -c
+    599 READ_COILS	0	4	true
+    599 READ_HOLDING_REGISTERS	0	5	true
+     60 READ_HOLDING_REGISTERS	1024	4	true
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/modbus_detailed.11:07:13*.gz | jq -r 'select(.ts>=1798020457 and .ts<1798021057 and .func=="READ_COILS") | .ts' | awk 'NR>1{d=$1-p; n++; s+=d; q+=d*d; if(d>m)m=d} {p=$1} END{a=s/n; printf "FC1 : %d intervalles, moyenne %.4f s, ecart-type %.2f ms, max %.3f s\n", n, a, 1000*sqrt(q/n-a*a), m}'
+FC1 : 598 intervalles, moyenne 1.0005 s, ecart-type 5.01 ms, max 1.017 s
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/known_modbus.*.gz
+{"ts":1798020433.802849,"host":"10.50.10.20","device_type":"Known::MODBUS_MASTER"}
+{"ts":1798020433.802849,"host":"10.50.10.10","device_type":"Known::MODBUS_SLAVE"}
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/conn.*.gz | cat - /opt/zeek/spool/zeek/conn.log | grep CYzzJ83zFXpf7BaLi9
+{"ts":1798020433.801335,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"proto":"tcp","service":"modbus","duration":688.2035779953003,"orig_bytes":17364,"resp_bytes":21154,"conn_state":"S1","local_orig":true,"local_resp":true,"missed_bytes":0,"history":"ShADad","orig_pkts":2827,"orig_ip_bytes":164376,"resp_pkts":1449,"resp_ip_bytes":96510,"ip_proto":6}
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/stats.11*.gz | jq -c '{ts,pkts_proc,pkts_link,pkts_dropped}'
+{"ts":1798020157.910329,"pkts_proc":0,"pkts_link":0,"pkts_dropped":0}
+{"ts":1798020243.289092,"pkts_proc":174,"pkts_link":174,"pkts_dropped":0}
+{"ts":1798020277.921162,"pkts_proc":0,"pkts_link":0,"pkts_dropped":0}
+{"ts":1798020577.922337,"pkts_proc":1437,"pkts_link":1437,"pkts_dropped":0}
+{"ts":1798020877.922962,"pkts_proc":2328,"pkts_link":2328,"pkts_dropped":0}
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/capture_loss.11*.gz
+{"ts":1798020217.910669,"ts_delta":60.0003399848938,"peer":"zeek","gaps":0,"acks":0,"percent_lost":0.0}
+{"ts":1798020243.289092,"ts_delta":25.37842297554016,"peer":"zeek","gaps":0,"acks":0,"percent_lost":0.0}
+{"ts":1798020337.922439,"ts_delta":60.00127720832825,"peer":"zeek","gaps":0,"acks":0,"percent_lost":0.0}
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ ls /opt/zeek/logs/2026-12-23 /opt/zeek/spool/zeek | grep -c weird
+0
+
+[soc-zeek01 2026-12-23 14:58:56 CET] $ zcat /opt/zeek/logs/2026-12-23/modbus.11:07:13*.gz | head -2
+{"ts":1798020433.802849,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":1,"unit":1,"func":"READ_COILS","pdu_type":"REQ"}
+{"ts":1798020433.805189,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":1,"unit":1,"func":"READ_COILS","pdu_type":"RESP"}
+
+[soc-zeek01 2026-12-23 14:58:57 CET] $ zcat /opt/zeek/logs/2026-12-23/modbus_detailed.11:07:13*.gz | head -2
+{"ts":1798020433.802849,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":1,"unit":1,"func":"READ_COILS","address":0,"quantity":4,"response_values":[0,1,0,0],"matched":true,"response_data":"0,0,0,0"}
+{"ts":1798020433.806015,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":2,"unit":1,"func":"READ_HOLDING_REGISTERS","address":0,"quantity":5,"response_values":[390,4,0,2,27],"matched":true}
+
+[soc-zeek01 2026-12-23 14:58:57 CET] $ grep -H . /sys/class/net/ot-span/statistics/tx_packets
+/sys/class/net/ot-span/statistics/tx_packets:0
