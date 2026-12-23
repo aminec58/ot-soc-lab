@@ -49,7 +49,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 | Jalon | Déjà vérifié | Reste à faire |
 |---|---|---|
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h |
-| **2. Sonde et SIEM** | — | Sonde Zeek en cours d'installation ; export vers Elastic et Wazuh ; tableau de bord |
+| **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; tableau de bord |
 | **3. Détections** | — | Règles Zeek et scénarios de test |
 | **4. Bonus IA** | — | Détection d'anomalies sur `modbus.log` |
 
@@ -74,7 +74,7 @@ flowchart TB
         TEST -.->|"Modbus/TCP 502<br/>écarts de test"| PLC
     end
 
-    ZEEK["<b>soc-zeek01</b> (sonde)<br/>en cours d'installation<br/>Zeek 9.0 LTS<br/>ens37 : écoute, sans IP<br/>ens33 : 10.50.20.30"]
+    ZEEK["<b>soc-zeek01</b> (sonde)<br/>Zeek 9.0 LTS<br/>ot-span : écoute, sans IP<br/>mgmt0 : gestion"]
 
     subgraph SOC["Zone SOC · 10.50.20.0/24"]
         direction LR
@@ -84,21 +84,19 @@ flowchart TB
         WAZUH -.->|"alertes"| HIVE
     end
 
-    OT -.->|"copie passive<br/>sens unique"| ZEEK
+    OT -->|"copie passive<br/>sens unique"| ZEEK
     ZEEK -.->|"modbus, conn, notice<br/>(Elastic Agent)"| ELASTIC
     ZEEK -.->|"notice.log<br/>(agent de la sonde)"| WAZUH
 
     classDef service fill:#d1f0dc,stroke:#1a7f37,stroke-width:2px,color:#0b3d1c
-    classDef encours fill:#fff1c9,stroke:#9a6700,stroke-width:2px,color:#4d3300
     classDef prevu fill:#eaeef2,stroke:#6e7781,stroke-width:1px,stroke-dasharray:5 4,color:#24292f
-    class EWS,PLC,HMI service
-    class ZEEK encours
+    class EWS,PLC,HMI,ZEEK service
     class ELASTIC,WAZUH,HIVE,TEST prevu
     style OT fill:none,stroke:#1a7f37,stroke-width:2px
     style SOC fill:none,stroke:#6e7781,stroke-width:2px,stroke-dasharray:5 4
 ```
 
-**État** : vert, en service ; jaune, en cours d'installation ; gris en tirets, prévu ou à raccorder.
+**État** : vert, en service ; gris en tirets, prévu ou à raccorder.
 
 **Flux** : trait plein, en service ; pointillé, pas encore en service.
 
