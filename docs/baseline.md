@@ -55,7 +55,27 @@ Extrait de la sortie de l'IHM (vidange, pompe à l'arrêt) :
 
 Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, au moment où VMware signalait des écritures bloquées jusqu'à 49 s sur le SSD USB qui portait alors les VMs. Un gel de VM a la même signature qu'une rupture de périodicité : vérifier `vmware.log` avant de conclure à une anomalie réseau.
 
+## Mesure par la sonde Zeek (23/12/2026)
+
+Dix minutes vues par `soc-zeek01`, en promiscuité sur VMnet10, de 11:07:37 à 11:17:37 :
+
+| Fonction | Adresse | Quantité | Requêtes |
+|---|---|---|---|
+| FC1 `READ_COILS` | 0 | 4 | 599 |
+| FC3 `READ_HOLDING_REGISTERS` | 0 | 5 | 599 |
+| FC3 `READ_HOLDING_REGISTERS` | 1024 | 4 | 60 |
+
+- Les trois signatures attendues, rien d'autre : aucune écriture, aucune exception, une seule session TCP.
+- 0 paquet perdu par Zeek (`pkts_dropped`), 0 paquet émis par la sonde.
+- Intervalle FC1 : 1,0005 s en moyenne, écart-type 5,01 ms, maximum 1,017 s.
+- `known_modbus.log` reconnaît 10.50.10.20 comme maître et 10.50.10.10 comme esclave.
+
+**Écart-type plus grand que sur l'IHM (5,01 ms contre 1,42 ms).** Les deux mesures ne portent pas sur les mêmes dix minutes, et la cause n'est pas établie. Les seuils de périodicité se règlent sur les mesures de la sonde, puisque c'est elle qui applique les règles.
+
+![Lignes de modbus.log et conn.log lues sur la sonde](images/sonde-modbus-conn.png)
+
+Preuves : [trafic vu par la sonde](preuves/2026-12-23-sonde-trafic-modbus.txt), [taux de perte](preuves/2026-12-23-sonde-capture-loss.txt) (mesure de 3 h 40 qui contient la fenêtre).
+
 ## Reste à valider
 
-- Capture par la sonde en promiscuité sur VMnet10.
 - 24 h de trafic réel : dix minutes ne suffisent pas pour fixer un seuil de gigue.
