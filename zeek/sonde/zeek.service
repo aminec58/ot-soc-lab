@@ -1,0 +1,14 @@
+[Unit]
+Description=Sonde Zeek du lab OT-SOC (zeekctl)
+After=network.target sys-subsystem-net-devices-ot\x2dspan.device
+Wants=sys-subsystem-net-devices-ot\x2dspan.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/zeek/bin/zeekctl start
+ExecStop=/opt/zeek/bin/zeekctl stop
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

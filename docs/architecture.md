@@ -23,18 +23,24 @@ Le schéma (machines, adresses, sens des flux, état d'avancement) est dans le [
 | OT-CELL | | ot-hmi01 | 10.50.10.20 | IHM de référence, seul maître Modbus autorisé |
 | OT-CELL | adaptateur hôte VMnet10 | EWS (hôte Windows) | 10.50.10.1 | OpenPLC Editor v4 ; adaptateur activé seulement en session d'ingénierie |
 | OT-CELL | | ot-test01 | 10.50.10.66 | Générateur d'écarts (jalon 3), hors whitelist |
-| OT-CELL | | soc-zeek01 (ens37) | — | Écoute passive, promiscuité, ARP off |
+| OT-CELL | | soc-zeek01 (`ot-span`) | — | Écoute passive, promiscuité, ARP off |
 | SOC | VMnet du Home SOC | Elastic / Wazuh / TheHive | 10.50.20.10 / .11 / .12 | Stack existante (adapter à la plage réelle) |
-| SOC | | soc-zeek01 (ens33) | 10.50.20.30 | Gestion de la sonde, export des logs |
-| NAT | VMnet8 | — | DHCP | Installation uniquement, carte retirée ensuite |
+| SOC | | soc-zeek01 (`mgmt0`) | 10.50.20.30 (prévu) | Gestion de la sonde, export des logs. En attendant le raccordement : NAT, voir ci-dessous |
+| NAT | VMnet8 | — | DHCP | Installation, puis carte désactivée sur ot-plc01 et ot-hmi01 ; gestion provisoire de soc-zeek01 |
 
-## Sonde Zeek — conception (jalon 2)
+## Sonde Zeek (jalon 2)
 
-- VM `soc-zeek01` : Ubuntu Server 24.04, 2 vCPU, 4 Go RAM, 40 Go ; ens33 sur le VMnet SOC (10.50.20.30), ens37 sur VMnet10 sans IP (promisc, `arp off`, GRO/LRO désactivés).
-- Zeek 9.0 LTS (paquet OBS `zeek-9.0`, préfixe `/opt/zeek`), zeekctl en standalone sur ens37, `networks.cfg` = 10.50.10.0/24.
+En service depuis le 23/12/2026, sauf l'export et les règles. Fichiers de configuration : [zeek/sonde](../zeek/sonde/README.md).
+
+- VM `soc-zeek01` : Ubuntu Server 24.04, 2 vCPU, 1 Go RAM, 40 Go ; `mgmt0` pour la gestion, `ot-span` sur VMnet10 sans IP (promisc, `arp off`, GRO/LRO désactivés).
+- Zeek 9.0 LTS (paquet OBS `zeek-9.0`, préfixe `/opt/zeek`), zeekctl en standalone sur `ot-span`, `networks.cfg` = 10.50.10.0/24.
 - `local.zeek` : `policy/tuning/json-logs` (requis par l'intégration Elastic), `policy/protocols/modbus/known-masters-slaves` (known_modbus.log). `policy/protocols/modbus/track-memmap` reste désactivé : bruyant et inadapté à la détection d'écriture, voir [analyse des dossiers](analyse-dossiers.md).
 - ICSNPP-Modbus (CISA) via `zkg install icsnpp-modbus` : modbus_detailed.log (adresses, quantités, valeurs) + logs mask_write / read_write_multiple / read_device_identification.
 - Script de détection maison (jalon 3) → notice.log, paramétré par la baseline de l'IHM de référence.
 - Export : Elastic Agent + intégration Zeek (flux modbus, conn, notice, known_*), intégration Custom Logs pour les logs ICSNPP ; agent Wazuh de la sonde lisant notice.log en JSON + règles locales → TheHive.
 - Horloge : synchro VMware Tools sur toutes les VMs (la cellule OT n'a pas de NTP).
-- Baseline : 24 h de pcap sur ens37, rejouée avec `zeek -Cr` pendant le développement des règles.
+- Baseline : 24 h de pcap sur `ot-span` (à faire), rejouée avec `zeek -Cr` pendant le développement des règles.
+
+## Ressources de l'hôte
+
+Le PC a 13,85 Go de RAM : ot-plc01 reçoit 1,5 Go, ot-hmi01 et soc-zeek01 1 Go chacune ([mesure](preuves/2026-12-23-memoire-lab.txt)). C'est suffisant pour le trafic actuel, mais Windows garde peu de marge. Si elle manque, arrêter la sonde d'abord : un automate ralenti fausserait la baseline.

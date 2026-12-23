@@ -11,7 +11,7 @@ Par où commencer, selon ce que vous cherchez.
 | Vérifier une affirmation | [Preuves](preuves/README.md) | Preuve de chaque commit |
 | Suivre la préparation des règles | [Analyse des dossiers](analyse-dossiers.md) | Ce qui est gardé, corrigé ou écarté |
 
-Déploiement : [automate](../plc/README.md) · [IHM](../hmi/README.md) · [scripts](../scripts/README.md)
+Déploiement : [automate](../plc/README.md) · [IHM](../hmi/README.md) · [sonde](../zeek/sonde/README.md) · [scripts](../scripts/README.md)
 
 `images/` contient des captures d'écran réelles. `illustrations/` contient des dessins explicatifs : ils aident à comprendre et ne prouvent rien.
 

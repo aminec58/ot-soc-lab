@@ -1,0 +1,2 @@
+[soc-zeek01 2026-12-23 15:15:41 CET] $ zgrep -H '"acks":2944' /opt/zeek/logs/2026-12-23/capture_loss.*.gz
+/opt/zeek/logs/2026-12-23/capture_loss.14:45:28-15:00:00.log.gz:{"ts":1798033528.440483,"ts_delta":13190.518043994904,"peer":"zeek","gaps":0,"acks":2944,"percent_lost":0.0}

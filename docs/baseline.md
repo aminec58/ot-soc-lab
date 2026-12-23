@@ -55,7 +55,54 @@ Extrait de la sortie de l'IHM (vidange, pompe à l'arrêt) :
 
 Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, au moment où VMware signalait des écritures bloquées jusqu'à 49 s sur le SSD USB qui portait alors les VMs. Un gel de VM a la même signature qu'une rupture de périodicité : vérifier `vmware.log` avant de conclure à une anomalie réseau.
 
+## Mesure par la sonde Zeek (23/12/2026)
+
+Dix minutes vues par `soc-zeek01`, en promiscuité sur VMnet10, de 11:07:37 à 11:17:37 :
+
+| Fonction | Adresse | Quantité | Requêtes |
+|---|---|---|---|
+| FC1 `READ_COILS` | 0 | 4 | 599 |
+| FC3 `READ_HOLDING_REGISTERS` | 0 | 5 | 599 |
+| FC3 `READ_HOLDING_REGISTERS` | 1024 | 4 | 60 |
+
+- Les trois signatures attendues, rien d'autre : aucune écriture, aucune exception, une seule session TCP.
+- 0 paquet perdu par Zeek (`pkts_dropped`), 0 paquet émis par la sonde.
+- Intervalle FC1 : 1,0005 s en moyenne, écart-type 5,01 ms, maximum 1,017 s.
+- `known_modbus.log` reconnaît 10.50.10.20 comme maître et 10.50.10.10 comme esclave.
+
+**Écart-type plus grand que sur l'IHM (5,01 ms contre 1,42 ms).** Les deux mesures ne portent pas sur les mêmes dix minutes, et la cause n'est pas établie. Les seuils de périodicité se règlent sur les mesures de la sonde, puisque c'est elle qui applique les règles.
+
+![Lignes de modbus.log et conn.log lues sur la sonde](images/sonde-modbus-conn.png)
+
+Preuves : [trafic vu par la sonde](preuves/2026-12-23-sonde-trafic-modbus.txt), [taux de perte](preuves/2026-12-23-sonde-capture-loss.txt) (mesure de 3 h 40 qui contient la fenêtre).
+
+## Coupure et reprise (23/12/2026)
+
+Automate arrêté proprement pendant 2 minutes, IHM en marche. Aucune intervention manuelle.
+
+| Heure (IHM) | Événement |
+|---|---|
+| 14:54:47 | Dernière lecture réussie |
+| 14:54:49 | Connexion refusée, puis essais espacés de 2, 4, 8, 16 et 30 s |
+| 14:57:28 | Automate de nouveau `RUNNING` |
+| 14:57:33 | Première lecture réussie, sur une nouvelle session TCP |
+
+Ce que voit la sonde :
+
+- `modbus.log` : un trou de 164,8 s entre deux lectures FC1.
+- `conn.log` : la session se ferme (`SF`), une connexion est refusée (`REJ`), puis quatre restent sans réponse (`S0`).
+- Aucune tentative dans `conn.log` entre 14:55:27 et le retour, alors que l'IHM continue d'essayer. Cause probable, non vérifiée : l'IHM ne résout plus l'adresse MAC de l'automate, donc n'envoie plus de paquet TCP.
+
+**Conséquence pour la règle de périodicité** : surveiller l'absence de lectures FC1, pas seulement les connexions ratées. Sinon, une panne longue devient invisible.
+
+Un redémarrage de l'IHM seule laisse un trou de 28,7 s, avec reprise automatique. En revanche, après une mise en veille du PC hôte, le programme de l'automate est resté arrêté (`ERROR`) jusqu'au redémarrage de la VM : ce cas a été observé, sans sortie conservée.
+
+![Trou dans modbus.log et connexions ratées, vus par la sonde](images/sonde-reprise-coupure.png)
+
+![Journal de l'IHM pendant la coupure](images/ihm-reprise-coupure.png)
+
+Preuve : [journaux de l'IHM, de l'automate et de la sonde](preuves/2026-12-23-reprise-apres-coupure.txt). L'horloge de la sonde avait environ 1,2 s d'avance.
+
 ## Reste à valider
 
-- Capture par la sonde en promiscuité sur VMnet10.
 - 24 h de trafic réel : dix minutes ne suffisent pas pour fixer un seuil de gigue.
