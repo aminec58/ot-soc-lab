@@ -1,0 +1,109 @@
+# Reference : l'horloge de Windows, par VMware Tools. Mesures en ms ; positif = VM en avance
+# 1. AVANT : soc-zeek01 synchronisee par Internet
+[PC Windows 2026-12-23 15:28:50] ecart.py : heure de chaque VM lue par SSH, encadree par l'heure de Windows (meilleur de 20 allers-retours)
+soc-zeek01  - Windows  :   +1164.6 ms  (incertitude 2.9 ms)
+ot-plc01    - Windows  :      +1.6 ms  (incertitude 2.4 ms)
+ot-hmi01    - Windows  :      +2.0 ms  (incertitude 2.4 ms)
+soc-zeek01  - ot-plc01 :   +1163.0 ms
+soc-zeek01  - ot-hmi01 :   +1162.6 ms
+
+# 2. REGLAGE sur soc-zeek01 : NTP Internet desactive (systemctl disable --now systemd-timesyncd), Zeek arrete, correction unique de l'ecart, zeekctl deploy
+[PC Windows 2026-12-23 15:29:42] ecart.py : heure de chaque VM lue par SSH, encadree par l'heure de Windows (meilleur de 20 allers-retours)
+soc-zeek01  - Windows  :   +1186.4 ms  (incertitude 2.2 ms)
+
+# 3. JUSTE APRES la correction
+[PC Windows 2026-12-23 15:29:49] ecart.py : heure de chaque VM lue par SSH, encadree par l'heure de Windows (meilleur de 20 allers-retours)
+soc-zeek01  - Windows  :     -65.8 ms  (incertitude 2.0 ms)
+ot-plc01    - Windows  :      +2.0 ms  (incertitude 1.8 ms)
+ot-hmi01    - Windows  :      +0.5 ms  (incertitude 1.8 ms)
+soc-zeek01  - ot-plc01 :     -67.7 ms
+soc-zeek01  - ot-hmi01 :     -66.3 ms
+
+# 4. SUIVI chaque minute (ecart.py). Le PC a ete en veille de 15:35:19 a 16:10:36
+15:30:08 soc-zeek01  - Windows  :    -241.0 ms  (incertitude 2.2 ms)
+15:31:08 soc-zeek01  - Windows  :    -136.3 ms  (incertitude 2.3 ms)
+15:32:07 soc-zeek01  - Windows  :     -43.0 ms  (incertitude 2.3 ms)
+15:33:07 soc-zeek01  - Windows  :      +2.6 ms  (incertitude 1.9 ms)
+15:34:06 soc-zeek01  - Windows  :     +28.8 ms  (incertitude 2.2 ms)
+15:35:06 soc-zeek01  - Windows  :     +41.5 ms  (incertitude 1.9 ms)
+16:11:18 soc-zeek01  - Windows  :      +2.1 ms  (incertitude 3.5 ms)
+16:12:19 soc-zeek01  - Windows  :      -2.7 ms  (incertitude 5.0 ms)
+16:13:19 soc-zeek01  - Windows  :      -3.3 ms  (incertitude 4.1 ms)
+16:14:20 soc-zeek01  - Windows  :      -1.0 ms  (incertitude 3.2 ms)
+16:15:20 soc-zeek01  - Windows  :      -3.0 ms  (incertitude 4.6 ms)
+
+# 5. AU REVEIL du PC
+[PC Windows 2026-12-23 16:11:22] ecart.py : heure de chaque VM lue par SSH, encadree par l'heure de Windows (meilleur de 20 allers-retours)
+soc-zeek01  - Windows  :      +2.6 ms  (incertitude 2.9 ms)
+ot-plc01    - Windows  :      +1.8 ms  (incertitude 3.1 ms)
+ot-hmi01    - Windows  :      +1.7 ms  (incertitude 3.0 ms)
+soc-zeek01  - ot-plc01 :      +0.8 ms
+soc-zeek01  - ot-hmi01 :      +0.9 ms
+
+# 6. ot-plc01 redemarree a 16:12:29
+[PC Windows 2026-12-23 16:15:23] ecart.py : heure de chaque VM lue par SSH, encadree par l'heure de Windows (meilleur de 20 allers-retours)
+soc-zeek01  - Windows  :      -3.6 ms  (incertitude 4.5 ms)
+ot-plc01    - Windows  :    +106.1 ms  (incertitude 4.7 ms)
+ot-hmi01    - Windows  :      -3.3 ms  (incertitude 4.6 ms)
+soc-zeek01  - ot-plc01 :    -109.7 ms
+soc-zeek01  - ot-hmi01 :      -0.3 ms
+
+# 7. APRES REDEMARRAGE de soc-zeek01, suivi chaque minute
+redemarrage de soc-zeek01 : 16:15:47
+16:18:02 soc-zeek01  - Windows  :    -133.9 ms  (incertitude 4.8 ms)
+16:18:02 ot-plc01    - Windows  :     +14.2 ms  (incertitude 4.1 ms)
+16:18:02 ot-hmi01    - Windows  :      -3.0 ms  (incertitude 3.6 ms)
+16:19:09 soc-zeek01  - Windows  :     -63.5 ms  (incertitude 4.5 ms)
+16:19:09 ot-plc01    - Windows  :      +5.3 ms  (incertitude 4.5 ms)
+16:19:09 ot-hmi01    - Windows  :      -3.6 ms  (incertitude 4.3 ms)
+16:20:15 soc-zeek01  - Windows  :     -32.8 ms  (incertitude 4.5 ms)
+16:20:15 ot-plc01    - Windows  :      -1.1 ms  (incertitude 4.4 ms)
+16:20:15 ot-hmi01    - Windows  :      -1.1 ms  (incertitude 4.5 ms)
+16:21:21 soc-zeek01  - Windows  :     -17.2 ms  (incertitude 4.1 ms)
+16:21:21 ot-plc01    - Windows  :      -2.7 ms  (incertitude 4.1 ms)
+16:21:21 ot-hmi01    - Windows  :      -3.0 ms  (incertitude 4.0 ms)
+16:22:27 soc-zeek01  - Windows  :      -7.9 ms  (incertitude 4.0 ms)
+16:22:27 ot-plc01    - Windows  :      -2.1 ms  (incertitude 4.3 ms)
+16:22:27 ot-hmi01    - Windows  :      -3.4 ms  (incertitude 4.4 ms)
+16:23:34 soc-zeek01  - Windows  :      -6.1 ms  (incertitude 4.3 ms)
+16:23:34 ot-plc01    - Windows  :      -1.7 ms  (incertitude 3.9 ms)
+16:23:34 ot-hmi01    - Windows  :      -3.4 ms  (incertitude 4.2 ms)
+16:24:40 soc-zeek01  - Windows  :      -4.9 ms  (incertitude 4.3 ms)
+16:24:40 ot-plc01    - Windows  :      -2.2 ms  (incertitude 4.1 ms)
+16:24:40 ot-hmi01    - Windows  :      -1.4 ms  (incertitude 3.6 ms)
+16:25:46 soc-zeek01  - Windows  :      -5.5 ms  (incertitude 4.0 ms)
+16:25:46 ot-plc01    - Windows  :      -2.1 ms  (incertitude 4.6 ms)
+16:25:46 ot-hmi01    - Windows  :      -3.4 ms  (incertitude 4.4 ms)
+16:26:52 soc-zeek01  - Windows  :      -5.7 ms  (incertitude 4.2 ms)
+16:26:52 ot-plc01    - Windows  :      -1.3 ms  (incertitude 3.9 ms)
+16:26:52 ot-hmi01    - Windows  :      -1.9 ms  (incertitude 3.9 ms)
+16:27:57 soc-zeek01  - Windows  :      -5.9 ms  (incertitude 4.3 ms)
+16:27:57 ot-plc01    - Windows  :      -2.4 ms  (incertitude 4.1 ms)
+16:27:57 ot-hmi01    - Windows  :      +1.1 ms  (incertitude 4.3 ms)
+
+# 8. ETAT FINAL
+[PC Windows 2026-12-23 16:32:34] ecart.py : heure de chaque VM lue par SSH, encadree par l'heure de Windows (meilleur de 20 allers-retours)
+soc-zeek01  - Windows  :      +1.8 ms  (incertitude 3.3 ms)
+ot-plc01    - Windows  :      +1.9 ms  (incertitude 3.0 ms)
+ot-hmi01    - Windows  :      +1.1 ms  (incertitude 3.0 ms)
+soc-zeek01  - ot-plc01 :      -0.1 ms
+soc-zeek01  - ot-hmi01 :      +0.7 ms
+
+[soc-zeek01 2026-12-23 16:32:42 CET] $ timedatectl | grep -E 'NTP|synchronized'
+System clock synchronized: no
+              NTP service: inactive
+
+[soc-zeek01 2026-12-23 16:32:42 CET] $ systemctl is-enabled systemd-timesyncd; systemctl is-active systemd-timesyncd
+disabled
+inactive
+
+[soc-zeek01 2026-12-23 16:32:42 CET] $ vmware-toolbox-cmd timesync status
+Enabled
+
+[ot-plc01 2026-12-23 16:32:43 CET] $ vmware-toolbox-cmd timesync status; systemctl is-active systemd-timesyncd
+Enabled
+active
+
+[ot-hmi01 2026-12-23 16:32:44 CET] $ vmware-toolbox-cmd timesync status; systemctl is-active systemd-timesyncd
+Enabled
+active
