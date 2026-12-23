@@ -5,7 +5,7 @@ les jalons 2 et 3. Ce document acte ce qui est **gardé**, **corrigé** et **éc
 éviter d'importer tel quel du contenu qui ne correspond pas au lab (OpenPLC **v4**, API
 **HTTPS 8443**, IHM en lecture seule, carte Modbus réelle).
 
-Document de cadrage : les règles et scénarios cités ne sont pas encore écrits. L'état réel du
+Document de cadrage. Les règles qui en découlent sont dans le [dossier de détection v4](dossier-detection-v4.md), à l'état de brouillon ; les scénarios ne sont pas encore écrits. L'état réel du
 lab est dans le [README](../README.md#2-où-en-est-le-lab).
 
 ## Verdict

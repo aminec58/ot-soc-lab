@@ -1,0 +1,231 @@
+<!--
+  Règles Wazuh de la cellule OT : une règle par type de notice de zeek/ot-modbus-detect.zeek.
+
+  BROUILLON : testé avec wazuh-logtest (Wazuh 4.14.1) sur des notices réelles de Zeek 9.0.2,
+  produites par du trafic synthétique. Reste à valider sur le manager du lab.
+
+  Source attendue : notice.log de la sonde, en JSON (log_format json dans ossec.conf). Les
+  règles 110614 et 110615 ont besoin en plus de conn.log.
+
+  Identifiants 110600 à 110652. Non repris du dossier d'origine, voir docs/dossier-detection-v4.md :
+  110619 et 110620 (agent sur l'automate, exclu), 110622 (artefacts de la sonde).
+-->
+<group name="ot_soc,zeek,modbus,">
+
+  <rule id="110600" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="note">^OTModbus::</field>
+    <description>Zeek OT : $(msg)</description>
+  </rule>
+
+  <!-- Niveau 14 : change durablement la marche de la pompe. -->
+  <rule id="110601" level="14">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Write_Setpoint$</field>
+    <description>D01/D03a Ecriture sur une consigne : $(msg)</description>
+    <group>ot_ecriture,T1692.001,T0836,</group>
+  </rule>
+
+  <!-- Niveau 10 : second logiciel derriere l'adresse de l'IHM, sans action sur le procede. -->
+  <rule id="110602" level="10">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Polling_Too_Early$</field>
+    <description>D02 Requete FC1 hors rythme de l'IHM : $(msg)</description>
+    <group>ot_periodicite,T0830,T0802,</group>
+  </rule>
+
+  <!-- Niveau 10 : l'operateur ne voit plus le procede ; peut aussi etre une panne. -->
+  <rule id="110603" level="10">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Polling_Silence$</field>
+    <description>D02 L'IHM n'interroge plus l'automate : $(msg)</description>
+    <group>ot_periodicite,T0815,</group>
+  </rule>
+
+  <!-- Niveau 15 : securites de niveau neutralisees ou regulation cassee. -->
+  <rule id="110604" level="15">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Unsafe_Setpoint$</field>
+    <description>D03b Consigne dangereuse pour le procede : $(msg)</description>
+    <group>ot_ecriture,T0836,T0838,</group>
+  </rule>
+
+  <!-- Niveau 13 : volonte d'agir, mais effet annule au cycle suivant. -->
+  <rule id="110605" level="13">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Write_Cyclic$</field>
+    <description>D01/D04 Ecriture sur une zone reecrite par l'automate : $(msg)</description>
+    <group>ot_ecriture,T1692.001,T0806,</group>
+  </rule>
+
+  <!-- Niveau 8 : essai isole, sans effet sur l'automate. -->
+  <rule id="110606" level="8">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Invalid_Unit_ID$</field>
+    <description>D05a Unit ID inattendu : $(msg)</description>
+    <group>ot_reconnaissance,T0846,</group>
+  </rule>
+
+  <!-- Niveau 10 : reconnaissance active. -->
+  <rule id="110607" level="10">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Unit_ID_Scan$</field>
+    <description>D05b Balayage d'unit ID : $(msg)</description>
+    <group>ot_reconnaissance,T0846,</group>
+  </rule>
+
+  <!-- Niveau 11 : intrus dans la cellule, avant toute action. -->
+  <rule id="110608" level="11">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Unauthorized_Master$</field>
+    <description>D06 Maitre Modbus non autorise : $(msg)</description>
+    <group>ot_maitre,T0848,</group>
+  </rule>
+
+  <!-- Niveau 8 : lecture sans effet, mais jamais utilisee ici. -->
+  <rule id="110609" level="8">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Unexpected_Read_Function$</field>
+    <description>D07 Lecture par FC2 ou FC4 : $(msg)</description>
+    <group>ot_reconnaissance,T0861,</group>
+  </rule>
+
+  <!-- Niveau 8 : lecture sans effet sur le procede. -->
+  <rule id="110610" level="8">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Out_Of_Map_Read$</field>
+    <description>D08a Lecture hors de la carte utilisee : $(msg)</description>
+    <group>ot_reconnaissance,T0861,</group>
+  </rule>
+
+  <!-- Niveau 10 : reconnaissance active. -->
+  <rule id="110611" level="10">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Exception_Scan$</field>
+    <description>D08b Rafale d'exceptions Modbus : $(msg)</description>
+    <group>ot_reconnaissance,T0888,T0861,</group>
+  </rule>
+
+  <!-- Niveau 10 : empreinte de l'equipement. -->
+  <rule id="110612" level="10">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Recon_Function$</field>
+    <description>D09 Code fonction de diagnostic, d'identification ou inconnu : $(msg)</description>
+    <group>ot_reconnaissance,T0888,</group>
+  </rule>
+
+  <!-- Niveau 11 : peut ralentir l'automate. -->
+  <rule id="110613" level="11">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Request_Flood$</field>
+    <description>D11 Inondation de requetes Modbus : $(msg)</description>
+    <group>ot_debit,T0814,</group>
+  </rule>
+
+  <!-- Niveau 5 : attendu pendant une intervention : a rapprocher du planning. -->
+  <rule id="110616" level="5">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Engineering_Access$</field>
+    <description>D13 Session vers l'API de l'automate depuis le poste d'ingenierie : $(msg)</description>
+    <group>ot_ingenierie,T0886,</group>
+  </rule>
+
+  <!-- Niveau 13 : peut preceder le remplacement du programme. -->
+  <rule id="110617" level="13">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Engineering_Access_Unknown_Host$</field>
+    <description>D13 Session vers l'API de l'automate depuis une machine inconnue : $(msg)</description>
+    <group>ot_ingenierie,T0886,T0843,</group>
+  </rule>
+
+  <!-- Niveau 12 : la pompe n'est plus regulee. -->
+  <rule id="110618" level="12">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Heartbeat_Frozen$</field>
+    <description>D14a Programme de l'automate fige : $(msg)</description>
+    <group>ot_disponibilite,T0858,T0816,</group>
+  </rule>
+
+  <!-- Niveau 11 : exploit, ou tentative d'aveugler la sonde. -->
+  <rule id="110621" level="11">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Malformed_Frame$</field>
+    <description>D15 Trame Modbus illisible : $(msg)</description>
+    <group>ot_exploit,T0866,</group>
+  </rule>
+
+  <!-- Niveau 12 : interdite, mais sans effet connu sur le procede. -->
+  <rule id="110623" level="12">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Write_Unmapped$</field>
+    <description>D01/D04b Ecriture hors de la carte utilisee : $(msg)</description>
+    <group>ot_ecriture,T1692.001,</group>
+  </rule>
+
+  <!-- Niveau 12 : insistance ; chaque ecriture est deja signalee plus haut. -->
+  <rule id="110624" level="12">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Write_Burst$</field>
+    <description>Rafale d'ecritures Modbus : $(msg)</description>
+    <group>ot_ecriture,T0806,</group>
+  </rule>
+
+  <!-- Niveau 8 : autre logiciel que l'IHM, sans effet. -->
+  <rule id="110625" level="8">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Unknown_Read_Signature$</field>
+    <description>Lecture sous une forme inconnue de la baseline : $(msg)</description>
+    <group>ot_reconnaissance,T0861,</group>
+  </rule>
+
+  <!-- Niveau 10 : reconnaissance active. -->
+  <rule id="110626" level="10">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Read_Scan$</field>
+    <description>D08b Balayage de registres : $(msg)</description>
+    <group>ot_reconnaissance,T0861,</group>
+  </rule>
+
+  <!--
+    D12 : connexions TCP sans échange Modbus, invisibles dans notice.log. L'événement parent
+    est de niveau 0 : une connexion isolée ne crée pas d'alerte. conn.log n'est écrit qu'à la
+    fermeture de la connexion, l'alerte arrive donc après coup.
+  -->
+  <rule id="110650" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="id.resp_p">^502$|^8443$</field>
+    <field name="conn_state">\.+</field>
+    <description>Zeek OT : connexion vers l'automate</description>
+  </rule>
+
+  <rule id="110651" level="3">
+    <if_sid>110650</if_sid>
+    <field name="conn_state">^S0$|^REJ$|^RSTO$</field>
+    <description>Connexion refusee ou sans reponse vers l'automate depuis $(id.orig_h)</description>
+  </rule>
+
+  <rule id="110652" level="3">
+    <if_sid>110650</if_sid>
+    <field name="id.resp_p">^502$</field>
+    <field name="conn_state">^S1$|^SF$</field>
+    <field name="orig_bytes">^0$</field>
+    <description>Session Modbus ouverte sans aucune requete depuis $(id.orig_h)</description>
+  </rule>
+
+  <!-- Niveau 10 : reconnaissance active. -->
+  <rule id="110614" level="10" frequency="5" timeframe="30">
+    <if_matched_sid>110651</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>D12 Balayage TCP de l'automate depuis $(id.orig_h)</description>
+    <group>ot_reconnaissance,T0846,</group>
+  </rule>
+
+  <!-- Niveau 11 : peut empecher l'IHM de se connecter. -->
+  <rule id="110615" level="11" frequency="12" timeframe="20">
+    <if_matched_sid>110652</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>D12 Saturation des sessions Modbus depuis $(id.orig_h)</description>
+    <group>ot_debit,T0814,</group>
+  </rule>
+
+</group>

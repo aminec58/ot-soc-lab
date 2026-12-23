@@ -1,0 +1,15 @@
+# Machine : conteneur de développement (Ubuntu 24.04), cellule simulée par quatre espaces réseau Linux, hors du lab
+# Date : 2026-12-23, 14:05 à 14:06 UTC
+# Zeek 9.0.2 écoute en direct. IHM : hmi/hmi_poller.py, lancée deux fois puis arrêtée. Automate : petit serveur
+# de test, pas OpenPLC. 10.50.10.66 écrit HR 1024, envoie FC43, puis lit l'unit 2 ; .1 et .66 ouvrent une session TLS.
+
+$ zeek -C -i vplc ot-modbus-lab.zeek icsnpp-modbus json-logs known-masters-slaves
+$ jq -r '[(.ts|floor|todate), .note, .msg] | @tsv' notice.log
+2026-12-23T14:05:57Z	OTModbus::Polling_Silence	Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s
+2026-12-23T14:06:06Z	OTModbus::Unauthorized_Master	Maitre Modbus non autorise : 10.50.10.66 vers 10.50.10.10 (premier code vu : FC6)
+2026-12-23T14:06:06Z	OTModbus::Write_Setpoint	Ecriture FC6 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1024 = 350, zone consignes
+2026-12-23T14:06:06Z	OTModbus::Recon_Function	Code fonction 43 (ENCAP_INTERFACE_TRANSPORT) envoye par 10.50.10.66
+2026-12-23T14:06:06Z	OTModbus::Invalid_Unit_ID	Unit ID 2 demande par 10.50.10.66, attendu 1
+2026-12-23T14:06:06Z	OTModbus::Engineering_Access	Session TLS de 10.50.10.1 vers l'API de l'automate 10.50.10.10 : a rapprocher d'une intervention prevue
+2026-12-23T14:06:06Z	OTModbus::Engineering_Access_Unknown_Host	Session TLS de 10.50.10.66 vers l'API de l'automate 10.50.10.10 : machine inconnue du plan d'ingenierie
+2026-12-23T14:06:15Z	OTModbus::Polling_Silence	Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s

@@ -1,0 +1,30 @@
+# Rejeu sur la sonde soc-zeek01 (Zeek 9.0.2) d'une capture réelle de 600 cycles entre ot-hmi01 et ot-plc01.
+# Règles du commit 7e189ed. Extrait : un bloc est coupé, signalé à sa place.
+
+[soc-zeek01 2026-12-23 15:15:21 CET ~/rejeu-600/sortie] $ free -m
+               total        used        free      shared  buff/cache   available
+Mem:             960         586         198           1         327         374
+Swap:           2047           0        2047
+
+[soc-zeek01 2026-12-23 15:15:21 CET ~/rejeu-600/sortie] $ sha256sum ../*.zeek ../*.pcap
+3c3308b5f4c1a2fa54a7d79f58e05713164a32033f8f761958e1515d648db23a  ../ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  ../ot-modbus-lab.zeek
+e79c7b9225d660b30a90789cf374d6ee6f5f25609ff470d0118ed5c2478efb4d  ../modbus-600-ssd.pcap
+
+[soc-zeek01 2026-12-23 15:15:21 CET ~/rejeu-600/sortie] $ zeek -C -r ../modbus-600-ssd.pcap ../ot-modbus-lab.zeek policy/tuning/json-logs 2> ../erreur.txt; echo code retour : $?
+code retour : 0
+
+[soc-zeek01 2026-12-23 15:15:23 CET ~/rejeu-600/sortie] $ wc -c ../erreur.txt; cat ../erreur.txt
+0 ../erreur.txt
+
+[soc-zeek01 2026-12-23 15:15:23 CET ~/rejeu-600/sortie] $ ls -l
+[extrait : liste des fichiers coupée, elle contient un nom de compte]
+
+[soc-zeek01 2026-12-23 15:15:23 CET ~/rejeu-600/sortie] $ wc -l modbus.log
+2520 modbus.log
+
+[soc-zeek01 2026-12-23 15:15:23 CET ~/rejeu-600/sortie] $ test -e notice.log && cat notice.log || echo 'pas de notice.log'
+pas de notice.log
+
+[soc-zeek01 2026-12-23 15:15:23 CET ~/rejeu-600/sortie] $ test -e weird.log && cat weird.log || echo 'pas de weird.log'
+pas de weird.log

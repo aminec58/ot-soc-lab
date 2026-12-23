@@ -37,9 +37,9 @@ jobs:
         run: strucpp plc/station_pompage.st --test plc/tests/test_station_pompage.st
 
   python:
-    name: Python (ruff et tests)
+    name: Python, Zeek et Wazuh (ruff et tests)
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     env:
       RUFF_VERSION: 0.17.8
     steps:
@@ -49,6 +49,7 @@ jobs:
       # Tout le dépôt : scripts/ et tests/ seront couverts dès leur création.
       - name: Analyse statique
         run: pipx run "ruff==${RUFF_VERSION}" check --output-format=github .
+      # Les tests Zeek utilisent l'image Docker officielle, épinglée dans tests/test_zeek_detect.py.
       - name: Tests unitaires
         run: python3 -m unittest discover -s tests -v
 
