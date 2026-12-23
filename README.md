@@ -63,7 +63,7 @@ flowchart TB
 - **Aucune route de la cellule OT vers la zone SOC**, et pas d'agent Wazuh sur l'automate : la sonde est le seul point d'observation, et son interface d'écoute est conçue pour ne rien émettre.
 - **Station en lecture seule** : l'IHM n'émet que FC1 et FC3 ; toute écriture est anormale par construction.
 
-Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md) · [baseline](docs/baseline.md) · [analyse des dossiers de référence](docs/analyse-dossiers.md)
+Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md) · [baseline](docs/baseline.md) · [analyse des dossiers de référence](docs/analyse-dossiers.md) · [preuves](docs/preuves/README.md)
 
 ## Résultats mesurés
 
@@ -99,12 +99,14 @@ ot-soc-lab/
 ├── ruff.toml               règles d'analyse du Python
 ├── docs/
 │   ├── images/             captures d'écran du lab
+│   ├── preuves/            preuve de chaque commit
 │   ├── architecture.md     décisions, schéma, plan d'adressage, sonde
 │   ├── carte-modbus.md     coils et registres exposés par l'automate
 │   ├── baseline.md         trafic de référence attendu, vérifications
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── scripts/
 │   ├── check_baseline.py   compare une capture à la baseline
+│   ├── check_preuves.py    vérifie que chaque commit a sa preuve
 │   └── README.md           capture de 24 h et vérification
 ├── tests/                  tests des scripts Python
 ├── plc/

@@ -1,0 +1,25 @@
+# CI, exécution 51304202321, tâche « Python (ruff et tests) », commit d9641c6
+# Extrait du journal GitHub Actions, horodatage UTC d'origine
+
+2026-12-23T10:01:00.5202986Z test_autre_unit_id_et_exception (test_check_baseline.TestCheckBaseline.test_autre_unit_id_et_exception) ... ok
+2026-12-23T10:01:00.5222594Z test_code_fonction_diagnostic (test_check_baseline.TestCheckBaseline.test_code_fonction_diagnostic) ... ok
+2026-12-23T10:01:00.5240912Z test_connexion_sans_requete (test_check_baseline.TestCheckBaseline.test_connexion_sans_requete) ... ok
+2026-12-23T10:01:00.5260150Z test_duree_insuffisante (test_check_baseline.TestCheckBaseline.test_duree_insuffisante) ... ok
+2026-12-23T10:01:00.5278731Z test_ecriture_meme_depuis_l_ihm (test_check_baseline.TestCheckBaseline.test_ecriture_meme_depuis_l_ihm) ... ok
+2026-12-23T10:01:00.5283431Z test_fichier_illisible (test_check_baseline.TestCheckBaseline.test_fichier_illisible) ... ok
+2026-12-23T10:01:00.5301995Z test_fichiers_de_rotation (test_check_baseline.TestCheckBaseline.test_fichiers_de_rotation) ... ok
+2026-12-23T10:01:00.5319673Z test_gel_de_vm (test_check_baseline.TestCheckBaseline.test_gel_de_vm) ... ok
+2026-12-23T10:01:00.5337780Z test_lecture_hors_plage_habituelle (test_check_baseline.TestCheckBaseline.test_lecture_hors_plage_habituelle) ... ok
+2026-12-23T10:01:00.5356134Z test_maitre_non_autorise (test_check_baseline.TestCheckBaseline.test_maitre_non_autorise) ... ok
+2026-12-23T10:01:00.5375073Z test_numero_de_sequence_qui_reboucle (test_check_baseline.TestCheckBaseline.test_numero_de_sequence_qui_reboucle) ... ok
+2026-12-23T10:01:00.5393379Z test_paquets_perdus_par_la_capture (test_check_baseline.TestCheckBaseline.test_paquets_perdus_par_la_capture) ... ok
+2026-12-23T10:01:00.5395142Z test_percentile (test_check_baseline.TestCheckBaseline.test_percentile) ... ok
+2026-12-23T10:01:00.5414417Z test_periode_derivee (test_check_baseline.TestCheckBaseline.test_periode_derivee) ... ok
+2026-12-23T10:01:00.5432176Z test_polling_conforme (test_check_baseline.TestCheckBaseline.test_polling_conforme) ... ok
+2026-12-23T10:01:00.5449402Z test_reconnexion (test_check_baseline.TestCheckBaseline.test_reconnexion) ... ok
+2026-12-23T10:01:00.5466935Z test_requete_sans_reponse (test_check_baseline.TestCheckBaseline.test_requete_sans_reponse) ... ok
+2026-12-23T10:01:00.5483963Z test_retransmission_non_comptee_deux_fois (test_check_baseline.TestCheckBaseline.test_retransmission_non_comptee_deux_fois) ... ok
+2026-12-23T10:01:00.5491876Z test_signature_absente (test_check_baseline.TestCheckBaseline.test_signature_absente) ... ok
+2026-12-23T10:01:00.5508996Z test_trame_en_deux_segments_et_dans_le_desordre (test_check_baseline.TestCheckBaseline.test_trame_en_deux_segments_et_dans_le_desordre) ... ok
+2026-12-23T10:01:00.5509945Z Ran 20 tests in 0.033s
+2026-12-23T10:01:00.5510216Z OK

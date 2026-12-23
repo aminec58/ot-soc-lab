@@ -1,0 +1,14 @@
+# Contrôle fait après coup, le 23/12/2026, sur le .gitignore introduit par 2e34f5f
+# Un fichier listé est exclu, avec la règle qui l'exclut ; README.md, témoin, ne doit pas l'être
+
+$ git check-ignore -v --no-index secret.key cert.pem cle.ppk id_ed25519 .env capture.pcap capture.pcap.gz capture.pcapng journal.log mesures.csv README.md
+.gitignore:32:*.key	secret.key
+.gitignore:33:*.pem	cert.pem
+.gitignore:41:*.ppk	cle.ppk
+.gitignore:45:id_ed25519*	id_ed25519
+.gitignore:29:.env	.env
+.gitignore:8:*.pcap	capture.pcap
+.gitignore:9:*.pcap.*	capture.pcap.gz
+.gitignore:10:*.pcapng	capture.pcapng
+.gitignore:14:*.log	journal.log
+.gitignore:13:*.csv	mesures.csv

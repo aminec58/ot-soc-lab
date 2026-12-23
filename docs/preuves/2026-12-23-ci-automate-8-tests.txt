@@ -1,0 +1,17 @@
+# CI, exécution 51296265198, tâche « Automate (tests STruC++) », commit 11ef5a2
+# Extrait du journal GitHub Actions, horodatage UTC d'origine
+
+2026-12-23T09:19:21.8640989Z STruC++ Test Runner v1.0
+2026-12-23T09:19:21.8641289Z 
+2026-12-23T09:19:21.8641380Z test_station_pompage.st
+2026-12-23T09:19:21.8641636Z   [PASS] Pompe : hysteresis seuil bas / seuil haut
+2026-12-23T09:19:21.8641951Z   [PASS] Securite HH prioritaire sur le seuil bas
+2026-12-23T09:19:21.8642272Z   [PASS] Securite LL : vanne fermee, reouverture a LL + 5 %
+2026-12-23T09:19:21.8642609Z   [PASS] Simulation : bascule creuse / pointe apres 60 s
+2026-12-23T09:19:21.8642984Z   [PASS] Integration 10 min : cycle normal sans alarme
+2026-12-23T09:19:21.8643323Z   [PASS] Ecriture FC5 sur un coil : ecrasee au cycle suivant
+2026-12-23T09:19:21.8643676Z   [PASS] Ecriture FC6 consigne haute = 1000 : HH atteint, pompe coupee
+2026-12-23T09:19:21.8644062Z   [PASS] Ecriture FC6 consigne basse = 0 : cuve a LL, distribution coupee
+2026-12-23T09:19:21.8644278Z 
+2026-12-23T09:19:21.8644720Z -----------------------------------------
+2026-12-23T09:19:21.8644965Z 8 tests, 8 passed, 0 failed

@@ -45,7 +45,7 @@ Une seule session TCP persistante 10.50.10.20 → 10.50.10.10:502, aucune except
 - Aucune route de la cellule OT vers la zone SOC.
 - Les tests visent 10.50.10.10 et aucune autre cible.
 - OpenPLC v4 et port 8443 uniquement : jamais la v3 ni le port 8080 dans une règle, une config ou une procédure.
-- Jamais dans Git : captures, journaux, CSV, secrets, clés. Le dépôt est public.
+- Jamais dans Git : captures réseau, journaux complets, CSV, secrets, clés. Le dépôt est public. Seuls de courts extraits relus vont dans `docs/preuves/`.
 
 ## Méthode de travail
 
@@ -59,7 +59,8 @@ Une seule session TCP persistante 10.50.10.20 → 10.50.10.10:502, aucune except
 ## Commits
 
 - En français, format Conventional Commits (`feat(zeek): …`, `docs: …`), avec un corps qui explique le pourquoi.
-- Au seul nom d'Amine Cherif, avec son adresse GitHub `noreply`. Aucun trailer : ni `Co-Authored-By`, ni autre.
+- Au seul nom d'Amine Cherif, avec son adresse GitHub `noreply`. Aucun trailer d'attribution : ni `Co-Authored-By`, ni autre.
+- **Une preuve par commit.** Le message se termine par une ligne `Preuve: <cible>` : un fichier de `docs/preuves/` ou `docs/images/` présent dans le commit, ou l'URL d'une exécution de la CI. La CI refuse un commit sans preuve. Une preuve est une sortie ou une capture réelle, jamais recopiée ni retouchée ; sans preuve, pas de commit. Détail : [docs/preuves/README.md](docs/preuves/README.md).
 - Pas de push sans l'accord d'Amine.
 
 ## Commandes utiles
@@ -70,6 +71,9 @@ strucpp plc/station_pompage.st --test plc/tests/test_station_pompage.st
 
 # Analyse statique du Python
 ruff check .
+
+# Une preuve par commit, avant de pousser
+python3 scripts/check_preuves.py origin/main..HEAD
 ```
 
 `replay.sh` (rejeu d'une capture dans Zeek) n'existe pas encore : l'ajouter ici à sa création.
@@ -78,4 +82,5 @@ ruff check .
 
 - [README.md](README.md) : objectif, détections visées, avancement par jalon
 - [docs/analyse-dossiers.md](docs/analyse-dossiers.md) : ce qui est gardé, corrigé ou écarté des dossiers de référence
+- [docs/preuves/README.md](docs/preuves/README.md) : preuve de chaque commit et format à suivre
 - [plc/README.md](plc/README.md) et [hmi/README.md](hmi/README.md) : déploiement de l'automate et de l'IHM

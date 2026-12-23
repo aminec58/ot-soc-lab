@@ -1,0 +1,26 @@
+# Sortie réelle, le 23/12/2026, avant le commit qui introduit la règle
+
+$ python3 scripts/check_preuves.py 7637d03..bfcee37 ; echo "code retour : $?"
+[ECHEC] d9641c6 feat(scripts): compare une capture Modbus à la baseline (#6)
+        aucune ligne « Preuve: »
+[ECHEC] dbfd531 docs: remplace le schéma d'architecture par un diagramme Mermaid (#7)
+        aucune ligne « Preuve: »
+[ECHEC] bfcee37 docs: met le dépôt au propre pour un premier lecteur (#8)
+        aucune ligne « Preuve: »
+3 commit(s) controle(s)
+code retour : 1
+
+$ python3 -m unittest tests.test_check_preuves -v
+test_chaque_commit_de_la_plage (tests.test_check_preuves.TestCheckPreuves.test_chaque_commit_de_la_plage) ... ok
+test_execution_ci (tests.test_check_preuves.TestCheckPreuves.test_execution_ci) ... ok
+test_fichier_absent (tests.test_check_preuves.TestCheckPreuves.test_fichier_absent) ... ok
+test_fichier_present (tests.test_check_preuves.TestCheckPreuves.test_fichier_present) ... ok
+test_plage_illisible (tests.test_check_preuves.TestCheckPreuves.test_plage_illisible) ... ok
+test_preuves_non_admises (tests.test_check_preuves.TestCheckPreuves.test_preuves_non_admises) ... ok
+test_sans_preuve (tests.test_check_preuves.TestCheckPreuves.test_sans_preuve) ... ok
+test_une_preuve_invalide_suffit (tests.test_check_preuves.TestCheckPreuves.test_une_preuve_invalide_suffit) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.743s
+
+OK
