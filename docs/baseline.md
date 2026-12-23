@@ -1,6 +1,6 @@
 # Baseline Modbus
 
-Trafic de référence produit par l'IHM (`hmi/hmi_poller.py`, 10.50.10.20) vers l'automate (10.50.10.10:502), mesuré sur banc. Les règles du jalon 3 sont paramétrées par ces valeurs.
+Trafic de référence produit par l'IHM (`hmi/hmi_poller.py`, 10.50.10.20) vers l'automate (10.50.10.10:502), mesuré sur banc puis sur le runtime réel. Les règles du jalon 3 seront paramétrées par ces valeurs.
 
 ## Signatures attendues
 
@@ -11,10 +11,10 @@ Trafic de référence produit par l'IHM (`hmi/hmi_poller.py`, 10.50.10.20) vers 
 | 1 | 3 — Read Holding Registers | 1024 | 4 | 10 s | consignes |
 
 - 1 session TCP persistante HMI → PLC:502, transaction ID +1 par requête.
-- Intervalle entre requêtes FC1 : 1,000 s, écart-type ≈ 0,2 ms sur le banc local (attendre plus de gigue en VM).
+- Intervalle entre requêtes FC1 : 1,000 s, écart-type ≈ 0,2 ms sur le banc local et 1,42 ms entre les VMs (600 cycles).
 - Aucune écriture, aucun FC autre que 1 et 3, aucune exception.
 
-## Vérifications faites
+## Vérifications sur banc, avant déploiement
 
 - `station_pompage.st` compile sous STruC++ 0.7.0 (compilateur d'Editor v4) et MatIEC/iec2c (v3) ; le C généré compile avec les en-têtes OpenPLC.
 - 8 tests unitaires STruC++ passent (hystérésis, sécurités HH/LL, bascule de demande, intégration 10 min, écriture FC5 écrasée, consignes altérées). Un test de mutation (sp_haut 900) fait bien échouer l'intégration.
@@ -53,7 +53,7 @@ Extrait de la sortie de l'IHM (vidange, pompe à l'arrêt) :
 2026-12-23 09:03:44,223 DEBUG niveau= 55.0% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=448 sp=300/800/100/950 rtt=3.7ms
 ```
 
-Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, au moment où VMware signalait des écritures bloquées jusqu'à 49 s sur le SSD USB qui porte les VMs. Un gel de VM a la même signature qu'une rupture de périodicité : vérifier `vmware.log` avant de conclure à une anomalie réseau.
+Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, au moment où VMware signalait des écritures bloquées jusqu'à 49 s sur le SSD USB qui portait alors les VMs. Un gel de VM a la même signature qu'une rupture de périodicité : vérifier `vmware.log` avant de conclure à une anomalie réseau.
 
 ## Reste à valider
 

@@ -33,8 +33,6 @@ Les consignes `%MW0`–`%MW3` ne sont pas bornées, volontairement : les scénar
 
 **Ressources de l'hôte.** Un cycle bloqué plus d'une seconde arrête le programme (watchdog du runtime, état `ERROR`). C'est arrivé une fois, avec environ 1 Go de RAM libre et les VMs sur un SSD USB ; le blocage ne s'est pas reproduit sur 10 min après passage sur un disque interne. Cause très probable : le SSD USB.
 
-Sous OpenPLC v3 (fin de vie), le fichier complet, bloc `CONFIGURATION` compris, se téléverse tel quel par l'interface web.
-
 ## Tests unitaires
 
 ```bash
