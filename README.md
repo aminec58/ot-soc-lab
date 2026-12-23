@@ -2,20 +2,64 @@
 
 [![CI](https://github.com/aminec58/ot-soc-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aminec58/ot-soc-lab/actions/workflows/ci.yml)
 
-Supervision défensive d'une cellule industrielle simulée : un automate OpenPLC pilote une
-station de pompage et dialogue en Modbus/TCP avec une IHM. L'objectif : une sonde Zeek passive
-observe le segment et remonte les écarts à la baseline vers une stack SIEM (Elastic, Wazuh,
-TheHive). Le lab prolonge mon Home SOC vers l'OT.
+**Un automate industriel obéit à quiconque lui parle en Modbus : ce protocole n'a pas de mot de passe. Comment repérer celui qui n'a rien à faire là ?** Ce lab reconstitue une petite station de pompage et construit la surveillance qui doit répondre à cette question.
 
-**Où en est le lab** (23/12/2026) : l'automate et l'IHM échangent en continu et le trafic normal
-est mesuré. La sonde est en cours d'installation ; les règles de détection et le raccordement au
-SIEM restent à faire. Détail dans [Avancement](#avancement).
+![La cellule industrielle à gauche : IHM, réseau, automate, cuve et pompe. À droite, la sonde Zeek reçoit une copie du trafic et la transmet au SIEM.](docs/illustrations/lab.png)
 
-> **Cadre.** Environnement 100 % isolé et simulé, aucune infrastructure réelle.
-> Finalité blue team : baseline, règles de détection, tableaux de bord. Le seul trafic
-> anormal généré est celui qui sert à valider les détections.
+*Le lab, de la station de pompage (à gauche) à la surveillance (à droite). Illustration simplifiée : tout tourne en machines virtuelles, et le raccordement au SIEM reste à faire.*
 
-## Architecture
+> **Cadre.** Projet personnel et **défensif**, 100 % isolé et simulé, sans aucune infrastructure réelle.
+> Le seul trafic anormal généré servira à valider les détections.
+
+## Sommaire
+
+1. [Le projet en une minute](#1-le-projet-en-une-minute)
+2. [Où en est le lab](#2-où-en-est-le-lab)
+3. [Architecture](#3-architecture)
+4. [Comment repérer une anomalie](#4-comment-repérer-une-anomalie)
+5. [Essayer sans matériel](#5-essayer-sans-matériel)
+6. [Monter le lab](#6-monter-le-lab)
+7. [Organisation du dépôt](#7-organisation-du-dépôt)
+8. [Documentation](#8-documentation)
+
+---
+
+## 1. Le projet en une minute
+
+- Un **automate** (l'ordinateur qui commande une machine) pilote une cuve et sa pompe. Il remplit la cuve quand elle est basse et s'arrête quand elle est haute.
+- Une **IHM** (l'écran de l'opérateur) lui demande ses valeurs chaque seconde. Elle ne fait que **lire** : elle n'envoie jamais d'ordre.
+- Une **sonde** reçoit une copie de tout ce qui passe sur ce réseau, sans jamais y parler. Elle doit signaler ce qui sort de l'habitude à un **SIEM**, l'outil qui centralise les alertes.
+
+L'idée tient en une phrase : **ce réseau répète toujours la même chose, donc tout ce qui change est suspect.**
+
+| Étape | Ce qu'on fait | Où |
+|---|---|---|
+| **Mesurer** le trafic normal | Relever qui parle, pour dire quoi, à quel rythme | [docs/baseline.md](docs/baseline.md) |
+| **Détecter** les écarts | Écrire une règle Zeek par comportement anormal | jalon 3, à venir |
+| **Vérifier** l'alerte | Provoquer l'écart et retrouver l'alerte dans le SIEM | jalon 3, à venir |
+
+Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
+
+---
+
+## 2. Où en est le lab
+
+État au 23/12/2026. Chaque commit renvoie à sa [preuve](docs/preuves/README.md) ; ce qui n'est pas prouvé est écrit « à faire ».
+
+| Jalon | Déjà vérifié | Reste à faire |
+|---|---|---|
+| **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h |
+| **2. Sonde et SIEM** | — | Sonde Zeek en cours d'installation ; export vers Elastic et Wazuh ; tableau de bord |
+| **3. Détections** | — | Règles Zeek et scénarios de test |
+| **4. Bonus IA** | — | Détection d'anomalies sur `modbus.log` |
+
+![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
+
+*L'automate en marche, vu depuis OpenPLC Editor.*
+
+---
+
+## 3. Architecture
 
 ```mermaid
 flowchart TB
@@ -58,29 +102,36 @@ flowchart TB
 
 **Flux** : trait plein, en service ; pointillé, pas encore en service.
 
-- **Cellule OT plate** (Purdue N1–N2, une seule zone IEC 62443) sur un VMnet host-only, sans passerelle ni DHCP.
-- **Sonde passive** : interface d'écoute sans IP, en promiscuité sur le segment ; sous VMware Workstation, c'est l'équivalent fonctionnel d'un port miroir.
-- **Aucune route de la cellule OT vers la zone SOC**, et pas d'agent Wazuh sur l'automate : la sonde est le seul point d'observation, et son interface d'écoute est conçue pour ne rien émettre.
-- **Station en lecture seule** : l'IHM n'émet que FC1 et FC3 ; toute écriture est anormale par construction.
+- **Cellule isolée** : pas de passerelle, pas de DHCP, et aucune route vers la zone SOC.
+- **Sonde passive** : sa carte d'écoute n'a pas d'adresse IP. Sous VMware Workstation, une carte en promiscuité joue le rôle d'un port miroir.
+- **Pas d'agent Wazuh sur l'automate** : il ouvrirait un passage entre la cellule et le SOC. La sonde est le seul point d'observation.
 
-Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md) · [baseline](docs/baseline.md) · [analyse des dossiers de référence](docs/analyse-dossiers.md) · [preuves](docs/preuves/README.md)
+Raisons de ces choix et plan d'adressage : [docs/architecture.md](docs/architecture.md).
 
-## Résultats mesurés
+---
 
-Dix minutes de trafic réel entre l'IHM et l'automate (600 cycles, 23/12/2026) :
+## 4. Comment repérer une anomalie
 
-| Mesure | Résultat |
-|---|---|
-| Intervalle de polling FC1 | 1,0000 s en moyenne, écart-type 1,42 ms, maximum 1,009 s |
-| Sessions TCP | 1 seule, persistante |
-| Fonctions Modbus vues | FC1 et FC3 uniquement |
-| Écritures, exceptions, retransmissions | Aucune |
+![À gauche, seule l'IHM lit l'automate et la cuve garde un niveau normal. À droite, un intrus écrit une consigne et la cuve se vide.](docs/illustrations/normal-anormal.png)
 
-Cette régularité est la base de la détection : dans un trafic aussi répétitif, un maître de plus, une écriture ou un rythme cassé doit ressortir. C'est ce que les tests du jalon 3 vérifieront. Méthode, mesures complètes et réserves : [docs/baseline.md](docs/baseline.md).
+*À droite, un intrus met à 0 la consigne de démarrage de la pompe : la cuve descend jusqu'à l'alarme basse et la distribution se coupe. Cet effet est vérifié par un [test du programme](docs/preuves/2026-12-23-ci-automate-8-tests.txt), pas encore par une attaque simulée sur le réseau.*
 
-## Détections visées
+### Le trafic normal, mesuré
 
-Aucune de ces règles n'est encore écrite : elles arrivent au jalon 3, chacune avec son scénario de test. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
+Sortie réelle de [`check_baseline.py`](scripts/README.md) sur 10 minutes de trafic entre l'IHM et l'automate :
+
+```text
+Modbus   : 1260 requetes, 1260 reponses, 1 session(s) TCP
+Maitres  : 10.50.10.20
+Ecritures : 0, exceptions : 0
+CONFORME a la baseline
+```
+
+*Extrait de la [sortie complète](docs/preuves/2026-12-23-check-baseline-600-cycles.txt).* L'IHM interroge l'automate toutes les 1,0000 s en moyenne, avec un écart-type de 1,42 ms. Détail et réserves : [docs/baseline.md](docs/baseline.md).
+
+### Les écarts à détecter
+
+Aucune de ces règles n'est encore écrite : elles arrivent au jalon 3, chacune avec son test. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
 
 | Détection | Signal | Pourquoi | ATT&CK |
 |---|---|---|---|
@@ -90,19 +141,48 @@ Aucune de ces règles n'est encore écrite : elles arrivent au jalon 3, chacune 
 | Valeur hors plage / rafale d'écritures | Écart aux valeurs et aux volumes de la baseline | Manipulation du procédé : une consigne de démarrage pompe passée à 0 vide la cuve jusqu'à l'alarme LL et coupe la distribution. | [T0836](https://attack.mitre.org/techniques/T0836/) Modify Parameter, [T0806](https://attack.mitre.org/techniques/T0806/) Brute Force I/O |
 | Rupture de périodicité | Intervalle de polling différent de 1 s / 10 s | Le polling OT est très régulier : une rupture trahit un maître concurrent, une injection ou une IHM tombée. | Selon la cause : symptôme, pas une technique |
 
-## Structure du dépôt
+---
+
+## 5. Essayer sans matériel
+
+Le script de contrôle se teste sur n'importe quel PC Linux, macOS ou WSL avec Python 3, sans dépendance à installer :
+
+```bash
+git clone https://github.com/aminec58/ot-soc-lab.git && cd ot-soc-lab
+make test
+```
+
+`make test` lance les tests Python, puis les 8 tests de l'automate si [STruC++](https://github.com/Autonomy-Logic/STruCpp) 0.7.0 est installé. La même vérification tourne sur GitHub à chaque pull request.
+
+---
+
+## 6. Monter le lab
+
+1. **Réseau** : dans VMware Workstation, créer VMnet10 en host-only, sans DHCP. Adresses fixes selon le [plan d'adressage](docs/architecture.md#plan-dadressage).
+2. **VMs** : deux Ubuntu Server 24.04, `ot-plc01` et `ot-hmi01` (2 vCPU et 2 Go chacune lors des mesures). Une carte NAT sert à l'installation, puis elle est désactivée : la cellule n'a plus d'accès Internet.
+3. **Automate** : compiler `plc/station_pompage.st` avec OpenPLC Editor v4 et le téléverser sur le runtime : [plc/README.md](plc/README.md)
+4. **IHM** : installer `hmi/hmi_poller.py` en service systemd sur ot-hmi01 : [hmi/README.md](hmi/README.md)
+5. **Contrôle** : comparer le trafic aux trois signatures de la [baseline](docs/baseline.md).
+
+---
+
+## 7. Organisation du dépôt
 
 ```text
 ot-soc-lab/
 ├── .github/workflows/      CI : tests de l'automate et analyse du Python
+├── README.md               vous êtes ici
+├── Makefile                raccourcis : make test, make lint, make preuves
 ├── CLAUDE.md               contexte et règles de travail pour Claude Code
 ├── ruff.toml               règles d'analyse du Python
-├── docs/
+├── docs/                   toute la documentation (sommaire : docs/README.md)
+│   ├── illustrations/      dessins explicatifs, sans valeur de preuve
 │   ├── images/             captures d'écran du lab
 │   ├── preuves/            preuve de chaque commit
 │   ├── architecture.md     décisions, schéma, plan d'adressage, sonde
 │   ├── carte-modbus.md     coils et registres exposés par l'automate
 │   ├── baseline.md         trafic de référence attendu, vérifications
+│   ├── glossaire.md        chaque sigle en mots simples
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── scripts/
 │   ├── check_baseline.py   compare une capture à la baseline
@@ -120,37 +200,21 @@ ot-soc-lab/
     └── README.md
 ```
 
-![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
+---
 
-## Démarrage
+## 8. Documentation
 
-**Sans matériel**, la logique de l'automate se teste avec [STruC++](https://github.com/Autonomy-Logic/STruCpp) 0.7.0 (8 tests, rejoués par la CI) :
+| Vous cherchez… | Lisez |
+|---|---|
+| Un sigle ou un mot technique | [Glossaire](docs/glossaire.md) |
+| Les choix de conception et les adresses | [Architecture](docs/architecture.md) |
+| Ce que contient chaque registre de l'automate | [Carte Modbus](docs/carte-modbus.md) |
+| Le trafic normal et ses mesures | [Baseline](docs/baseline.md) |
+| La preuve de ce qui est affirmé ici | [Preuves](docs/preuves/README.md) |
+| Installer l'automate ou l'IHM | [Automate](plc/README.md) · [IHM](hmi/README.md) |
+| Contrôler une capture réseau | [Scripts](scripts/README.md) |
 
-```bash
-strucpp plc/station_pompage.st --test plc/tests/test_station_pompage.st
-```
-
-**Lab complet**, dans cet ordre :
-
-1. **Réseau** : dans VMware Workstation, créer VMnet10 en host-only, sans DHCP. Adresses fixes selon le [plan d'adressage](docs/architecture.md#plan-dadressage).
-2. **VMs** : deux Ubuntu Server 24.04, `ot-plc01` et `ot-hmi01` (2 vCPU et 2 Go chacune lors des mesures). Une carte NAT sert à l'installation, puis elle est désactivée : la cellule n'a plus d'accès Internet.
-3. **Automate** : compiler `plc/station_pompage.st` avec OpenPLC Editor v4 et le téléverser sur le runtime : [plc/README.md](plc/README.md)
-4. **IHM** : installer `hmi/hmi_poller.py` en service systemd sur ot-hmi01 : [hmi/README.md](hmi/README.md)
-5. **Contrôle** : comparer le trafic aux trois signatures de la [baseline](docs/baseline.md).
-
-## Avancement
-
-| Jalon | Contenu | État |
-|---|---|---|
-| 1 | Automate, IHM de référence, réseau isolé | Validé sur OpenPLC Runtime 4.4.1 : [échange Modbus conforme à la baseline](docs/baseline.md) ; capture de 24 h à faire |
-| 2 | Sonde Zeek (parser Modbus + ICSNPP), export Elastic / Wazuh, dashboard OT | En cours : sonde en cours d'installation ; export et dashboard à faire |
-| 3 | Règles de détection et scénarios de test documentés | À faire |
-| 4 | Détection d'anomalies par IA sur `modbus.log` | À faire |
-
-## Stack
-
-OpenPLC Runtime v4 · OpenPLC Editor v4 (STruC++) · pymodbus · Zeek 9.0 LTS · ICSNPP-Modbus ·
-Elastic / Kibana · Wazuh · TheHive · VMware Workstation
+**Outils** : OpenPLC Runtime et Editor v4 (STruC++) · pymodbus · Zeek 9.0 LTS · ICSNPP-Modbus · Elastic / Kibana · Wazuh · TheHive · VMware Workstation
 
 ## Auteur
 

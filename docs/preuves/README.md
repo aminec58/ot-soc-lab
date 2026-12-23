@@ -22,6 +22,7 @@ Preuve: docs/preuves/2027-01-05-notice-ecriture-fc6.txt
 - **Nom de fichier** : `AAAA-MM-JJ-sujet.txt` ou `.png`.
 - **Contenu** : la commande, la machine, la date, puis la sortie réelle, non retouchée. Un extrait coupé est signalé comme tel.
 - **Relecture avant commit** : ni secret, ni nom de compte, ni chemin personnel, ni adresse publique. Pas de pcap ni de journal complet.
+- **Illustration** : un dessin de `docs/illustrations/` explique, il ne prouve rien. La CI le refuse comme preuve.
 - **Correction de texte** : la preuve est la mesure ou la capture qui justifie la correction.
 - **Pas de preuve, pas de commit** : une affirmation non vérifiée s'écrit « à valider » dans la documentation.
 
@@ -59,7 +60,7 @@ L'historique n'est pas réécrit. Ce tableau rattache après coup les 24 commits
 | `052af04` | Avancement et capture du runtime | Oui | [Runtime Status](../images/editor-runtime-status.png) |
 | `838e8ac` | Cause des gels de VM | Aucune | Les journaux VMware cités n'ont pas été conservés dans le dépôt |
 | `11ef5a2` | CI | Oui | [Exécution 51296265198](https://github.com/aminec58/ot-soc-lab/actions/runs/51296265198) |
-| `58f92db` | Mesure sur 600 cycles | Partielle | [Résultats retranscrits](../baseline.md#mesure-sur-le-runtime-réel-23122026) ; pcap non publié |
+| `58f92db` | Mesure sur 600 cycles | Partielle | [Sortie de `check_baseline.py`](2026-12-23-check-baseline-600-cycles.txt) sur cette capture ; pcap non publié |
 | `4ce43f6` | Fusion de la PR 4 (CI) | Oui | [Exécution 51298657972](https://github.com/aminec58/ot-soc-lab/actions/runs/51298657972) |
 | `df5932e` | Fusion de la PR 1 (CLAUDE.md) | Aucune | Voir `f47ee44`. La [CI](https://github.com/aminec58/ot-soc-lab/actions/runs/51299494190) est verte mais ne contrôle pas ce texte. |
 | `aa751a0` | Fusion de la PR 2 (contradictions) | Partielle | Voir `c562fde`, `0c56ba8` et `6443fea`. CI annulée par la fusion suivante. |

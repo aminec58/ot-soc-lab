@@ -1,0 +1,18 @@
+# Documentation
+
+Par où commencer, selon ce que vous cherchez.
+
+| Vous voulez… | Lisez | En bref |
+|---|---|---|
+| Comprendre les mots | [Glossaire](glossaire.md) | Chaque sigle en une phrase |
+| Comprendre le réseau | [Architecture](architecture.md) | Décisions, plan d'adressage, conception de la sonde |
+| Lire l'automate | [Carte Modbus](carte-modbus.md) | Adresses, contenu et effet d'une écriture |
+| Savoir ce qui est normal | [Baseline](baseline.md) | Trafic de référence, mesures et réserves |
+| Vérifier une affirmation | [Preuves](preuves/README.md) | Preuve de chaque commit |
+| Suivre la préparation des règles | [Analyse des dossiers](analyse-dossiers.md) | Ce qui est gardé, corrigé ou écarté |
+
+Déploiement : [automate](../plc/README.md) · [IHM](../hmi/README.md) · [scripts](../scripts/README.md)
+
+`images/` contient des captures d'écran réelles. `illustrations/` contient des dessins explicatifs : ils aident à comprendre et ne prouvent rien.
+
+[Retour à l'accueil](../README.md)
