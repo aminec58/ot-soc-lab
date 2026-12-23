@@ -18,6 +18,18 @@ python3 run.py verifier essai.jsonl notice.log conn.log
 | 2 | Lancement impossible, annulé, ou journal déjà existant |
 | 3 | Consignes non rétablies : lancer `run.py retablir` |
 
+## Installer ot-test01 sans manquer de mémoire
+
+Prévu, pas encore fait. Le script n'a besoin que de Python 3 : Alpine Linux suffit, là où Ubuntu Server prendrait 1 Go.
+
+| Étape | Mémoire de la VM |
+|---|---|
+| Installer Alpine et `python3`, avec une carte NAT temporaire | 512 Mo ([320 Mo exigés](https://wiki.alpinelinux.org/wiki/Requirements)) |
+| Retirer la carte NAT, garder VMnet10 seul, adresse 10.50.10.66/24, sans passerelle | 256 Mo ([128 Mo exigés](https://wiki.alpinelinux.org/wiki/Requirements)) |
+| Allumer la VM pour l'essai, l'éteindre ensuite | 256 Mo pendant 20 minutes |
+
+Le PC garde environ 1 Go libre. Avant d'allumer la VM, vérifier qu'il en reste au moins 600 Mo. Un PC à court de mémoire ralentit l'automate et fausse l'essai.
+
 ## Garde-fous
 
 - Cible 10.50.10.10 et source 10.50.10.66 fixées dans le code, sans option. Ailleurs que sur `ot-test01`, le script s'arrête avant d'envoyer quoi que ce soit.

@@ -29,6 +29,16 @@
           "response_values": { "type": "integer" },
           "exception_code": { "type": "keyword" },
           "matched": { "type": "boolean" }
+        } }, "station": { "properties": {
+          "niveau": { "type": "integer" },
+          "debit_sortie": { "type": "integer" },
+          "nb_demarrages": { "type": "integer" },
+          "etat": { "type": "integer" },
+          "heartbeat": { "type": "integer" },
+          "sp_bas": { "type": "integer" },
+          "sp_haut": { "type": "integer" },
+          "sp_tb": { "type": "integer" },
+          "sp_th": { "type": "integer" }
         } } } }
       }
     }
