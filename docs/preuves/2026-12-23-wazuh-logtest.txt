@@ -1,0 +1,38 @@
+# Machine : conteneur de développement, image Docker wazuh/wazuh-manager:4.14.1, hors du lab
+# Date : 2026-12-23 14:08 UTC
+# Notices : sorties réelles de Zeek 9.0.2 sur du trafic synthétique. Sortie de wazuh-logtest filtrée par grep.
+
+$ wazuh-logtest < siem/wazuh/samples/notice.jsonl | grep -E "note:|id: .110|level:" | paste - - -
+	note: 'OTModbus::Engineering_Access'		id: '110616'		level: '5'
+	note: 'OTModbus::Engineering_Access_Unknown_Host'		id: '110617'		level: '13'
+	note: 'OTModbus::Exception_Scan'		id: '110611'		level: '10'
+	note: 'OTModbus::Heartbeat_Frozen'		id: '110618'		level: '12'
+	note: 'OTModbus::Invalid_Unit_ID'		id: '110606'		level: '8'
+	note: 'OTModbus::Malformed_Frame'		id: '110621'		level: '11'
+	note: 'OTModbus::Out_Of_Map_Read'		id: '110610'		level: '8'
+	note: 'OTModbus::Polling_Silence'		id: '110603'		level: '10'
+	note: 'OTModbus::Polling_Too_Early'		id: '110602'		level: '10'
+	note: 'OTModbus::Read_Scan'		id: '110626'		level: '10'
+	note: 'OTModbus::Recon_Function'		id: '110612'		level: '10'
+	note: 'OTModbus::Request_Flood'		id: '110613'		level: '11'
+	note: 'OTModbus::Unauthorized_Master'		id: '110608'		level: '11'
+	note: 'OTModbus::Unexpected_Read_Function'		id: '110609'		level: '8'
+	note: 'OTModbus::Unit_ID_Scan'		id: '110607'		level: '10'
+	note: 'OTModbus::Unknown_Read_Signature'		id: '110625'		level: '8'
+	note: 'OTModbus::Unsafe_Setpoint'		id: '110604'		level: '15'
+	note: 'OTModbus::Write_Burst'		id: '110624'		level: '12'
+	note: 'OTModbus::Write_Cyclic'		id: '110605'		level: '13'
+	note: 'OTModbus::Write_Setpoint'		id: '110601'		level: '14'
+	note: 'OTModbus::Write_Unmapped'		id: '110623'		level: '12'
+
+# conn.log : 13 sessions vides puis 6 connexions refusées (D12)
+$ wazuh-logtest < conn.log | grep -E "id: .110|level:" | paste - - | sort | uniq -c
+      1 	id: '110614'		level: '10'
+      1 	id: '110615'		level: '11'
+      5 	id: '110651'		level: '3'
+     12 	id: '110652'		level: '3'
+
+# Chargement de toutes les règles par le manager
+$ wazuh-analysisd -t; echo code=$?
+2026/12/23 14:08:51 wazuh-analysisd: ERROR: Could not set resource limit for file descriptors to 458752: Operation not permitted (1)
+code=0
