@@ -1,0 +1,100 @@
+# Machine : conteneur de développement, image Docker zeek/zeek:9.0.2 et ICSNPP-Modbus 2.0.0, hors du lab
+# Date : 2026-12-23 15:43 UTC. Captures synthétiques de tests/test_zeek_detect.py, d'où les deux anomalies TCP.
+
+$ scripts/replay.sh baseline.pcap; echo code retour : $?
+Capture   : baseline.pcap
+SHA-256   : 5aef7673b4b846665e384ba1a1b26298495dfd8616d210071d5cbd9638559bfc
+Zeek      : 9.0.2
+Periode   : 2026-12-23T04:26:40Z a 2026-12-23T04:36:39Z
+
+Codes fonction (modbus.log)
+    660 REQ READ_HOLDING_REGISTERS
+    660 RESP READ_HOLDING_REGISTERS
+    600 REQ READ_COILS
+    600 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+    600 1 READ_COILS 0 4
+    600 1 READ_HOLDING_REGISTERS 0 5
+     60 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 3.41 ms, maximum 1.004 s
+
+Anomalies de protocole (weird.log)
+      1 TCP_ack_underflow_or_misorder
+      1 bad_SYN_ack
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+      2 CaptureLoss::Too_Little_Traffic
+code retour : 0
+
+$ scripts/replay.sh unit-2.pcap; echo code retour : $?
+Capture   : unit-2.pcap
+SHA-256   : a5106f6ac72f64419c370a0d6b5d410e430abf39f9e3e3b3cda5c68b9db7a0ab
+Zeek      : 9.0.2
+Periode   : 2026-12-23T04:26:40Z a 2026-12-23T04:27:39Z
+
+Codes fonction (modbus.log)
+     67 REQ READ_HOLDING_REGISTERS
+     66 RESP READ_HOLDING_REGISTERS
+     60 REQ READ_COILS
+     60 RESP READ_COILS
+      1 RESP READ_HOLDING_REGISTERS_EXCEPTION
+
+Exceptions (modbus.log)
+      1 GATEWAY_TARGET_DEVICE_FAILED_TO_RESPOND
+  total : 1
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+     60 1 READ_COILS 0 4
+     60 1 READ_HOLDING_REGISTERS 0 5
+      6 1 READ_HOLDING_REGISTERS 1024 4
+      1 2 READ_HOLDING_REGISTERS 0 5
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 3.43 ms, maximum 1.004 s
+
+Anomalies de protocole (weird.log)
+      1 TCP_ack_underflow_or_misorder
+      1 bad_SYN_ack
+
+Notices des regles OT (notice.log)
+      1 OTModbus::Invalid_Unit_ID
+
+Autres notices de Zeek, sans effet sur le code retour
+      1 CaptureLoss::Too_Little_Traffic
+code retour : 1
+
+$ python3 scripts/check_baseline.py baseline.pcap
+Periode  : 2026-12-23 04:26:40 -> 2026-12-23 04:36:39 UTC (0.17 h)
+Paquets  : 2522 lus, 0 hors Modbus/TCP, 0 retransmissions
+Modbus   : 1260 requetes, 1260 reponses, 1 session(s) TCP
+Maitres  : 10.50.10.20
+Ecritures : 0, exceptions : 0
+Reponse  : mediane 1.50 ms, maximum 1.50 ms
+
+| Unit | FC | Adresse | Quantité | Requêtes | Moyenne (s) | Écart-type (ms) | Min (s) | Max (s) | p99 (s) | p99,9 (s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0 | 4 | 600 | 1.0000 | 3.41 | 0.9950 | 1.0044 | 1.0044 | 1.0044 |
+| 1 | 3 | 0 | 5 | 600 | 1.0000 | 3.41 | 0.9950 | 1.0044 | 1.0044 | 1.0044 |
+| 1 | 3 | 1024 | 4 | 60 | 10.0000 | 0.00 | 10.0000 | 10.0000 | 10.0000 | 10.0000 |
+
+CONFORME a la baseline
+
+$ python3 -m unittest tests/test_replay.py -v
+test_baseline (tests.test_replay.TestReplay.test_baseline) ... ok
+test_capture_absente (tests.test_replay.TestReplay.test_capture_absente) ... ok
+test_ecart (tests.test_replay.TestReplay.test_ecart) ... ok
+test_fichier_qui_n_est_pas_une_capture (tests.test_replay.TestReplay.test_fichier_qui_n_est_pas_une_capture) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.448s
+
+OK

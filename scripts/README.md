@@ -44,6 +44,27 @@ Refuse tout commit dont le message n'a pas de ligne `Preuve:` valide. Format : [
 python3 scripts/check_preuves.py origin/main..HEAD
 ```
 
+## Rejouer une capture : `replay.sh`
+
+Repasse une capture dans Zeek avec la configuration de la sonde et les règles du lab, puis résume les journaux : codes fonction, signatures, exceptions, rythme FC1, anomalies de protocole et notices. Sert à vérifier qu'une règle modifiée ne crée pas de fausse alerte.
+
+```bash
+scripts/replay.sh baseline.pcap      # -g pour garder les journaux
+```
+
+| Code retour | Sens |
+|---|---|
+| 0 | Aucune notice des règles OT |
+| 1 | Au moins une notice des règles OT |
+| 2 | Rejeu impossible : capture illisible, Zeek absent, aucun échange Modbus |
+
+- **Sans risque pour la sonde** : tout est écrit dans un dossier temporaire, jamais dans `/opt/zeek/logs`.
+- **Prérequis** : Zeek, `jq`, et ICSNPP-Modbus pour les signatures. À lancer depuis une copie du dépôt, car le script charge les règles de `zeek/`.
+- **Si `local.zeek` charge déjà les règles** : `REGLES= scripts/replay.sh baseline.pcap`, sinon elles seraient définies deux fois.
+- **Totaux** : `modbus.log` compte une ligne par requête et une par réponse, donc le double des requêtes affichées par `check_baseline.py`.
+
+Champs de chaque journal : [docs/schema-logs.md](../docs/schema-logs.md).
+
 ## Tests
 
 ```bash
@@ -53,3 +74,5 @@ python3 -m unittest discover -s tests -v
 `check_baseline.py` : 20 tests sur des captures fabriquées en mémoire : trafic conforme, écriture, maître non autorisé, unit ID inconnu, gel de VM, paquets perdus ou retransmis.
 
 `check_preuves.py` : 8 tests dans un dépôt Git temporaire.
+
+`replay.sh` : 4 tests, avec Docker ou Zeek.
