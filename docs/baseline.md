@@ -76,6 +76,32 @@ Dix minutes vues par `soc-zeek01`, en promiscuité sur VMnet10, de 11:07:37 à 1
 
 Preuves : [trafic vu par la sonde](preuves/2026-12-23-sonde-trafic-modbus.txt), [taux de perte](preuves/2026-12-23-sonde-capture-loss.txt) (mesure de 3 h 40 qui contient la fenêtre).
 
+## Le trafic normal dans les journaux de la sonde
+
+Extraits réels de soc-zeek01, 23/12/2026. Ce sont les seules formes attendues : une ligne différente est un écart.
+
+`modbus.log` : une ligne par requête, une par réponse, avec le même `tid`.
+
+```json
+{"ts":1798020433.802849,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":1,"unit":1,"func":"READ_COILS","pdu_type":"REQ"}
+{"ts":1798020433.805189,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":1,"unit":1,"func":"READ_COILS","pdu_type":"RESP"}
+```
+
+`modbus_detailed.log` : l'échange complet. Ici, niveau 39,0 %, état 2 (vidange), heartbeat 27.
+
+```json
+{"ts":1798020433.806015,"uid":"CYzzJ83zFXpf7BaLi9","id.orig_h":"10.50.10.20","id.orig_p":33488,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":2,"unit":1,"func":"READ_HOLDING_REGISTERS","address":0,"quantity":5,"response_values":[390,4,0,2,27],"matched":true}
+```
+
+`known_modbus.log` : un maître et un esclave. Une troisième ligne signale un équipement nouveau.
+
+```json
+{"ts":1798020433.802849,"host":"10.50.10.20","device_type":"Known::MODBUS_MASTER"}
+{"ts":1798020433.802849,"host":"10.50.10.10","device_type":"Known::MODBUS_SLAVE"}
+```
+
+Preuve : [journaux de la sonde](preuves/2026-12-23-sonde-trafic-modbus.txt). Sens de chaque champ : [schéma des journaux](schema-logs.md).
+
 ## Coupure et reprise (23/12/2026)
 
 Automate arrêté proprement pendant 2 minutes, IHM en marche. Aucune intervention manuelle.

@@ -1,0 +1,49 @@
+# Machine : conteneur de développement, image Docker zeek/zeek:9.0.2 et ICSNPP-Modbus 2.0.0, hors du lab
+# Date : 2026-12-23. Captures synthétiques. Une ligne par type d'échange absent du trafic normal.
+
+$ grep 'WRITE_SINGLE_REGISTER' fc6-consigne-saine/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"CIpzev1YdyOSasi4kh","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"WRITE_SINGLE_REGISTER","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"CIpzev1YdyOSasi4kh","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"WRITE_SINGLE_REGISTER","pdu_type":"RESP"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"CIpzev1YdyOSasi4kh","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"WRITE_SINGLE_REGISTER","address":1024,"quantity":1,"request_values":[350],"response_values":[350],"matched":true}
+
+$ grep 'WRITE_MULTIPLE_REGISTERS' fc16-a-cheval/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"CRIS042TASEf3M7qCg","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"WRITE_MULTIPLE_REGISTERS","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"CRIS042TASEf3M7qCg","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"WRITE_MULTIPLE_REGISTERS","pdu_type":"RESP"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"CRIS042TASEf3M7qCg","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"WRITE_MULTIPLE_REGISTERS","address":1022,"quantity":3,"request_values":[1,1,350],"matched":true}
+
+$ grep 'DIAGNOSTICS' fc8-diagnostic/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"CE3Qkf1AxbCWoi0t02","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"DIAGNOSTICS","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"CE3Qkf1AxbCWoi0t02","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"DIAGNOSTICS_EXCEPTION","pdu_type":"RESP","exception":"ILLEGAL_FUNCTION"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"CE3Qkf1AxbCWoi0t02","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"DIAGNOSTICS","matched":true,"request_subfunction_code":"Return Query Data","request_data":"\\x00\\x00","exception_code":"ILLEGAL_FUNCTION"}
+
+$ grep 'unknown' fc100-inconnu/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"Cdkygp3NXLXhwbA6kb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"unknown-100","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"Cdkygp3NXLXhwbA6kb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"unknown-228","pdu_type":"RESP","exception":"ILLEGAL_FUNCTION"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"Cdkygp3NXLXhwbA6kb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"unknown-100"}
+modbus_detailed.log:{"ts":1798000025.5015,"uid":"Cdkygp3NXLXhwbA6kb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"unknown-228","exception_code":"ILLEGAL_FUNCTION"}
+
+$ grep 'unit":2' unit-2/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"CTzrb61mIbdzH7vFdf","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":2,"func":"READ_HOLDING_REGISTERS","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"CTzrb61mIbdzH7vFdf","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":2,"func":"READ_HOLDING_REGISTERS_EXCEPTION","pdu_type":"RESP","exception":"GATEWAY_TARGET_DEVICE_FAILED_TO_RESPOND"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"CTzrb61mIbdzH7vFdf","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":2,"func":"READ_HOLDING_REGISTERS","address":0,"quantity":5,"matched":true,"exception_code":"GATEWAY_TARGET_DEVICE_FAILED_TO_RESPOND"}
+
+$ grep 'MASK' fc22-masque/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"COuWBDh1n0KPHXXb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"MASK_WRITE_REGISTER","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"COuWBDh1n0KPHXXb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"MASK_WRITE_REGISTER","pdu_type":"RESP"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"COuWBDh1n0KPHXXb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"MASK_WRITE_REGISTER","address":1024,"modbus_detailed_link_id":"jJGwXi7lpSSia0fV","matched":true}
+modbus_mask_write_register.log:{"ts":1798000025.5,"uid":"COuWBDh1n0KPHXXb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"is_orig":true,"source_h":"10.50.10.20","source_p":40000,"destination_h":"10.50.10.10","destination_p":502,"modbus_detailed_link_id":"jJGwXi7lpSSia0fV","tid":56,"unit":1,"func":"MASK_WRITE_REGISTER","request_response":"REQUEST","address":1024,"and_mask":64511,"or_mask":1024}
+modbus_mask_write_register.log:{"ts":1798000025.5015,"uid":"COuWBDh1n0KPHXXb","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"is_orig":false,"source_h":"10.50.10.10","source_p":502,"destination_h":"10.50.10.20","destination_p":40000,"modbus_detailed_link_id":"jJGwXi7lpSSia0fV","tid":56,"unit":1,"func":"MASK_WRITE_REGISTER","request_response":"RESPONSE","address":1024,"and_mask":64511,"or_mask":1024}
+
+$ grep 'READ_WRITE' fc23-lecture-ecriture/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"CGHRUG1O31lVR2Ekwl","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"READ_WRITE_MULTIPLE_REGISTERS","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"CGHRUG1O31lVR2Ekwl","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"READ_WRITE_MULTIPLE_REGISTERS","pdu_type":"RESP"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"CGHRUG1O31lVR2Ekwl","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"READ_WRITE_MULTIPLE_REGISTERS","modbus_detailed_link_id":"D5Vx5trZty2RcaiL","matched":true}
+modbus_read_write_multiple_registers.log:{"ts":1798000025.5,"uid":"CGHRUG1O31lVR2Ekwl","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"is_orig":true,"source_h":"10.50.10.20","source_p":40000,"destination_h":"10.50.10.10","destination_p":502,"modbus_detailed_link_id":"D5Vx5trZty2RcaiL","tid":56,"unit":1,"func":"READ_WRITE_MULTIPLE_REGISTERS","request_response":"REQUEST","write_start_address":1024,"write_registers":[350],"read_start_address":0,"read_quantity":1}
+modbus_read_write_multiple_registers.log:{"ts":1798000025.5015,"uid":"CGHRUG1O31lVR2Ekwl","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"is_orig":false,"source_h":"10.50.10.10","source_p":502,"destination_h":"10.50.10.20","destination_p":40000,"modbus_detailed_link_id":"D5Vx5trZty2RcaiL","tid":56,"unit":1,"func":"READ_WRITE_MULTIPLE_REGISTERS","request_response":"RESPONSE","read_registers":[1]}
+
+$ grep 'ENCAP' fc43-identification/modbus*.log
+modbus.log:{"ts":1798000025.5,"uid":"Cutaka1jWohx2JPPHg","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"ENCAP_INTERFACE_TRANSPORT","pdu_type":"REQ"}
+modbus.log:{"ts":1798000025.5015,"uid":"Cutaka1jWohx2JPPHg","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"ENCAP_INTERFACE_TRANSPORT_EXCEPTION","pdu_type":"RESP","exception":"ILLEGAL_FUNCTION"}
+modbus_detailed.log:{"ts":1798000025.5,"uid":"Cutaka1jWohx2JPPHg","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":56,"unit":1,"func":"ENCAP_INTERFACE_TRANSPORT","modbus_detailed_link_id":"XlGvs4jQNlZXvrK5","matched":true,"exception_code":"ILLEGAL_FUNCTION","mei_type":"Read Device Identification"}
+modbus_read_device_identification.log:{"ts":1798000025.5,"uid":"Cutaka1jWohx2JPPHg","id.orig_h":"10.50.10.20","id.orig_p":40000,"id.resp_h":"10.50.10.10","id.resp_p":502,"is_orig":true,"source_h":"10.50.10.20","source_p":40000,"destination_h":"10.50.10.10","destination_p":502,"modbus_detailed_link_id":"XlGvs4jQNlZXvrK5","tid":56,"unit":1,"func":"ENCAP_INTERFACE_TRANSPORT","request_response":"REQUEST","mei_type":"READ-DEVICE-IDENTIFICATION","device_id_code":1,"object_id_code":"0x00","object_id":"Basic Device Identification"}
+
