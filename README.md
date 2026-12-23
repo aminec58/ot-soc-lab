@@ -48,7 +48,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 
 | Jalon | Déjà vérifié | Reste à faire |
 |---|---|---|
-| **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h |
+| **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h, lancée le 23/12 à [16:52:25](docs/preuves/2026-12-23-capture-24h-demarrage.txt) |
 | **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; tableau de bord |
 | **3. Détections** | Brouillon des règles Zeek et Wazuh, [écarts testés sur du trafic synthétique](docs/preuves/2026-12-23-zeek-regles-synthetiques.txt) ; [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) | Écarts provoqués sur le vrai lab, seuils sur 24 h, alertes dans le SIEM |
 | **4. Bonus IA** | — | Détection d'anomalies sur `modbus.log` |

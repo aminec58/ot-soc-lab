@@ -47,7 +47,7 @@ En service depuis le 23/12/2026, sauf l'export et les règles. Fichiers de confi
 - Script de détection maison (jalon 3) → notice.log, paramétré par la baseline de l'IHM de référence.
 - Export : Elastic Agent + intégration Zeek (flux modbus, conn, notice, known_*), intégration Custom Logs pour les logs ICSNPP ; agent Wazuh de la sonde lisant notice.log en JSON + règles locales → TheHive.
 - Horloge : synchro VMware Tools sur toutes les VMs (la cellule OT n'a pas de NTP). Écart mesuré entre les trois VMs : moins de 15 ms en régime établi, mais jusqu'à 134 ms après un démarrage. Attendre 5 minutes avant de mesurer ([mesures](preuves/2026-12-23-horloge-vms.txt)).
-- Baseline : 24 h de pcap sur `ot-span` (à faire), rejouée avec `zeek -Cr` pendant le développement des règles.
+- Baseline : 24 h de pcap sur `ot-span` (en cours, lancée le 23/12/2026), rejouée avec `zeek -Cr` pendant le développement des règles.
 
 ## Ressources de l'hôte
 

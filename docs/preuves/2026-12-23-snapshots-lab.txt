@@ -1,0 +1,36 @@
+[PC Windows 2026-12-23 16:44:57] vmrun stop "C:\LAB-OT\soc-zeek01\soc-zeek01.vmx" soft
+code 0
+[PC Windows 2026-12-23 16:45:01] vmrun stop "C:\LAB-OT\ot-hmi01\ot-hmi01.vmx" soft
+code 0
+[PC Windows 2026-12-23 16:45:05] vmrun stop "C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx" soft
+code 0
+[PC Windows 2026-12-23 16:45:10] vmrun list
+Total running VMs: 1
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+[PC Windows 2026-12-23 16:45:10] vmrun snapshot "C:\LAB-OT\soc-zeek01\soc-zeek01.vmx" avant-baseline-24h
+code 0
+[PC Windows 2026-12-23 16:45:11] vmrun listSnapshots "C:\LAB-OT\soc-zeek01\soc-zeek01.vmx"
+Total snapshots: 1
+avant-baseline-24h
+[PC Windows 2026-12-23 16:45:12] vmrun snapshot "C:\LAB-OT\ot-hmi01\ot-hmi01.vmx" avant-baseline-24h
+code 0
+[PC Windows 2026-12-23 16:45:12] vmrun listSnapshots "C:\LAB-OT\ot-hmi01\ot-hmi01.vmx"
+Total snapshots: 1
+avant-baseline-24h
+[PC Windows 2026-12-23 16:45:13] vmrun snapshot "C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx" avant-baseline-24h
+code 0
+[PC Windows 2026-12-23 16:45:14] vmrun listSnapshots "C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx"
+Total snapshots: 1
+avant-baseline-24h
+[PC Windows 2026-12-23 16:45:14] vmrun start "C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx" nogui
+code 0
+[PC Windows 2026-12-23 16:45:20] vmrun start "C:\LAB-OT\ot-hmi01\ot-hmi01.vmx" nogui
+code 0
+[PC Windows 2026-12-23 16:45:28] vmrun start "C:\LAB-OT\soc-zeek01\soc-zeek01.vmx" nogui
+code 0
+[PC Windows 2026-12-23 16:45:34] vmrun list
+Total running VMs: 4
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx

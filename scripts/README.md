@@ -18,21 +18,24 @@ python3 scripts/check_baseline.py baseline-*.pcap --duree-min 24
 
 Un écart de plus de 50 % sur un intervalle est signalé comme une rupture, avec son heure UTC. Avant de conclure à une anomalie réseau, chercher un gel de VM à la même heure dans `vmware.log`.
 
-## Capturer 24 h depuis ot-hmi01
+## Capturer 24 h depuis la sonde
 
-En attendant la sonde, la capture se fait sur la carte OT de l'IHM (`ot0`), service `hmi-poller` actif. À exécuter sur la VM :
+La capture se fait sur `soc-zeek01`, carte `ot-span`, service `hmi-poller` actif sur l'IHM. Sans filtre de port, pour garder aussi l'ARP et le trafic inattendu. À exécuter sur la sonde :
 
 ```bash
 sudo install -d -o tcpdump -g tcpdump -m 750 /var/lib/ot-soc/captures
 sudo systemd-run --unit=baseline-capture \
-  tcpdump -i ot0 -n -G 3600 -W 25 \
-  -w '/var/lib/ot-soc/captures/baseline-%Y%m%dT%H%M%S.pcap' 'tcp port 502'
+  tcpdump -i ot-span -n -s 0 -G 3600 -W 25 \
+  -w '/var/lib/ot-soc/captures/baseline-%Y%m%dT%H%M%S.pcap'
 ```
 
 - `systemd-run` garde la capture active après la déconnexion SSH. Elle s'arrête seule après 25 fichiers d'une heure : la 25e heure garantit 24 h pleines.
 - Taille estimée : 50 Mo pour 24 h.
 - Suivi : `systemctl status baseline-capture`. À la fin, `journalctl -u baseline-capture` donne le nombre de paquets perdus par le noyau, 0 attendu.
+- Avant de lancer : PC sur secteur, veille coupée, mises à jour de Windows suspendues, OpenPLC Editor fermé, VMs démarrées depuis plus de 5 minutes.
 - Pendant la capture : ni snapshot, ni pause de VM, ni mise en veille du PC. Chacun crée une fausse rupture de périodicité.
+
+Lancée le 23/12/2026 à 16:52:25 : [démarrage et contrôles](../docs/preuves/2026-12-23-capture-24h-demarrage.txt), [snapshots pris juste avant](../docs/preuves/2026-12-23-snapshots-lab.txt).
 
 Les pcaps restent hors Git (`.gitignore`).
 
