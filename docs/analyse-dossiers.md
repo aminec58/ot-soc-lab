@@ -6,7 +6,7 @@ les jalons 2 et 3. Ce document acte ce qui est **gardé**, **corrigé** et **éc
 **HTTPS 8443**, IHM en lecture seule, carte Modbus réelle).
 
 Document de cadrage : les règles et scénarios cités ne sont pas encore écrits. L'état réel du
-lab est dans le [README](../README.md#avancement).
+lab est dans le [README](../README.md#2-où-en-est-le-lab).
 
 ## Verdict
 

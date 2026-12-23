@@ -80,7 +80,8 @@ python3 scripts/check_preuves.py origin/main..HEAD
 
 ## Documents
 
-- [README.md](README.md) : objectif, détections visées, avancement par jalon
+- [README.md](README.md) : présentation, avancement par jalon, schéma, détections visées
+- [docs/README.md](docs/README.md) : sommaire de la documentation ; [docs/glossaire.md](docs/glossaire.md) : sigles
 - [docs/analyse-dossiers.md](docs/analyse-dossiers.md) : ce qui est gardé, corrigé ou écarté des dossiers de référence
 - [docs/preuves/README.md](docs/preuves/README.md) : preuve de chaque commit et format à suivre
 - [plc/README.md](plc/README.md) et [hmi/README.md](hmi/README.md) : déploiement de l'automate et de l'IHM

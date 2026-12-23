@@ -13,7 +13,7 @@ Référence du jalon 1 : réseau, rôles des machines, choix de conception. Sert
 
 ## Schéma
 
-Le schéma (machines, adresses, sens des flux, état d'avancement) est dans le [README](../README.md#architecture), en un seul exemplaire pour éviter deux versions divergentes.
+Le schéma (machines, adresses, sens des flux, état d'avancement) est dans le [README](../README.md#3-architecture), en un seul exemplaire pour éviter deux versions divergentes.
 
 ## Plan d'adressage
 

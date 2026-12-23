@@ -1,0 +1,23 @@
+# Sortie réelle de « make test », le 23/12/2026, conteneur Linux, STruC++ 0.7.0
+
+$ make test
+python3 -m unittest discover -s tests
+............................
+----------------------------------------------------------------------
+Ran 28 tests in 2.290s
+
+OK
+STruC++ Test Runner v1.0
+
+test_station_pompage.st
+  [PASS] Pompe : hysteresis seuil bas / seuil haut
+  [PASS] Securite HH prioritaire sur le seuil bas
+  [PASS] Securite LL : vanne fermee, reouverture a LL + 5 %
+  [PASS] Simulation : bascule creuse / pointe apres 60 s
+  [PASS] Integration 10 min : cycle normal sans alarme
+  [PASS] Ecriture FC5 sur un coil : ecrasee au cycle suivant
+  [PASS] Ecriture FC6 consigne haute = 1000 : HH atteint, pompe coupee
+  [PASS] Ecriture FC6 consigne basse = 0 : cuve a LL, distribution coupee
+
+-----------------------------------------
+8 tests, 8 passed, 0 failed
