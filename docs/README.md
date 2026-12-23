@@ -9,6 +9,7 @@ Par où commencer, selon ce que vous cherchez.
 | Lire l'automate | [Carte Modbus](carte-modbus.md) | Adresses, contenu et effet d'une écriture |
 | Savoir ce qui est normal | [Baseline](baseline.md) | Trafic de référence, mesures et réserves |
 | Vérifier une affirmation | [Preuves](preuves/README.md) | Preuve de chaque commit |
+| Lire les journaux de la sonde | [Schéma des journaux](schema-logs.md) | Champs réels de Zeek et ICSNPP, pièges |
 | Comprendre les règles de détection | [Dossier de détection v4](dossier-detection-v4.md) | Pourquoi, état et limites de chaque règle (brouillon) |
 | Suivre la préparation des règles | [Analyse des dossiers](analyse-dossiers.md) | Ce qui est gardé, corrigé ou écarté |
 

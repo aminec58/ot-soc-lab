@@ -181,11 +181,13 @@ ot-soc-lab/
 │   ├── carte-modbus.md     coils et registres exposés par l'automate
 │   ├── baseline.md         trafic de référence attendu, vérifications
 │   ├── glossaire.md        chaque sigle en mots simples
+│   ├── schema-logs.md      champs réels des journaux de la sonde
 │   ├── dossier-detection-v4.md  règles D01 à D16 : pourquoi, état, limites (brouillon)
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── scripts/
 │   ├── check_baseline.py   compare une capture à la baseline
 │   ├── check_preuves.py    vérifie que chaque commit a sa preuve
+│   ├── replay.sh           rejoue une capture dans Zeek avec les règles
 │   └── README.md           capture de 24 h et vérification
 ├── zeek/                   règles de détection (brouillon) et valeurs du lab
 │   └── sonde/              configuration de la sonde soc-zeek01 et mise en service
@@ -212,6 +214,7 @@ ot-soc-lab/
 | Les choix de conception et les adresses | [Architecture](docs/architecture.md) |
 | Ce que contient chaque registre de l'automate | [Carte Modbus](docs/carte-modbus.md) |
 | Le trafic normal et ses mesures | [Baseline](docs/baseline.md) |
+| Les champs des journaux de la sonde | [Schéma des journaux](docs/schema-logs.md) |
 | Les règles de détection et leur raison d'être | [Dossier de détection](docs/dossier-detection-v4.md) |
 | La preuve de ce qui est affirmé ici | [Preuves](docs/preuves/README.md) |
 | Installer l'automate, l'IHM ou la sonde | [Automate](plc/README.md) · [IHM](hmi/README.md) · [Sonde](zeek/sonde/README.md) |
