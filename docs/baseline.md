@@ -20,7 +20,32 @@ Trafic de référence produit par l'IHM (`hmi/hmi_poller.py`, 10.50.10.20) vers 
 - 8 tests unitaires STruC++ passent (hystérésis, sécurités HH/LL, bascule de demande, intégration 10 min, écriture FC5 écrasée, consignes altérées). Un test de mutation (sp_haut 900) fait bien échouer l'intégration.
 - `hmi_poller.py` testé avec pymodbus 3.16.2 contre un serveur pymodbus 3.11.2 (version du plugin Modbus du runtime v4) reproduisant la carte et le comportement unit ID : lecture, CSV, reconnexion avec backoff (1, 2, 4 s), arrêt propre SIGTERM. Capture tshark conforme à la baseline ci-dessus.
 
+## Mesure sur le runtime réel (23/12/2026)
+
+OpenPLC Runtime 4.4.1 sur ot-plc01, `hmi_poller.py` sur ot-hmi01, 60 cycles capturés par `tcpdump` sur la carte VMnet10 de l'IHM.
+
+| Unit | FC | Adresse | Quantité | Requêtes | Intervalle moyen | Écart-type | Min–max |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0 | 4 | 60 | 1,0000 s | 0,93 ms | 0,996–1,003 s |
+| 1 | 3 | 0 | 5 | 60 | 1,0000 s | 1,87 ms | 0,991–1,009 s |
+| 1 | 3 | 1024 | 4 | 6 | 9,9992 s | 1,21 ms | 9,997–10,000 s |
+
+- 126 requêtes, 126 réponses, une seule session TCP, transaction ID +1 par requête.
+- Aucune écriture, aucune exception, aucune retransmission.
+- Temps de réponse de l'automate : médiane 1,42 ms, maximum 3,94 ms.
+- Consignes lues : 300 / 800 / 100 / 950, constantes ; heartbeat sans saut.
+
+Extrait de la sortie de l'IHM (vidange, pompe à l'arrêt) :
+
+```text
+2026-12-23 09:03:42,223 DEBUG niveau= 56.8% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=446 sp=300/800/100/950 rtt=3.8ms
+2026-12-23 09:03:43,224 DEBUG niveau= 55.9% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=447 sp=300/800/100/950 rtt=3.9ms
+2026-12-23 09:03:44,223 DEBUG niveau= 55.0% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=448 sp=300/800/100/950 rtt=3.7ms
+```
+
+Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, probablement faute de mémoire sur l'hôte. Un gel de VM a la même signature qu'une rupture de périodicité, il faut donc de la marge en RAM pendant les captures de référence.
+
 ## Reste à valider
 
-- Exécution sur le runtime v4 réel.
-- Capture côté VMware (sonde en promiscuité sur VMnet10) : 24 h de trafic réel à confronter à ces valeurs, notamment la gigue du polling en VM.
+- Capture par la sonde en promiscuité sur VMnet10.
+- 24 h de trafic réel : une minute ne suffit pas pour fixer un seuil de gigue.
