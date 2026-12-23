@@ -1,0 +1,110 @@
+# Dossier de détection OpenPLC v4
+
+Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, et l'état de chacune.
+
+> **Brouillon.** Testé sur du trafic synthétique et sur une cellule simulée, avec Zeek 9.0.2 (la version de la sonde) et Wazuh 4.14.1. **Rien n'a encore été vérifié sur la sonde, l'automate réel ou le SIEM du lab.**
+
+| Fichier | Rôle |
+|---|---|
+| [zeek/ot-modbus-detect.zeek](../zeek/ot-modbus-detect.zeek) | Les règles, chacune avec son « pourquoi » |
+| [zeek/ot-modbus-lab.zeek](../zeek/ot-modbus-lab.zeek) | Les adresses et signatures du lab ; c'est lui que `local.zeek` charge |
+| [siem/wazuh/local_rules_ot.xml](../siem/wazuh/local_rules_ot.xml) | Une règle Wazuh par type de notice, niveau justifié |
+| [tests/test_zeek_detect.py](../tests/test_zeek_detect.py) | Trafic normal sans notice, puis un écart par scénario |
+
+## Les détections
+
+Techniques vérifiées dans MITRE ATT&CK for ICS v20.1.
+
+| ID | Comportement révélé | Pourquoi c'est anormal ici | Notice Zeek | ATT&CK | Niveau Wazuh |
+|---|---|---|---|---|---|
+| D01 | Écriture Modbus | Personne n'a le droit d'écrire, IHM comprise : une seule écriture suffit | Une des trois ci-dessous | T1692.001 | 12 à 14 |
+| D03a | Écriture d'une consigne (HR 1024–1027) | Seules adresses dont l'effet dure : la pompe change de comportement | `Write_Setpoint` | T0836 | 14 |
+| D04 | Écriture d'un coil 0–3 ou HR 0–4 | Effacée en 100 ms : seul un forçage en boucle a un effet | `Write_Cyclic` | T0806 | 13 |
+| D04b | Écriture ailleurs | Adresse que la station n'utilise pas | `Write_Unmapped` | T1692.001 | 12 |
+| D03b | Consigne dangereuse | Au-delà de 1000 ‰, ou ordre `sp_tb ≤ sp_bas < sp_haut ≤ sp_th` rompu | `Unsafe_Setpoint` | T0836, T0838 | 15 |
+| — | Rafale d'écritures | Répéter est nécessaire pour tenir un actionneur | `Write_Burst` | T0806 | 12 |
+| D02 | Requête FC1 trop tôt | L'IHM lit toutes les 1,000 s : une requête de plus vient d'un autre logiciel | `Polling_Too_Early` | T0830, T0802 | 10 |
+| D02 | Silence de l'IHM | L'opérateur ne voit plus le procédé | `Polling_Silence` | T0815 | 10 |
+| D05a | Unit ID différent de 1 | L'automate ne sert que l'unit 1 | `Invalid_Unit_ID` | T0846 | 8 |
+| D05b | Balayage d'unit ID | Recherche d'équipements | `Unit_ID_Scan` | T0846 | 10 |
+| D06 | Maître non autorisé | Un seul client légitime, connu | `Unauthorized_Master` | T0848 | 11 |
+| D07 | Lecture FC2 ou FC4 | L'IHM n'utilise que FC1 et FC3 | `Unexpected_Read_Function` | T0861 | 8 |
+| D08a | Lecture hors carte | L'IHM ne lit jamais ces adresses | `Out_Of_Map_Read` | T0861 | 8 |
+| — | Lecture sous une autre forme | Bonne adresse, mais pas une des 3 signatures : autre logiciel | `Unknown_Read_Signature` | T0861 | 8 |
+| D08b | Balayage, rafale d'exceptions | La baseline a 3 lectures et aucune exception | `Read_Scan`, `Exception_Scan` | T0861, T0888 | 10 |
+| D09 | Diagnostic, identification, code inconnu | Sert à découvrir l'équipement | `Recon_Function` | T0888 | 10 |
+| D10 | Écriture par FC21, FC22, FC23 | Écriture déguisée : traitée comme D01 | Comme D01 | T1692.001 | 12 à 15 |
+| D11 | Inondation de requêtes | 2 requêtes par seconde en temps normal | `Request_Flood` | T0814 | 11 |
+| D12 | Scan TCP, sessions vides | L'IHM garde une seule session ouverte | Aucune : `conn.log` | T0846, T0814 | 10, 11 |
+| D13 | Session vers l'API 8443 | C'est par là qu'on remplace le programme | `Engineering_Access`, `Engineering_Access_Unknown_Host` | T0886, T0843 | 5, 13 |
+| D14a | Heartbeat figé | L'automate répond, mais son programme n'avance plus | `Heartbeat_Frozen` | T0858, T0816 | 12 |
+| D15 | Trame Modbus illisible | Exploit, ou tentative d'aveugler la sonde | `Malformed_Frame` | T0866 | 11 |
+
+## Ce qui a été corrigé
+
+Le dossier d'origine, avec les seules adresses IP remplacées, a été exécuté sur les mêmes captures : [sorties](preuves/2026-12-23-dossier-origine-defauts.txt).
+
+**Défauts constatés à l'exécution**
+
+1. **Fausse alerte sur le trafic normal.** Les compteurs de scan et d'inondation n'étaient jamais remis à zéro : en mode standalone, Zeek 9.0 n'exécute la fin de fenêtre que si `$epoch_result` est défini. Le polling normal finissait donc par déclencher « 50 requêtes en 5 s », puis la règle ne se déclenchait plus.
+2. **FC43 et codes inconnus non détectés.** Le script cherchait `ENCAPSULATED_INTERFACE_TRANSPORT` et `UNKNOWN_FUNCTION` ; Zeek écrit `ENCAP_INTERFACE_TRANSPORT` et `unknown-N`. Les règles comparent maintenant les codes numériques, en liste blanche.
+3. **Sonde aveuglée par une trame corrompue.** À la première trame illisible, Zeek abandonne l'analyse Modbus de la connexion : l'écriture suivante passait sans notice. L'analyseur reste désormais actif, et la trame est signalée.
+4. **Règles Wazuh refusées au chargement.** La règle 110614 utilisait `frequency` sans `if_matched_sid`, ce qui empêche le manager de charger tout le fichier.
+5. **Silence de l'IHM invisible.** Seules les requêtes trop rapprochées étaient vues. Un minuteur détecte maintenant l'absence de requête.
+6. **Faux gel du heartbeat.** Cinq lectures rapprochées suffisaient. On mesure à présent une durée de 5 s.
+7. **Fausse rupture de rythme après un retard.** Après un retard, l'IHM rattrape son échéance et l'intervalle suivant est court : ce cas est toléré.
+
+**Corrections de lecture**
+
+- Adresses alignées sur le lab : IHM 10.50.10.20, automate 10.50.10.10.
+- Une écriture donne une notice de zone, au lieu de deux ou trois notices redondantes. Les écritures FC22 et FC23 hors consignes ont aussi leur zone.
+- Consignes de référence lues dans le trafic, au lieu de constantes.
+- Suivi du rythme par couple maître / automate, au lieu d'une variable globale.
+- ATT&CK : T0855 remplacé par T1692.001. T0812 et T0856, révoqués, et T0884 (Connection Proxy), hors sujet, retirés. D06 rattaché à T0848 Rogue Master, D05 à T0846, D13 à T0886.
+- Champ `network_direction` absent de `modbus_detailed.log` avec ICSNPP-Modbus 2.0.0 : filtre `jq` réécrit.
+
+## Mis de côté
+
+| Élément | Raison |
+|---|---|
+| 110619, 110620 (fichiers et journaux de l'automate) | Demandent un agent Wazuh sur ot-plc01, contraire à l'isolation de la cellule |
+| D16, règle 110622 (artefacts MITM dans `weird.log`) | Limite connue de la sonde, pas une détection fiable |
+| Analyse de cinq incidents, correspondance IEC 62443 et ANSSI | Faits et exigences à revérifier avant publication |
+
+## Limites connues
+
+- **Contenu de 8443 illisible** : la sonde voit la session TLS, pas l'envoi d'un programme.
+- **IHM usurpée** : D06 ne voit rien si l'attaquant prend l'adresse de l'IHM. D01, D02 et D08 restent actives.
+- **IHM absente dès le départ** : la règle de silence a besoin d'avoir vu au moins une requête FC1.
+- **Remplacement d'une consigne par l'API 8443** : aucune requête Modbus, donc aucune notice d'écriture.
+- **D12** : il faut transmettre `conn.log` à Wazuh en plus de `notice.log`.
+
+## Contrôler la baseline avec `jq`
+
+Dans le répertoire des journaux Zeek, en JSON. Filtres exécutés sur les journaux d'une cellule simulée.
+
+```bash
+# Un seul couple IHM / automate, une seule unit
+jq -r '[."id.orig_h", ."id.resp_h", .unit] | @tsv' modbus.log | sort | uniq -c
+
+# FC1 et FC3 uniquement
+jq -r 'select(.pdu_type=="REQ") | .func' modbus.log | sort | uniq -c
+
+# Les trois signatures, adresse et quantité (ICSNPP)
+jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | uniq -c
+```
+
+## Reste à valider
+
+1. Rejeu d'une capture réelle du lab : 0 notice attendue.
+2. Seuils (tolérance de 150 ms, silence de 3 s, fenêtres de comptage) sur la capture de 24 h.
+3. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
+4. Nombre de sessions 8443 ouvertes par l'Editor pendant une intervention normale. La règle de force brute du dossier n'est pas reprise sans cette mesure.
+5. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.
+
+## Lancer les tests
+
+```bash
+python3 -m unittest tests/test_zeek_detect.py -v   # Zeek ou Docker requis
+python3 -m unittest tests/test_wazuh_rules.py -v
+```

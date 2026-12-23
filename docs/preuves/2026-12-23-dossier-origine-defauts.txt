@@ -1,0 +1,35 @@
+# Machine : conteneur de développement (Ubuntu 24.04), images zeek/zeek:9.0.2 et wazuh/wazuh-manager:4.14.1, hors du lab
+# Date : 2026-12-23 14:08 UTC
+# orig.zeek et orig.xml : script et règles du dossier de référence, seules les adresses IP du script sont remplacées.
+# Captures synthétiques de tests/test_zeek_detect.py. Nombre de notices par type.
+
+$ zeek -C -r <capture>.pcap orig.zeek; grep -o "OT_OpenPLCv4::[A-Za-z_]*" notice.log | sort | uniq -c
+== baseline
+      1 OT_OpenPLCv4::Modbus_Request_Flood
+== fc43-identification
+      1 OT_OpenPLCv4::Modbus_Request_Flood
+== fc100-inconnu
+      1 OT_OpenPLCv4::Modbus_Request_Flood
+== retard-rattrape
+      1 OT_OpenPLCv4::Modbus_Polling_Jitter_Anomaly
+      1 OT_OpenPLCv4::Modbus_Request_Flood
+== lecteur-rapide
+      1 OT_OpenPLCv4::Modbus_PLC_Heartbeat_Frozen
+      1 OT_OpenPLCv4::Modbus_Request_Flood
+      1 OT_OpenPLCv4::Modbus_Unauthorized_Master
+== silence-6-s
+      1 OT_OpenPLCv4::Modbus_Request_Flood
+== trame-corrompue-puis-ecriture
+      1 OT_OpenPLCv4::Modbus_Any_Write_Attempt
+      1 OT_OpenPLCv4::Modbus_Request_Flood
+      1 OT_OpenPLCv4::Modbus_Unauthorized_Master
+
+$ grep -o "Flood Modbus[^\t]*" notice.log   (capture baseline : trafic normal)
+Flood Modbus/TCP depuis 10.50.10.20 (50 req/5s)
+
+# Règles Wazuh du dossier
+$ wazuh-analysisd -t; echo code=$?
+2026/12/23 14:08:56 wazuh-analysisd: ERROR: Could not set resource limit for file descriptors to 458752: Operation not permitted (1)
+2026/12/23 14:08:56 wazuh-analysisd: ERROR: Invalid use of frequency/context options. Missing if_matched on rule '110614'.
+2026/12/23 14:08:56 wazuh-analysisd: CRITICAL: (1220): Error loading the rules: 'etc/rules/local_rules_ot.xml'.
+code=1

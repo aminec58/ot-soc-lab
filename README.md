@@ -35,7 +35,7 @@ L'idée tient en une phrase : **ce réseau répète toujours la même chose, don
 | Étape | Ce qu'on fait | Où |
 |---|---|---|
 | **Mesurer** le trafic normal | Relever qui parle, pour dire quoi, à quel rythme | [docs/baseline.md](docs/baseline.md) |
-| **Détecter** les écarts | Écrire une règle Zeek par comportement anormal | jalon 3, à venir |
+| **Détecter** les écarts | Écrire une règle Zeek par comportement anormal | [brouillon](docs/dossier-detection-v4.md), à valider |
 | **Vérifier** l'alerte | Provoquer l'écart et retrouver l'alerte dans le SIEM | jalon 3, à venir |
 
 Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
@@ -50,7 +50,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 |---|---|---|
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h |
 | **2. Sonde et SIEM** | — | Sonde Zeek en cours d'installation ; export vers Elastic et Wazuh ; tableau de bord |
-| **3. Détections** | — | Règles Zeek et scénarios de test |
+| **3. Détections** | Brouillon des règles Zeek et Wazuh, [testé sur du trafic synthétique](docs/preuves/2026-12-23-zeek-regles-synthetiques.txt) | Validation sur le trafic réel, scénarios de test, alertes dans le SIEM |
 | **4. Bonus IA** | — | Détection d'anomalies sur `modbus.log` |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
@@ -131,7 +131,7 @@ CONFORME a la baseline
 
 ### Les écarts à détecter
 
-Aucune de ces règles n'est encore écrite : elles arrivent au jalon 3, chacune avec son test. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
+Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md), testées sur du trafic synthétique seulement : elles restent à valider sur le trafic réel du lab. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
 
 | Détection | Signal | Pourquoi | ATT&CK |
 |---|---|---|---|
@@ -183,12 +183,15 @@ ot-soc-lab/
 │   ├── carte-modbus.md     coils et registres exposés par l'automate
 │   ├── baseline.md         trafic de référence attendu, vérifications
 │   ├── glossaire.md        chaque sigle en mots simples
+│   ├── dossier-detection-v4.md  règles D01 à D16 : pourquoi, état, limites (brouillon)
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── scripts/
 │   ├── check_baseline.py   compare une capture à la baseline
 │   ├── check_preuves.py    vérifie que chaque commit a sa preuve
 │   └── README.md           capture de 24 h et vérification
-├── tests/                  tests des scripts Python
+├── zeek/                   règles de détection (brouillon) et valeurs du lab
+├── siem/wazuh/             règles Wazuh (brouillon) et échantillons de notices
+├── tests/                  tests des scripts Python et des règles
 ├── plc/
 │   ├── station_pompage.st  programme IEC 61131-3 (ST) de la station
 │   ├── tests/              tests unitaires STruC++
@@ -210,6 +213,7 @@ ot-soc-lab/
 | Les choix de conception et les adresses | [Architecture](docs/architecture.md) |
 | Ce que contient chaque registre de l'automate | [Carte Modbus](docs/carte-modbus.md) |
 | Le trafic normal et ses mesures | [Baseline](docs/baseline.md) |
+| Les règles de détection et leur raison d'être | [Dossier de détection](docs/dossier-detection-v4.md) |
 | La preuve de ce qui est affirmé ici | [Preuves](docs/preuves/README.md) |
 | Installer l'automate ou l'IHM | [Automate](plc/README.md) · [IHM](hmi/README.md) |
 | Contrôler une capture réseau | [Scripts](scripts/README.md) |
