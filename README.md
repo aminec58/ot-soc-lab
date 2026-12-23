@@ -55,6 +55,10 @@ ot-soc-lab/
 │   ├── carte-modbus.md     coils et registres exposés par l'automate
 │   ├── baseline.md         trafic de référence attendu, vérifications
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
+├── scripts/
+│   ├── check_baseline.py   compare une capture à la baseline
+│   └── README.md           capture de 24 h et vérification
+├── tests/                  tests des scripts Python
 ├── plc/
 │   ├── station_pompage.st  programme IEC 61131-3 (ST) de la station
 │   ├── tests/              tests unitaires STruC++

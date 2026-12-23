@@ -1,0 +1,45 @@
+# Scripts
+
+## Vérifier une capture : `check_baseline.py`
+
+Compare une capture Modbus/TCP à la [baseline](../docs/baseline.md) et liste chaque écart. Python 3 seul suffit : les VMs de la cellule OT n'ont pas Internet, donc pas de `tshark` à installer.
+
+```bash
+python3 scripts/check_baseline.py baseline-*.pcap --duree-min 24
+```
+
+| Code retour | Sens |
+|---|---|
+| 0 | Conforme : 3 signatures, un seul maître, une session TCP, aucune écriture ni exception |
+| 1 | Au moins un écart, détaillé dans la sortie |
+| 2 | Capture illisible ou vide |
+
+**Pourquoi c'est utile à la détection.** Les règles du jalon 3 signalent ce qui sort de la baseline. Si la capture de référence contient déjà une écriture, un second maître ou un gel de VM, les seuils calculés dessus sont faux. Le p99,9 de l'intervalle FC1 servira de seuil à la règle de périodicité.
+
+Un écart de plus de 50 % sur un intervalle est signalé comme une rupture, avec son heure UTC. Avant de conclure à une anomalie réseau, chercher un gel de VM à la même heure dans `vmware.log`.
+
+## Capturer 24 h depuis ot-hmi01
+
+En attendant la sonde, la capture se fait sur la carte OT de l'IHM (`ot0`), service `hmi-poller` actif. À exécuter sur la VM :
+
+```bash
+sudo install -d -o tcpdump -g tcpdump -m 750 /var/lib/ot-soc/captures
+sudo systemd-run --unit=baseline-capture \
+  tcpdump -i ot0 -n -G 3600 -W 25 \
+  -w '/var/lib/ot-soc/captures/baseline-%Y%m%dT%H%M%S.pcap' 'tcp port 502'
+```
+
+- `systemd-run` garde la capture active après la déconnexion SSH. Elle s'arrête seule après 25 fichiers d'une heure : la 25e heure garantit 24 h pleines.
+- Taille estimée : 50 Mo pour 24 h.
+- Suivi : `systemctl status baseline-capture`. À la fin, `journalctl -u baseline-capture` donne le nombre de paquets perdus par le noyau, 0 attendu.
+- Pendant la capture : ni snapshot, ni pause de VM, ni mise en veille du PC. Chacun crée une fausse rupture de périodicité.
+
+Les pcaps restent hors Git (`.gitignore`).
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+20 tests sur des captures fabriquées en mémoire : trafic conforme, écriture, maître non autorisé, unit ID inconnu, gel de VM, paquets perdus ou retransmis.
