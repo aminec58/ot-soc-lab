@@ -1,0 +1,31 @@
+# Machine : conteneur de développement, image Docker wazuh/wazuh-manager:4.14.1, hors du lab. Le lecteur de
+# journaux (wazuh-logcollector) est essayé sur le manager, pas sur un agent. Notices : siem/wazuh/samples.
+# Date : 2026-12-23, 16:52 à 17:08 UTC. Le complément systemd lui-même n'est pas essayé, seulement son effet.
+# Lignes ERROR du conteneur (limites de fichiers, base absente) retirées.
+
+# Script exécuté. Le fichier vide n'est créé que dans le second essai, où la première attente est de 90 s.
+# $1 = location, $2 = only-future-events
+cp /w/local_rules_ot.xml /var/ossec/etc/rules/; chown wazuh:wazuh /var/ossec/etc/rules/local_rules_ot.xml
+printf '<ossec_config><localfile><log_format>json</log_format><location>%s</location><only-future-events>%s</only-future-events></localfile></ossec_config>\n' "$1" "$2" >> /var/ossec/etc/ossec.conf
+mkdir -p /opt/zeek/spool/zeek /opt/zeek/logs; ln -s /opt/zeek/spool/zeek /opt/zeek/logs/current
+C=/opt/zeek/logs/current; A=/var/ossec/logs/alerts/alerts.json; S=/w/samples/notice.jsonl
+/var/ossec/bin/wazuh-db; sleep 2; /var/ossec/bin/wazuh-analysisd; sleep 15; /var/ossec/bin/wazuh-logcollector
+n() { grep -c '"note":"OTModbus' $A; }
+echo "$1 only-future=$2"
+sleep 20; sed -n 1,3p $S > $C/notice.log; sleep 70; echo "3 notices dans un fichier nouveau : total $(n)"
+rm $C/notice.log; sleep 75; sed -n 4,5p $S > $C/notice.log; sleep 70; echo "2 de plus apres 75 s d'absence : total $(n)"
+mv $C/notice.log /tmp/n.log; sleep 2; sed -n 6,9p $S > $C/notice.log; sleep 70; echo "4 de plus apres rotation immediate : total $(n)"
+
+# 1. notice.log absent au démarrage
+$ sh essai.sh /opt/zeek/logs/current/notice.log no
+/opt/zeek/logs/current/notice.log only-future=no
+3 notices dans un fichier nouveau : total 0
+2 de plus apres 75 s d'absence : total 2
+4 de plus apres rotation immediate : total 6
+
+# 2. notice.log créé vide avant le démarrage
+$ : > /opt/zeek/spool/zeek/notice.log; sh essai.sh /opt/zeek/logs/current/notice.log no
+/opt/zeek/logs/current/notice.log only-future=no
+3 notices dans un fichier nouveau : total 3
+2 de plus apres 75 s d'absence : total 5
+4 de plus apres rotation immediate : total 9
