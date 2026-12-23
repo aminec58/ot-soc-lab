@@ -49,9 +49,9 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 | Jalon | Déjà vérifié | Reste à faire |
 |---|---|---|
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h, lancée le 23/12 à [16:52:25](docs/preuves/2026-12-23-capture-24h-demarrage.txt) |
-| **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; tableau de bord |
+| **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; [tableau de bord](siem/README.md) prêt, essayé sur des données simulées |
 | **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts sur 17 détectés en cellule simulée](docs/preuves/2026-12-23-regles-fenetre-glissante.txt) ; [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) avec leur première version | Écarts provoqués sur le vrai lab, seuils sur 24 h, alertes dans le SIEM |
-| **4. Bonus IA** | — | Détection d'anomalies sur `modbus.log` |
+| **4. Bonus IA** | [Code prêt](ml/README.md), essayé sur dix minutes simulées | Apprentissage sur le trafic réel, comparaison avec les règles |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
 
@@ -193,6 +193,7 @@ ot-soc-lab/
 ├── zeek/                   règles de détection (brouillon) et valeurs du lab
 │   └── sonde/              configuration de la sonde soc-zeek01 et mise en service
 ├── siem/                   Wazuh et Elastic : règles, lecture des journaux (brouillon)
+├── ml/                     détection d'anomalies, en préparation
 ├── tests/                  tests des scripts Python et des règles
 │   └── scenarios/          écarts à provoquer sur le lab, et leur vérification
 ├── plc/

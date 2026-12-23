@@ -9,6 +9,7 @@ fonction ou une trame reste une hypothese, a verifier sur ot-plc01.
 import socketserver
 import struct
 import sys
+import threading
 import time
 
 CONSIGNES = (300, 800, 100, 950)
@@ -43,10 +44,31 @@ class Automate(socketserver.ThreadingTCPServer):
         super().__init__(adresse, Echange)
         self.debut = time.monotonic()
         self.hr = [0] * 1024 + list(CONSIGNES)
+        self.niveau, self.pompe, self.demarrages, self.secondes = 50.0, False, 0, 0
+        self.verrou = threading.Lock()
+
+    def avancer(self):
+        """Cuve de plc/station_pompage.st, calculee une fois par seconde, sans alarmes."""
+        vie = int(time.monotonic() - self.debut)
+        with self.verrou:
+            while self.secondes < vie:
+                demande = 0.9 if self.secondes // 60 % 2 else 0.4
+                self.niveau += (1.2 if self.pompe else 0) - demande
+                self.niveau = min(max(self.niveau, 0.0), 100.0)
+                avant = self.pompe
+                if self.niveau * 10 <= self.hr[1024]:
+                    self.pompe = True
+                elif self.niveau * 10 >= self.hr[1025]:
+                    self.pompe = False
+                self.demarrages += self.pompe and not avant
+                self.hr[1] = round(demande * 10)
+                self.secondes += 1
+            self.hr[0] = round(self.niveau * 10)
+            self.hr[2:5] = [self.demarrages, 1 if self.pompe else 2, vie % 10000]
 
     def repondre(self, unit, pdu):
         # Coils et mesures sont reecrits a chaque cycle : une ecriture n'y dure pas.
-        self.hr[:5] = [500, 4, 1, 2, int(time.monotonic() - self.debut) % 10000]
+        self.avancer()
         fc = pdu[0]
         if unit != 1:
             return bytes([fc | 0x80, 0x0B])
@@ -56,7 +78,7 @@ class Automate(socketserver.ThreadingTCPServer):
         if adresse + (valeur if fc in (1, 3, 16) else 1) > (8 if fc in (1, 5) else len(self.hr)):
             return bytes([fc | 0x80, 0x02])
         if fc == 1:
-            return b"\x01\x01\x02"
+            return bytes([1, 1, 2 | self.pompe])
         if fc == 3:
             return struct.pack(f">BB{valeur}H", 3, 2 * valeur,
                                *self.hr[adresse:adresse + valeur])

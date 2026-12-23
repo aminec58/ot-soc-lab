@@ -1,0 +1,17 @@
+# Machine : conteneur de développement, images Docker elasticsearch:9.2.0 et kibana:9.2.0, hors du lab
+# Date : 2026-12-23 18:26 UTC. Kibana vidé de ses objets OT avant l'import.
+# Données : 40 min de polling normal fabriqué, puis l'essai de 2026-12-23-scenarios-cellule-simulee.txt.
+# Les notices sont indexées par un script, avec les noms de champs de l'intégration Zeek, qui n'est pas installée.
+
+$ curl -s -X POST "$KB/api/saved_objects/_import" -H 'kbn-xsrf: 1' --form file=@siem/elastic/tableau-de-bord-ot.ndjson | jq -c '{success, successCount, titres: [.successResults[].meta.title]}'
+{"success":true,"successCount":3,"titres":["OT : echanges Modbus","OT : notices Zeek","OT : la cellule en 10 secondes"]}
+
+# Trafic normal
+
+$ curl -s "$ES/logs-ot.modbus-default/_search" -H 'Content-Type: application/json' -d '{"size":0,"query":{"range":{"@timestamp":{"gte":"2026-12-23T04:27:00Z","lt":"2026-12-23T05:06:00Z"}}},"aggs":{"maitres":{"cardinality":{"field":"source.ip"}},"ecritures":{"filter":{"query_string":{"query":"ot.modbus.func:(WRITE_* OR MASK_WRITE_REGISTER OR READ_WRITE_MULTIPLE_REGISTERS)"}}},"exceptions":{"filter":{"exists":{"field":"ot.modbus.exception_code"}}},"niveau":{"stats":{"field":"ot.station.niveau"}}}}' | jq -c '.aggregations | {maitres: .maitres.value, ecritures: .ecritures.doc_count, exceptions: .exceptions.doc_count, niveau_min: .niveau.min, niveau_max: .niveau.max}'
+{"maitres":1,"ecritures":0,"exceptions":0,"niveau_min":293.0,"niveau_max":808.0}
+
+# Écarts
+
+$ curl -s "$ES/logs-ot.modbus-default/_search" -H 'Content-Type: application/json' -d '{"size":0,"query":{"range":{"@timestamp":{"gte":"2026-12-23T16:31:00Z","lt":"2026-12-23T16:49:00Z"}}},"aggs":{"maitres":{"cardinality":{"field":"source.ip"}},"ecritures":{"filter":{"query_string":{"query":"ot.modbus.func:(WRITE_* OR MASK_WRITE_REGISTER OR READ_WRITE_MULTIPLE_REGISTERS)"}}},"exceptions":{"filter":{"exists":{"field":"ot.modbus.exception_code"}}},"niveau":{"stats":{"field":"ot.station.niveau"}}}}' | jq -c '.aggregations | {maitres: .maitres.value, ecritures: .ecritures.doc_count, exceptions: .exceptions.doc_count, niveau_min: .niveau.min, niveau_max: .niveau.max}'
+{"maitres":2,"ecritures":22,"exceptions":16,"niveau_min":500.0,"niveau_max":500.0}

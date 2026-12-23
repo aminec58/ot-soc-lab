@@ -15,6 +15,15 @@
     { "set": { "field": "network.transport", "value": "tcp" } },
     { "set": { "field": "event.kind", "value": "event" } },
     { "set": { "field": "event.category", "value": ["network"] } },
+    { "script": {
+        "description": "Nomme les registres lus par l'IHM, selon docs/carte-modbus.md",
+        "if": "ctx.ot.modbus.func == 'READ_HOLDING_REGISTERS' && ctx.ot.modbus.unit == 1 && ctx.ot.modbus.response_values != null",
+        "params": {
+          "0": ["niveau", "debit_sortie", "nb_demarrages", "etat", "heartbeat"],
+          "1024": ["sp_bas", "sp_haut", "sp_tb", "sp_th"]
+        },
+        "source": "def noms = params[ctx.ot.modbus.address.toString()]; def lus = ctx.ot.modbus.response_values; if (noms == null || lus.size() != noms.size()) return; def station = [:]; for (int i = 0; i < noms.size(); i++) station[noms[i]] = lus[i]; ctx.ot.station = station;"
+    } },
     { "remove": { "field": ["ot.modbus.id", "ot.modbus.ts"], "ignore_missing": true } }
   ],
   "on_failure": [
