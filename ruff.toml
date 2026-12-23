@@ -1,0 +1,11 @@
+# Règles fixées ici : le résultat ne change pas quand ruff modifie ses défauts.
+target-version = "py312" # Python d'Ubuntu 24.04, système des VMs
+line-length = 100
+
+[lint]
+select = ["E", "F", "W", "I", "B", "SIM"]
+
+[lint.per-file-ignores]
+# Le CSV reste ouvert pendant toute la vie du service et main() le ferme :
+# un bloc « with » n'apporterait rien ici.
+"hmi/hmi_poller.py" = ["SIM115"]

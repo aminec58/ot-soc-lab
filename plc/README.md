@@ -28,3 +28,5 @@ strucpp plc/station_pompage.st --test plc/tests/test_station_pompage.st
 ```
 
 8 tests, sans automate : hystérésis, sécurités HH/LL, bascule de la demande, intégration sur 10 min, écriture FC5 écrasée au cycle suivant, consignes altérées par FC6.
+
+La CI GitHub Actions rejoue ces tests à chaque pull request, avec STruC++ 0.7.0.

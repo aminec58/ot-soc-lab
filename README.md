@@ -1,5 +1,7 @@
 # OT-SOC — Lab de détection ICS
 
+[![CI](https://github.com/aminec58/ot-soc-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aminec58/ot-soc-lab/actions/workflows/ci.yml)
+
 Supervision défensive d'une cellule industrielle simulée : un automate OpenPLC pilote une
 station de pompage et dialogue en Modbus/TCP avec une IHM ; une sonde Zeek passive observe
 le segment et remonte les écarts à la baseline vers une stack SIEM (Elastic, Wazuh, TheHive).
@@ -47,6 +49,7 @@ Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Mo
 
 ```text
 ot-soc-lab/
+├── .github/workflows/      CI : tests de l'automate et analyse du Python
 ├── docs/
 │   ├── architecture.md     décisions, schéma, plan d'adressage, sonde
 │   ├── carte-modbus.md     coils et registres exposés par l'automate

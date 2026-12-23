@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plc:
+    name: Automate (tests STruC++)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Version validée dans docs/baseline.md. L'empreinte
+      # est à recalculer à chaque changement de version.
+      STRUCPP_VERSION: 0.7.0
+      STRUCPP_SHA256: eb060d416b18d339db35715ebb06dcbecd70e0c177a4dcbfa57c2fa1c7fb05d5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Installer STruC++
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/strucpp.tar.gz" \
+            "https://github.com/Autonomy-Logic/STruCpp/releases/download/v${STRUCPP_VERSION}/strucpp-linux-x64.tar.gz"
+          echo "${STRUCPP_SHA256}  $RUNNER_TEMP/strucpp.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/strucpp.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/strucpp" >> "$GITHUB_PATH"
+      - name: Lancer les tests unitaires
+        run: strucpp plc/station_pompage.st --test plc/tests/test_station_pompage.st
+
+  python:
+    name: Python (ruff)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      RUFF_VERSION: 0.17.8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Tout le dépôt : scripts/ et tests/ seront couverts dès leur création.
+      - name: Analyse statique
+        run: pipx run "ruff==${RUFF_VERSION}" check --output-format=github .
