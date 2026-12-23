@@ -1,7 +1,7 @@
 ##! Détection d'écarts Modbus/TCP sur une cellule OT en lecture seule.
 ##!
-##! BROUILLON : aucune notice sur 10 minutes de trafic réel, mais la détection des
-##! écarts n'est testée que sur du trafic synthétique (tests/test_zeek_detect.py).
+##! BROUILLON : testé sur du trafic synthétique (tests/test_zeek_detect.py) et une
+##! cellule simulée (tests/scenarios). Rejeu sur le trafic réel à refaire.
 ##!
 ##! Chaque règle porte le « pourquoi » de sa détection. Référence des identifiants
 ##! D01 à D16 : docs/dossier-detection-v4.md.
@@ -12,7 +12,6 @@
 @load base/protocols/modbus
 @load base/protocols/ssl
 @load base/frameworks/notice
-@load base/frameworks/sumstats
 
 module OTModbus;
 
@@ -56,10 +55,14 @@ export {
 		Malformed_Frame,
 		## D13 : session TLS vers l'API de l'automate depuis le poste d'ingénierie.
 		Engineering_Access,
-		## D13 : même session depuis une autre machine.
+		## D13 : connexion depuis une autre machine, même sans session établie.
 		Engineering_Access_Unknown_Host,
+		## D13 : beaucoup de connexions vers l'API par la même source.
+		Engineering_Burst,
 		## D14a : le compteur de vie de l'automate n'avance plus.
-		Heartbeat_Frozen
+		Heartbeat_Frozen,
+		## D14b : le compteur de vie est reparti en arrière.
+		PLC_Restarted
 	};
 
 	## Une lecture attendue : code fonction, adresse de départ, quantité.
@@ -86,6 +89,8 @@ export {
 	option setpoint_first: count = 1024;
 	option setpoint_value_max: count = 1000;
 	option heartbeat_reg: count = 4;
+	## Le compteur repasse à 0 après cette valeur.
+	option heartbeat_max_value: count = 9999;
 
 	# --- Seuils (à recalculer sur la capture de 24 h, ticket S14) -------------
 
@@ -94,17 +99,19 @@ export {
 	option silence_max: interval = 3sec;
 	option heartbeat_max: interval = 5sec;
 
-	# Lus une seule fois, au démarrage de Zeek.
-	const burst_writes = 10.0 &redef;
-	const burst_window = 10sec &redef;
-	const unit_scan_ids = 3.0 &redef;
-	const unit_scan_window = 60sec &redef;
-	const read_scan_signatures = 8.0 &redef;
-	const read_scan_window = 60sec &redef;
-	const exception_count = 5.0 &redef;
-	const exception_window = 30sec &redef;
-	const flood_requests = 50.0 &redef;
-	const flood_window = 5sec &redef;
+	option burst_writes: count = 10;
+	option burst_window: interval = 10sec;
+	option unit_scan_ids: count = 3;
+	option unit_scan_window: interval = 60sec;
+	option read_scan_signatures: count = 8;
+	option read_scan_window: interval = 60sec;
+	option exception_count: count = 5;
+	option exception_window: interval = 30sec;
+	option flood_requests: count = 50;
+	option flood_window: interval = 5sec;
+	## Provisoire : nombre de connexions d'une session OpenPLC Editor pas encore mesuré.
+	option engineering_connections: count = 20;
+	option engineering_window: interval = 60sec;
 }
 
 # Pourquoi : par défaut, Zeek abandonne l'analyse d'une connexion à la première trame
@@ -123,6 +130,12 @@ type Heartbeat: record {
 	since: time;
 };
 
+## Événements récents d'une source, pour une règle de comptage : clé -> dernière heure.
+type Window: record {
+	seen: table[string] of time;
+	total: count &default=0;
+};
+
 redef record connection += {
 	## Requêtes FC3 en attente de réponse : transaction ID -> adresse de départ.
 	ot_fc3: table[count] of count &optional;
@@ -135,6 +148,8 @@ global polling: table[addr, addr] of Polling;
 global heartbeats: table[addr] of Heartbeat &read_expire=1day;
 global setpoints: table[addr, count] of count &read_expire=1day;
 
+global windows: table[Notice::Type, addr] of Window &read_expire=5min;
+
 global check_silence: event(master: addr, plc: addr);
 
 function setpoint_last(): count
@@ -145,6 +160,41 @@ function setpoint_last(): count
 function is_setpoint(reg: count): bool
 	{
 	return reg >= setpoint_first && reg <= setpoint_last();
+	}
+
+# --- Comptages sur fenêtre glissante -------------------------------------------------
+#
+# Pourquoi une fenêtre glissante : le module SumStats de Zeek compte par tranches
+# fixes. Une rafale à cheval sur deux tranches est coupée en deux et peut passer sous
+# le seuil. Ici, on regarde toujours les dernières secondes avant chaque événement.
+#
+# key : valeur à compter une seule fois (unit ID, lecture). Vide : tout compte.
+
+function count_event(note: Notice::Type, src: addr, key: string, limit: count,
+                     window: interval, text: string, attack: string)
+	{
+	if ( [note, src] !in windows )
+		windows[note, src] = Window($seen=table());
+
+	local w = windows[note, src];
+	local now = network_time();
+	local old: vector of string = vector();
+	for ( k, t in w$seen )
+		if ( now - t >= window )
+			old += k;
+	for ( i, k in old )
+		delete w$seen[k];
+
+	w$seen[key == "" ? cat(++w$total) : key] = now;
+	if ( |w$seen| < limit )
+		return;
+
+	# Repart de zéro : la table reste petite, même pendant une inondation.
+	w$seen = table();
+	NOTICE([$note=note, $src=src,
+	        $msg=fmt("%s par %s : au moins %d en moins de %.0f s", text, src, limit,
+	                 interval_to_double(window)),
+	        $sub=attack, $identifier=cat(src), $suppress_for=1min]);
 	}
 
 # --- D01, D03, D04 : écritures ------------------------------------------------
@@ -257,7 +307,8 @@ function report_write(c: connection, func: string, target: string, start: count,
 	# Pourquoi : l'automate réécrit coils et mesures toutes les 100 ms. Pour tenir
 	# un actionneur dans un état, il faut donc écrire en boucle : la rafale montre
 	# une volonté d'agir sur le procédé, plus qu'un essai isolé.
-	SumStats::observe("ot.writes", [$host=c$id$orig_h], [$num=1]);
+	count_event(Write_Burst, c$id$orig_h, "", burst_writes, burst_window,
+	            "Rafale d'ecritures Modbus", "T0806");
 
 	if ( |proposed| > 0 )
 		check_setpoints(c, func, proposed);
@@ -327,7 +378,8 @@ event modbus_message(c: connection, headers: ModbusHeaders, is_orig: bool)
 
 	# Pourquoi : le polling fait environ 2 requêtes par seconde. Un débit bien plus
 	# élevé vient d'un outil, et peut ralentir le serveur Modbus de l'automate.
-	SumStats::observe("ot.requests", [$host=src], [$num=1]);
+	count_event(Request_Flood, src, "", flood_requests, flood_window,
+	            "Requetes Modbus", "T0814");
 
 	# Pourquoi : l'automate n'a qu'un seul maître, connu. Tout autre client est un
 	# poste compromis ou un intrus. Limite : une adresse d'IHM usurpée passe cette
@@ -345,7 +397,8 @@ event modbus_message(c: connection, headers: ModbusHeaders, is_orig: bool)
 		NOTICE([$note=Invalid_Unit_ID, $conn=c,
 		        $msg=fmt("Unit ID %d demande par %s, attendu %d", headers$uid, src, unit_id),
 		        $sub="T0846", $identifier=cat(src, dst, headers$uid), $suppress_for=1min]);
-		SumStats::observe("ot.units", [$host=src], [$num=headers$uid]);
+		count_event(Unit_ID_Scan, src, cat(headers$uid), unit_scan_ids, unit_scan_window,
+		            "Unit ID differents essayes", "T0846");
 		}
 
 	# Pourquoi : liste blanche. La station n'utilise que FC1 et FC3 ; les écritures ont
@@ -379,7 +432,8 @@ event modbus_message(c: connection, headers: ModbusHeaders, is_orig: bool)
 function check_read(c: connection, fc: count, start: count, qty: count, in_map: bool)
 	{
 	local src = c$id$orig_h;
-	SumStats::observe("ot.reads", [$host=src], [$str=cat(fc, "/", start, "/", qty)]);
+	count_event(Read_Scan, src, cat(fc, "/", start, "/", qty), read_scan_signatures,
+	            read_scan_window, "Lectures differentes", "T0861");
 
 	if ( Signature($fc=fc, $start=start, $qty=qty) in read_signatures )
 		return;
@@ -476,6 +530,26 @@ event modbus_read_coils_request(c: connection, headers: ModbusHeaders,
 # valeurs affichées par l'IHM sont figées. On mesure une durée, pas un nombre de
 # lectures : un client qui lit très vite ne doit pas créer de fausse alerte.
 
+# Pourquoi : le compteur ne recule que dans deux cas, le rebouclage après 9999 et le
+# redémarrage du programme. Personne ne redémarre l'automate sans intervention prévue,
+# et c'est ce qu'on voit après le remplacement du programme par l'API 8443.
+function check_restart(c: connection, plc: addr, value: count)
+	{
+	if ( plc !in heartbeats || value >= heartbeats[plc]$value )
+		return;
+
+	# Rebouclage normal si 9999 a pu être atteint depuis la dernière valeur connue.
+	local h = heartbeats[plc];
+	local elapsed = network_time() - h$since;
+	if ( h$value + interval_to_double(elapsed + heartbeat_max) > heartbeat_max_value )
+		return;
+
+	NOTICE([$note=PLC_Restarted, $conn=c,
+	        $msg=fmt("Programme de %s redemarre : heartbeat passe de %d a %d en %.1f s", plc,
+	                 h$value, value, interval_to_double(elapsed)),
+	        $sub="T0816,T0843", $identifier=cat(plc), $suppress_for=10sec]);
+	}
+
 event modbus_read_holding_registers_response(c: connection, headers: ModbusHeaders,
                                              registers: ModbusRegisters)
 	{
@@ -498,7 +572,10 @@ event modbus_read_holding_registers_response(c: connection, headers: ModbusHeade
 			next;
 
 		if ( plc !in heartbeats || heartbeats[plc]$value != v )
+			{
+			check_restart(c, plc, v);
 			heartbeats[plc] = Heartbeat($value=v, $since=network_time());
+			}
 		else if ( network_time() - heartbeats[plc]$since >= heartbeat_max )
 			NOTICE([$note=Heartbeat_Frozen, $conn=c,
 			        $msg=fmt("Heartbeat de %s fige a %d depuis %.1f s", plc, v,
@@ -514,7 +591,8 @@ event modbus_exception(c: connection, headers: ModbusHeaders, code: count)
 
 	# Pourquoi : la baseline ne contient aucune exception. Une rafale montre un outil
 	# qui essaie des adresses, des fonctions ou des units que l'automate refuse.
-	SumStats::observe("ot.exceptions", [$host=c$id$orig_h], [$num=1]);
+	count_event(Exception_Scan, c$id$orig_h, "", exception_count, exception_window,
+	            "Exceptions Modbus provoquees", "T0888,T0861");
 	}
 
 # --- D15 : trames illisibles ------------------------------------------------------------
@@ -538,61 +616,38 @@ event analyzer_violation_info(atype: AllAnalyzers::Tag, info: AnalyzerViolationI
 # --- D13 : plan d'ingénierie ----------------------------------------------------------
 #
 # Pourquoi : c'est par ce port qu'on remplace le programme de l'automate. Le contenu
-# est chiffré, la sonde ne voit que l'ouverture de session : chaque session doit donc
-# correspondre à une intervention prévue.
+# est chiffré : la sonde ne voit ni l'URL, ni le programme transféré, seulement la
+# connexion. Depuis le poste d'ingénierie, chaque session doit donc correspondre à une
+# intervention prévue. Depuis toute autre machine, la tentative suffit : même refusée,
+# elle montre que quelqu'un cherche à administrer l'automate.
 
-event ssl_established(c: connection)
+event new_connection(c: connection)
 	{
 	if ( c$id$resp_p != engineering_port )
 		return;
 
-	local known = c$id$orig_h in engineering_hosts;
-	NOTICE([$note=known ? Engineering_Access : Engineering_Access_Unknown_Host, $conn=c,
-	        $msg=fmt("Session TLS de %s vers l'API de l'automate %s : %s", c$id$orig_h,
-	                 c$id$resp_h, known ? "a rapprocher d'une intervention prevue" :
-	                 "machine inconnue du plan d'ingenierie"),
-	        $sub=known ? "T0886" : "T0886,T0843",
-	        $identifier=cat(c$id$orig_h, c$id$resp_h), $suppress_for=10min]);
+	# Pourquoi : essayer des mots de passe ou parcourir l'API demande beaucoup de
+	# connexions, y compris depuis un poste d'ingénierie compromis.
+	count_event(Engineering_Burst, c$id$orig_h, "", engineering_connections,
+	            engineering_window, "Connexions vers l'API de l'automate", "T0886");
+
+	if ( c$id$orig_h in engineering_hosts )
+		return;
+
+	NOTICE([$note=Engineering_Access_Unknown_Host, $conn=c,
+	        $msg=fmt("Connexion de %s vers l'API de l'automate %s : machine inconnue du plan d'ingenierie",
+	                 c$id$orig_h, c$id$resp_h),
+	        $sub="T0886,T0843", $identifier=cat(c$id$orig_h, c$id$resp_h),
+	        $suppress_for=10min]);
 	}
 
-# --- Comptages par fenêtre ---------------------------------------------------------------
-
-function count_rule(name: string, calc: SumStats::Calculation, window: interval,
-                    limit: double, note: Notice::Type, text: string, attack: string)
+event ssl_established(c: connection)
 	{
-	SumStats::create([
-		$name=name,
-		$epoch=window,
-		$reducers=set(SumStats::Reducer($stream=name, $apply=set(calc))),
-		$threshold=limit,
-		$threshold_val[name, calc](key: SumStats::Key, result: SumStats::Result): double =
-			{
-			return calc == SumStats::UNIQUE ? result[name]$unique + 0.0 : result[name]$sum;
-			},
-		$threshold_crossed[note, text, limit, window, attack](key: SumStats::Key,
-		                                                      result: SumStats::Result) =
-			{
-			NOTICE([$note=note, $src=key$host,
-			        $msg=fmt("%s par %s : au moins %.0f en moins de %.0f s", text, key$host,
-			                 limit, interval_to_double(window)),
-			        $sub=attack, $identifier=cat(key$host), $suppress_for=1min]);
-			},
-		# Vide mais indispensable : sans epoch_result, Zeek 9.0 en mode standalone ne
-		# remet jamais le compteur à zéro. Le polling normal finit alors par franchir
-		# le seuil, puis la règle ne se déclenche plus.
-		$epoch_result(ts: time, key: SumStats::Key, result: SumStats::Result) = { }]);
-	}
+	if ( c$id$resp_p != engineering_port || c$id$orig_h !in engineering_hosts )
+		return;
 
-event zeek_init()
-	{
-	count_rule("ot.writes", SumStats::SUM, burst_window, burst_writes,
-	           Write_Burst, "Rafale d'ecritures Modbus", "T0806");
-	count_rule("ot.units", SumStats::UNIQUE, unit_scan_window, unit_scan_ids,
-	           Unit_ID_Scan, "Unit ID differents essayes", "T0846");
-	count_rule("ot.reads", SumStats::UNIQUE, read_scan_window, read_scan_signatures,
-	           Read_Scan, "Lectures differentes", "T0861");
-	count_rule("ot.exceptions", SumStats::SUM, exception_window, exception_count,
-	           Exception_Scan, "Exceptions Modbus provoquees", "T0888,T0861");
-	count_rule("ot.requests", SumStats::SUM, flood_window, flood_requests,
-	           Request_Flood, "Requetes Modbus", "T0814");
+	NOTICE([$note=Engineering_Access, $conn=c,
+	        $msg=fmt("Session TLS de %s vers l'API de l'automate %s : a rapprocher d'une intervention prevue",
+	                 c$id$orig_h, c$id$resp_h),
+	        $sub="T0886", $identifier=cat(c$id$orig_h, c$id$resp_h), $suppress_for=10min]);
 	}

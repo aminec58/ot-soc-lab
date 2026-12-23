@@ -2,7 +2,7 @@
 
 Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, et l'état de chacune.
 
-> **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 10 minutes de trafic réel](preuves/2026-12-23-rejeu-regles-600-cycles.txt). **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
+> **Brouillon.** Rejouée sur la sonde, la première version des règles ne lève [aucune notice sur 10 minutes de trafic réel](preuves/2026-12-23-rejeu-regles-600-cycles.txt). Les comptages, D13 et D14b ont changé depuis : ce rejeu est à refaire. **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
 
 | Fichier | Rôle |
 |---|---|
@@ -10,6 +10,7 @@ Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce la
 | [zeek/ot-modbus-lab.zeek](../zeek/ot-modbus-lab.zeek) | Les adresses et signatures du lab ; c'est lui que `local.zeek` charge |
 | [siem/wazuh/local_rules_ot.xml](../siem/wazuh/local_rules_ot.xml) | Une règle Wazuh par type de notice, niveau justifié |
 | [tests/test_zeek_detect.py](../tests/test_zeek_detect.py) | Trafic normal sans notice, puis un écart par scénario |
+| [tests/scenarios](../tests/scenarios/README.md) | Les écarts à provoquer depuis ot-test01, et la comparaison avec ce que Zeek a vu |
 
 ## Les détections
 
@@ -36,8 +37,11 @@ Techniques vérifiées dans MITRE ATT&CK for ICS v20.1.
 | D10 | Écriture par FC21, FC22, FC23 | Écriture déguisée : traitée comme D01 | Comme D01 | T1692.001 | 12 à 15 |
 | D11 | Inondation de requêtes | 2 requêtes par seconde en temps normal | `Request_Flood` | T0814 | 11 |
 | D12 | Scan TCP, sessions vides | L'IHM garde une seule session ouverte | Aucune : `conn.log` | T0846, T0814 | 10, 11 |
-| D13 | Session vers l'API 8443 | C'est par là qu'on remplace le programme | `Engineering_Access`, `Engineering_Access_Unknown_Host` | T0886, T0843 | 5, 13 |
+| D13 | Session vers l'API 8443 depuis l'EWS | C'est par là qu'on remplace le programme : à rapprocher d'une intervention prévue | `Engineering_Access` | T0886 | 5 |
+| D13 | Connexion vers 8443 depuis une autre machine | Même refusée, elle montre qu'on cherche à administrer l'automate | `Engineering_Access_Unknown_Host` | T0886, T0843 | 13 |
+| D13 | Rafale de connexions vers 8443 | Essai de mots de passe ou parcours de l'API | `Engineering_Burst` | T0886 | 10 |
 | D14a | Heartbeat figé | L'automate répond, mais son programme n'avance plus | `Heartbeat_Frozen` | T0858, T0816 | 12 |
+| D14b | Heartbeat qui recule, hors rebouclage 9999 → 0 | Le programme a redémarré : arrêt, ou programme remplacé | `PLC_Restarted` | T0816, T0843 | 12 |
 | D15 | Trame Modbus illisible | Exploit, ou tentative d'aveugler la sonde | `Malformed_Frame` | T0866 | 11 |
 
 ## Ce qui a été corrigé
@@ -54,6 +58,10 @@ Le dossier d'origine, avec les seules adresses IP remplacées, a été exécuté
 6. **Faux gel du heartbeat.** Cinq lectures rapprochées suffisaient. On mesure à présent une durée de 5 s.
 7. **Fausse rupture de rythme après un retard.** Après un retard, l'IHM rattrape son échéance et l'intervalle suivant est court : ce cas est toléré.
 
+**Défaut trouvé ensuite, dans mes propres règles**
+
+8. **Rafale coupée en deux.** Le module SumStats de Zeek compte par tranches fixes. Une rafale à cheval sur deux tranches restait sous le seuil : 2 scénarios sur 17 passaient inaperçus. Les comptages utilisent maintenant une fenêtre glissante ([même capture, avant et après](preuves/2026-12-23-regles-fenetre-glissante.txt)).
+
 **Corrections de lecture**
 
 - Adresses alignées sur le lab : IHM 10.50.10.20, automate 10.50.10.10.
@@ -69,7 +77,7 @@ Le dossier d'origine, avec les seules adresses IP remplacées, a été exécuté
 |---|---|
 | 110619, 110620 (fichiers et journaux de l'automate) | Demandent un agent Wazuh sur ot-plc01, contraire à l'isolation de la cellule |
 | D16, règle 110622 (artefacts MITM dans `weird.log`) | Limite connue de la sonde, pas une détection fiable |
-| Analyse de cinq incidents, correspondance IEC 62443 et ANSSI | Faits et exigences à revérifier avant publication |
+| Correspondance avec les guides de l'ANSSI | Exigences à revérifier. Les incidents et IEC 62443 ont été réécrits : [analyse](incidents-et-iec62443.md) |
 
 ## Limites connues
 
@@ -99,7 +107,7 @@ jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | 
 1. Chaque écart provoqué sur le vrai lab, depuis ot-test01.
 2. Seuils (tolérance de 150 ms, silence de 3 s, fenêtres de comptage) sur la capture de 24 h.
 3. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
-4. Nombre de sessions 8443 ouvertes par l'Editor pendant une intervention normale. La règle de force brute du dossier n'est pas reprise sans cette mesure.
+4. Nombre de connexions 8443 ouvertes par l'Editor pendant une intervention normale. Le seuil de `Engineering_Burst`, 20 en 60 s, est provisoire : si l'Editor en ouvre davantage, il faudra le relever.
 5. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.
 
 ## Lancer les tests
