@@ -16,8 +16,22 @@ Les consignes `%MW0`–`%MW3` ne sont pas bornées, volontairement : les scénar
 
 1. Coller le code ST dans le projet, **sans** le bloc `CONFIGURATION` final (réservé à v3 et à STruC++ en ligne de commande).
 2. Dans `Res0`, créer une tâche cyclique de **100 ms** (la constante `CYCLE_S` du modèle en dépend) et une instance de `station_pompage`.
-3. Dans **Servers > ModbusServer**, activer le serveur sur le port 502 et fixer le nombre de `%QW` à **1024**. Sans cette valeur, l'Editor 4.4.1 dimensionne le segment d'après le programme (5 mots) et place `%MW0` à l'adresse 5 : l'IHM ne lirait plus les consignes. Vérifier ensuite que `%MW0` est à l'adresse 1024.
-4. Compiler, puis téléverser sur le runtime (`https://10.50.10.10:8443`).
+3. Dans **Servers > ModbusServer**, activer le serveur sur le port 502 et fixer trois tailles dans **Buffer Mapping** :
+
+   | Segment | Valeur | Raison |
+   |---|---|---|
+   | `%QW` | 1024 | Place `%MW0` à l'adresse 1024 : les segments se suivent. |
+   | `%MW` | 4 | Expose les 4 consignes, rien de plus. |
+   | `%QX` | 8 | Expose les 4 coils (un octet). |
+
+   Un segment laissé vide fait échouer la compilation sous l'Editor 4.4.1 (`located variables have no producer`).
+
+   ![Configuration du serveur Modbus dans OpenPLC Editor](../docs/images/editor-serveur-modbus.png)
+4. Compiler, puis téléverser sur le runtime (`https://10.50.10.10:8443`). L'état attendu est `PLC: RUNNING`. Le runtime recharge et relance seul le programme au redémarrage de la VM.
+
+   ![Automate en marche, vu depuis OpenPLC Editor](../docs/images/editor-automate-running.png)
+
+**Mémoire.** Garder environ 1,5 Go de RAM libre sur l'hôte. Avec environ 1 Go, un cycle a dépassé 1 s et le watchdog du runtime a arrêté le programme (état `ERROR`) ; cause très probable, non démontrée.
 
 Sous OpenPLC v3 (fin de vie), le fichier complet, bloc `CONFIGURATION` compris, se téléverse tel quel par l'interface web.
 
