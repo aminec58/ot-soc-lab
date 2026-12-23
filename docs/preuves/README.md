@@ -58,7 +58,7 @@ L'historique n'est pas réécrit. Ce tableau rattache après coup les 24 commits
 | `ba3f33b` | Segments du serveur Modbus | Partielle | [Réglage](../images/editor-serveur-modbus.png) et [automate en marche](../images/editor-automate-running.png). L'erreur de compilation n'a pas été capturée. |
 | `dde8827` | Mesure sur 60 cycles | Partielle | [Résultats retranscrits](../baseline.md#mesure-sur-le-runtime-réel-23122026) ; pcap non publié |
 | `052af04` | Avancement et capture du runtime | Oui | [Runtime Status](../images/editor-runtime-status.png) |
-| `838e8ac` | Cause des gels de VM | Aucune | Les journaux VMware cités n'ont pas été conservés dans le dépôt |
+| `838e8ac` | Cause des gels de VM | Partielle | [Écritures disque bloquées de 41 à 54 s](2026-12-23-gels-vm.txt), VMs alors sur le SSD USB. Le lien avec les gels reste une déduction. |
 | `11ef5a2` | CI | Oui | [Exécution 51296265198](https://github.com/aminec58/ot-soc-lab/actions/runs/51296265198) |
 | `58f92db` | Mesure sur 600 cycles | Partielle | [Sortie de `check_baseline.py`](2026-12-23-check-baseline-600-cycles.txt) sur cette capture ; pcap non publié |
 | `4ce43f6` | Fusion de la PR 4 (CI) | Oui | [Exécution 51298657972](https://github.com/aminec58/ot-soc-lab/actions/runs/51298657972) |
