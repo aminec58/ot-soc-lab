@@ -47,7 +47,7 @@ Chaque indicateur affiche sa valeur attendue. Vert : conforme. Rouge : à expliq
 
 ![Tableau de bord pendant les 17 scénarios : quatre indicateurs rouges et la liste des règles déclenchées](../docs/images/kibana-ecarts-simules.png)
 
-*Les 17 scénarios en cellule simulée. Le niveau de cuve est plat, car l'automate factice ne simule pas la cuve.*
+*Les 17 scénarios en cellule simulée. Le niveau de cuve est plat : l'automate factice ne simulait pas encore la cuve.*
 
 | Panneau | Question | Un écart veut dire |
 |---|---|---|

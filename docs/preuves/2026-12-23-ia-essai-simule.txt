@@ -1,0 +1,66 @@
+# Machine : conteneur de développement, hors du lab. Cellule simulée : hmi_poller.py réel, automate factice
+# (tests/automate_factice.py), scénarios de tests/scenarios/run.py avec 25 s de pause. Zeek 9.0.2, ICSNPP-Modbus 2.0.0.
+# Date : 2026-12-23 18:38 UTC
+
+$ python3 ml/fenetres.py normal/modbus_detailed.log -o normal.csv
+1365 evenements, 0 trou(s) de plus de 3 s, 0 doublon(s)
+126 fenetres : 126 normales, 0 avec un scenario
+
+$ python3 ml/fenetres.py essai/modbus_detailed.log --journal essai/essai.jsonl -o test.csv
+1099 evenements, 0 trou(s) de plus de 3 s, 0 doublon(s)
+112 requetes du journal retrouvees sur 112
+90 fenetres : 33 normales, 57 avec un scenario
+
+$ python3 ml/entrainer.py normal.csv --test test.csv -o modele.joblib
+apprentissage 88 fenetres, validation 34 (0.0 h)
+variables constantes dans le trafic normal : maitres, fonctions, signatures_inconnues, units, ecritures, exceptions
+reference  seuil 2.939
+foret      seuil 0.586
+
+fenetres en alerte           reference       foret
+balayage-registres                 4/4         0/4
+balayage-unit                      4/4         2/4
+consigne-dangereuse                4/4         2/4
+ecriture-coil                      4/4         3/4
+ecriture-consigne                  4/4         4/4
+ecriture-deguisee                  4/4         4/4
+ecriture-hors-carte                4/4         2/4
+fonction-de-lecture                4/4         3/4
+forme-inconnue                     4/4         0/4
+identification                     4/4         2/4
+inondation                         4/4         0/4
+rafale-ecritures                   5/5         5/5
+rafale-exceptions                  4/4         0/4
+trame-illisible                    4/4         0/4
+trafic normal (faux)              1/33        2/33
+
+$ cat modele.json
+{
+  "variables": [
+    "requetes",
+    "maitres",
+    "fonctions",
+    "signatures_inconnues",
+    "units",
+    "ecritures",
+    "exceptions",
+    "fc1_intervalle_max",
+    "fc1_intervalle_min",
+    "fc1_ecart_type",
+    "niveau_amplitude"
+  ],
+  "duree_s": 20.0,
+  "pas_s": 5.0,
+  "graine": 7,
+  "budget_par_jour": 1,
+  "scikit-learn": "1.9.0",
+  "numpy": "2.5.3",
+  "donnees_sha256": "2b89a0f0ceca9772d5b74685cc2a77be6bbcc31c396a00ba4500d50d12a9c0f6"
+}
+
+$ python3 -m unittest tests/test_fenetres.py 2>&1
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

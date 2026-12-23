@@ -13,6 +13,7 @@ venv/
 *.csv
 *.log
 *.log.*
+*.joblib
 
 # Build OpenPLC / compilation
 build/
