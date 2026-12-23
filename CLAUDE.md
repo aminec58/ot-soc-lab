@@ -69,7 +69,7 @@ Une seule session TCP persistante 10.50.10.20 → 10.50.10.10:502, aucune except
 strucpp plc/station_pompage.st --test plc/tests/test_station_pompage.st
 
 # Analyse statique du Python
-ruff check hmi/
+ruff check .
 ```
 
 `replay.sh` (rejeu d'une capture dans Zeek) n'existe pas encore : l'ajouter ici à sa création.

@@ -1,6 +1,6 @@
 # IHM de référence — hmi_poller.py
 
-Seul maître Modbus/TCP autorisé de la cellule. Il produit le trafic de référence que la sonde Zeek apprendra : tout écart à ce comportement devient un signal de détection.
+Seul maître Modbus/TCP autorisé de la cellule. Il produit le trafic de référence sur lequel seront réglées les règles Zeek : tout écart à ce comportement devient un signal de détection.
 
 - **Lecture seule** : FC1 et FC3 uniquement, aucune écriture n'est jamais émise.
 - **Une session TCP persistante**, transaction ID +1 par requête.
@@ -8,6 +8,8 @@ Seul maître Modbus/TCP autorisé de la cellule. Il produit le trafic de référ
 - **Période stable** : échéances calées sur une horloge monotone, sans dérive ni rafale de rattrapage.
 - **Robuste** : reconnexion avec backoff (1, 2, 4… 30 s), arrêt propre sur SIGINT/SIGTERM.
 - **Vérité terrain** : journal CSV optionnel des valeurs lues, à corréler avec les logs Zeek.
+
+Comportement mesuré sur le lab (600 cycles) : intervalle moyen de 1,0000 s, écart-type 1,42 ms, une seule session TCP. Détail : [docs/baseline.md](../docs/baseline.md).
 
 ## Installation sur ot-hmi01
 

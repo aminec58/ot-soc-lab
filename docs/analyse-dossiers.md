@@ -5,6 +5,9 @@ les jalons 2 et 3. Ce document acte ce qui est **gardé**, **corrigé** et **éc
 éviter d'importer tel quel du contenu qui ne correspond pas au lab (OpenPLC **v4**, API
 **HTTPS 8443**, IHM en lecture seule, carte Modbus réelle).
 
+Document de cadrage : les règles et scénarios cités ne sont pas encore écrits. L'état réel du
+lab est dans le [README](../README.md#avancement).
+
 ## Verdict
 
 Les deux dossiers couvrent le même terrain à des niveaux inégaux :
@@ -67,8 +70,8 @@ Partout où les dossiers écrivent « 8080 » ou « v3 » : à remplacer.
   [baseline](baseline.md).
 - **Analyse rétrospective des 5 incidents** (Stuxnet, Industroyer, Triton, Oldsmar,
   FrostyGoop) confrontés à la sonde — meilleur atout pédagogique. Oldsmar → règle de borne
-  de consigne, FrostyGoop → règles d'écriture non autorisée. **Faits à revérifier avant
-  publication** (dates, protocoles).
+  de consigne, FrostyGoop → règles d'écriture non autorisée. **Faits non repris
+  dans ce dépôt tant qu'ils ne sont pas revérifiés** (dates, protocoles).
 - **Mapping IEC 62443-3-3** (SR 1.1/1.2, 2.8, 3.1, 3.5, 6.2, 7.1) **et ANSSI** — section
   conformité crédible.
 - **Feuille de route en scénarios** (un dossier par scénario : README + pcap + zeek + wazuh).
