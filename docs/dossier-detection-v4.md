@@ -2,7 +2,7 @@
 
 Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, et l'état de chacune.
 
-> **Brouillon.** Testé sur du trafic synthétique et sur une cellule simulée, avec Zeek 9.0.2 (la version de la sonde) et Wazuh 4.14.1. **Rien n'a encore été vérifié sur la sonde, l'automate réel ou le SIEM du lab.**
+> **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 10 minutes de trafic réel](preuves/2026-12-23-rejeu-regles-600-cycles.txt). **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
 
 | Fichier | Rôle |
 |---|---|
@@ -96,7 +96,7 @@ jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | 
 
 ## Reste à valider
 
-1. Rejeu d'une capture réelle du lab : 0 notice attendue.
+1. Chaque écart provoqué sur le vrai lab, depuis ot-test01.
 2. Seuils (tolérance de 150 ms, silence de 3 s, fenêtres de comptage) sur la capture de 24 h.
 3. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
 4. Nombre de sessions 8443 ouvertes par l'Editor pendant une intervention normale. La règle de force brute du dossier n'est pas reprise sans cette mesure.

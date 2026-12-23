@@ -1,7 +1,7 @@
 ##! Détection d'écarts Modbus/TCP sur une cellule OT en lecture seule.
 ##!
-##! BROUILLON : testé sur du trafic synthétique (tests/test_zeek_detect.py),
-##! pas encore sur la sonde ni sur le trafic réel du lab.
+##! BROUILLON : aucune notice sur 10 minutes de trafic réel, mais la détection des
+##! écarts n'est testée que sur du trafic synthétique (tests/test_zeek_detect.py).
 ##!
 ##! Chaque règle porte le « pourquoi » de sa détection. Référence des identifiants
 ##! D01 à D16 : docs/dossier-detection-v4.md.

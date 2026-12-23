@@ -50,7 +50,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 |---|---|---|
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h |
 | **2. Sonde et SIEM** | — | Sonde Zeek en cours d'installation ; export vers Elastic et Wazuh ; tableau de bord |
-| **3. Détections** | Brouillon des règles Zeek et Wazuh, [testé sur du trafic synthétique](docs/preuves/2026-12-23-zeek-regles-synthetiques.txt) | Validation sur le trafic réel, scénarios de test, alertes dans le SIEM |
+| **3. Détections** | Brouillon des règles Zeek et Wazuh, [écarts testés sur du trafic synthétique](docs/preuves/2026-12-23-zeek-regles-synthetiques.txt) ; [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) | Écarts provoqués sur le vrai lab, seuils sur 24 h, alertes dans le SIEM |
 | **4. Bonus IA** | — | Détection d'anomalies sur `modbus.log` |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
@@ -131,7 +131,7 @@ CONFORME a la baseline
 
 ### Les écarts à détecter
 
-Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md), testées sur du trafic synthétique seulement : elles restent à valider sur le trafic réel du lab. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
+Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md). Elles ne lèvent [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) ; la détection des écarts n'est testée que sur du trafic synthétique. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
 
 | Détection | Signal | Pourquoi | ATT&CK |
 |---|---|---|---|
