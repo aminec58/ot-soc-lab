@@ -1,0 +1,20 @@
+[soc-zeek01 2026-12-23 15:30:46 CET] $ sudo diff /root/avant-sonde/local.zeek-avant-s12 /opt/zeek/share/zeek/site/local.zeek | sed -E 's/[0-9a-f]{64}/[masqué]/'
+7c7
+< redef digest_salt = "Please change this value.";
+---
+> redef digest_salt = "[masqué]";
+85c85,86
+< @load frameworks/files/detect-MHR
+---
+> # Desactive : interroge un service externe (sonde isolee)
+> #@load frameworks/files/detect-MHR
+
+[soc-zeek01 2026-12-23 15:30:46 CET] $ sudo /opt/zeek/bin/zeekctl check
+zeek scripts are ok.
+
+[soc-zeek01 2026-12-23 15:30:47 CET] $ sudo /opt/zeek/bin/zeekctl status
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   5067   23 Dec 15:29:45
+
+[soc-zeek01 2026-12-23 15:30:48 CET] $ sudo grep -c detect-MHR /opt/zeek/spool/zeek/loaded_scripts.log
+0

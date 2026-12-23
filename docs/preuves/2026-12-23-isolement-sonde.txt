@@ -1,0 +1,106 @@
+# AVANT : gestion par le NAT de VMware (VMnet8)
+[soc-zeek01 2026-12-23 16:39:12 CET] $ ip route get 10.50.10.10
+10.50.10.10 via [masqué] dev mgmt0 src [masqué] uid 1000 
+    cache 
+
+[soc-zeek01 2026-12-23 16:39:12 CET] $ for p in 445 135; do timeout 4 bash -c "exec 3<>/dev/tcp/10.50.10.1/$p" 2>/dev/null && echo "10.50.10.1 port $p : connexion etablie" || echo "10.50.10.1 port $p : echec"; done
+10.50.10.1 port 445 : connexion etablie
+10.50.10.1 port 135 : connexion etablie
+
+# ETAPE 1 : route bloquante, toujours sur le NAT
+[soc-zeek01 2026-12-23 16:39:23 CET] $ ip route get 10.50.10.10
+RTNETLINK answers: No route to host
+
+[soc-zeek01 2026-12-23 16:39:23 CET] $ for p in 445 135; do timeout 4 bash -c "exec 3<>/dev/tcp/10.50.10.1/$p" 2>/dev/null && echo "10.50.10.1 port $p : connexion etablie" || echo "10.50.10.1 port $p : echec"; done
+10.50.10.1 port 445 : echec
+10.50.10.1 port 135 : echec
+
+# ETAPE 2 : gestion sur VMnet11, reseau isole 10.50.20.0/24
+[soc-zeek01 2026-12-23 16:43:50 CET] $ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+mgmt0            UP             10.50.20.30/24 
+ot-span          UP             
+
+[soc-zeek01 2026-12-23 16:43:50 CET] $ ip route
+unreachable 10.50.10.0/24 proto static 
+10.50.20.0/24 dev mgmt0 proto kernel scope link src 10.50.20.30 
+
+[soc-zeek01 2026-12-23 16:43:50 CET] $ ip -6 route
+
+[soc-zeek01 2026-12-23 16:43:50 CET] $ resolvectl dns
+Global:
+Link 2 (mgmt0):
+Link 3 (ot-span):
+
+[soc-zeek01 2026-12-23 16:43:50 CET] $ ip route get 10.50.10.10
+RTNETLINK answers: No route to host
+
+[soc-zeek01 2026-12-23 16:43:50 CET] $ ping -c1 -W2 1.1.1.1
+ping: connect: Network is unreachable
+
+[soc-zeek01 2026-12-23 16:43:50 CET] $ for p in 445 135; do timeout 4 bash -c "exec 3<>/dev/tcp/10.50.10.1/$p" 2>/dev/null && echo "10.50.10.1 port $p : connexion etablie" || echo "10.50.10.1 port $p : echec"; done
+10.50.10.1 port 445 : echec
+10.50.10.1 port 135 : echec
+
+[soc-zeek01 2026-12-23 16:43:50 CET] $ sudo ip route add 10.50.10.1/32 via 10.50.20.1; ip route get 10.50.10.1; for p in 445 135; do timeout 4 bash -c "exec 3<>/dev/tcp/10.50.10.1/$p" 2>/dev/null && echo "10.50.10.1 port $p par 10.50.20.1 : connexion etablie" || echo "10.50.10.1 port $p par 10.50.20.1 : echec"; done; sudo ip route del 10.50.10.1/32; ip route get 10.50.10.1
+10.50.10.1 via 10.50.20.1 dev mgmt0 src 10.50.20.30 uid 1000 
+    cache 
+10.50.10.1 port 445 par 10.50.20.1 : echec
+10.50.10.1 port 135 par 10.50.20.1 : echec
+RTNETLINK answers: No route to host
+
+[soc-zeek01 2026-12-23 16:43:58 CET] $ sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
+net.ipv4.ip_forward = 0
+net.ipv6.conf.all.forwarding = 0
+
+[soc-zeek01 2026-12-23 16:43:58 CET] $ sudo /opt/zeek/bin/zeekctl status
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   1236   23 Dec 16:42:29
+
+[soc-zeek01 2026-12-23 16:43:58 CET] $ cat /sys/class/net/ot-span/statistics/tx_packets
+0
+
+[soc-zeek01 2026-12-23 16:43:58 CET] $ sudo cat /etc/netplan/50-cloud-init.yaml
+# mgmt0 = gestion, reseau SOC isole (VMnet11). ot-span est gere par /etc/systemd/network/10-ot-span.*
+network:
+  version: 2
+  ethernets:
+    mgmt0:
+      match:
+        macaddress: [masqué]
+      set-name: mgmt0
+      dhcp4: false
+      accept-ra: false
+      link-local: []
+      addresses: [10.50.20.30/24]
+
+[soc-zeek01 2026-12-23 16:43:58 CET] $ sudo cat /etc/netplan/60-blocage-ot.yaml
+# La sonde ne doit jamais joindre la cellule OT par sa carte de gestion
+network:
+  version: 2
+  ethernets:
+    mgmt0:
+      routes:
+        - to: 10.50.10.0/24
+          type: unreachable
+
+[PC Windows 2026-12-23 16:56:16] PS> Get-ChildItem "HKLM:\SOFTWARE\WOW6432Node\VMware, Inc.\VMnetLib\VMnetConfig" | Where-Object { $_.GetValue("IPSubnetAddress") } | ForEach-Object { "$($_.PSChildName) $($_.GetValue("IPSubnetAddress")) : $($_.GetSubKeyNames() -join ", ")" }
+vmnet1 192.168.78.0 : Adapter, DHCP
+vmnet10 10.50.10.0 : Adapter
+vmnet11 10.50.20.0 : Adapter
+vmnet2 10.10.10.0 : Adapter, DHCP
+vmnet8 [masqué] : Adapter, DHCP, NAT
+
+[PC Windows 2026-12-23 16:56:16] PS> Get-NetIPInterface -AddressFamily IPv4 | Where-Object InterfaceAlias -match "VMnet1[01]$" | Format-Table InterfaceAlias,Forwarding -AutoSize
+InterfaceAlias                 Forwarding
+--------------                 ----------
+VMware Network Adapter VMnet11   Disabled
+VMware Network Adapter VMnet10   Disabled
+
+[PC Windows 2026-12-23 16:56:17] PS> (Select-String -Path C:\LAB-OT\soc-zeek01\soc-zeek01.vmx -Pattern "^ethernet\d\.(present|connectionType|vnet)").Line
+ethernet0.present = "TRUE"
+ethernet0.connectionType = "custom"
+ethernet0.vnet = "VMnet11"
+ethernet1.present = "TRUE"
+ethernet1.connectionType = "custom"
+ethernet1.vnet = "VMnet10"
