@@ -42,6 +42,7 @@ Sorties réelles : [carte d'écoute](../../docs/preuves/2026-12-23-sonde-carte-e
 
 - `policy/protocols/modbus/track-memmap` n'est pas chargé : bruyant, et inadapté à la détection d'écriture.
 - L'horloge suit celle de Windows par VMware Tools, comme l'automate et l'IHM ; `systemd-timesyncd` est désactivé. Les journaux d'avant le 23/12/2026 à 15:29 ont environ 1,2 s d'avance.
+- Dans `local.zeek`, `frameworks/files/detect-MHR` est désactivé, car il interroge un service externe. `digest_salt` a une valeur aléatoire propre à la VM, à générer à l'installation et à ne jamais publier ([différences](../../docs/preuves/2026-12-23-sonde-local-zeek.txt)).
 - La sonde n'a pas Internet. Pour une mise à jour, lui rendre un accès temporaire, hors capture.
 
 **Pourquoi la gestion n'est plus sur le NAT de VMware.** Le service NAT ouvre les connexions depuis Windows, qui a une carte dans la cellule OT. La sonde pouvait donc joindre 10.50.10.1, alors que son routage était à 0. Vu de la cellule, ce trafic aurait eu l'adresse du poste d'ingénierie. La gestion est passée sur VMnet11, un réseau host-only sans NAT, et une route `unreachable` bloque la cellule en plus. Preuve : [avant et après](../../docs/preuves/2026-12-23-isolement-sonde.txt).
