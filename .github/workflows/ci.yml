@@ -37,7 +37,7 @@ jobs:
         run: strucpp plc/station_pompage.st --test plc/tests/test_station_pompage.st
 
   python:
-    name: Python (ruff)
+    name: Python (ruff et tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -49,3 +49,5 @@ jobs:
       # Tout le dépôt : scripts/ et tests/ seront couverts dès leur création.
       - name: Analyse statique
         run: pipx run "ruff==${RUFF_VERSION}" check --output-format=github .
+      - name: Tests unitaires
+        run: python3 -m unittest discover -s tests -v
