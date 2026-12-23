@@ -63,6 +63,8 @@ ot-soc-lab/
     └── README.md
 ```
 
+![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
+
 ## Démarrage
 
 - **Automate** — compiler `plc/station_pompage.st` avec OpenPLC Editor v4 et le téléverser sur le runtime : [plc/README.md](plc/README.md)
@@ -72,7 +74,7 @@ ot-soc-lab/
 
 | Jalon | Contenu | État |
 |---|---|---|
-| 1 | Automate, IHM de référence, réseau isolé | Code testé hors runtime ; validation sur le runtime réel à faire |
+| 1 | Automate, IHM de référence, réseau isolé | Validé sur OpenPLC Runtime 4.4.1 : [échange Modbus conforme à la baseline](docs/baseline.md) ; capture de 24 h à faire |
 | 2 | Sonde Zeek (parser Modbus + ICSNPP), export Elastic / Wazuh, dashboard OT | Cadré (dossiers de référence analysés) ; implémentation à faire |
 | 3 | Règles de détection et scénarios de test documentés | À faire |
 | 4 | Détection d'anomalies par IA sur `modbus.log` | À faire |
