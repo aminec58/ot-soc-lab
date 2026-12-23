@@ -36,10 +36,20 @@ sudo systemd-run --unit=baseline-capture \
 
 Les pcaps restent hors Git (`.gitignore`).
 
+## Vérifier les preuves : `check_preuves.py`
+
+Refuse tout commit dont le message n'a pas de ligne `Preuve:` valide. Format : [docs/preuves](../docs/preuves/README.md).
+
+```bash
+python3 scripts/check_preuves.py origin/main..HEAD
+```
+
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-20 tests sur des captures fabriquées en mémoire : trafic conforme, écriture, maître non autorisé, unit ID inconnu, gel de VM, paquets perdus ou retransmis.
+`check_baseline.py` : 20 tests sur des captures fabriquées en mémoire : trafic conforme, écriture, maître non autorisé, unit ID inconnu, gel de VM, paquets perdus ou retransmis.
+
+`check_preuves.py` : 8 tests dans un dépôt Git temporaire.
