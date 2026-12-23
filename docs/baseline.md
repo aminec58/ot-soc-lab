@@ -43,7 +43,7 @@ Extrait de la sortie de l'IHM (vidange, pompe à l'arrêt) :
 2026-12-23 09:03:44,223 DEBUG niveau= 55.0% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=448 sp=300/800/100/950 rtt=3.7ms
 ```
 
-Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, probablement faute de mémoire sur l'hôte. Un gel de VM a la même signature qu'une rupture de périodicité, il faut donc de la marge en RAM pendant les captures de référence.
+Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, au moment où VMware signalait des écritures bloquées jusqu'à 49 s sur le SSD USB qui porte les VMs. Un gel de VM a la même signature qu'une rupture de périodicité : vérifier `vmware.log` avant de conclure à une anomalie réseau.
 
 ## Reste à valider
 

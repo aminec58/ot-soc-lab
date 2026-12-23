@@ -31,7 +31,7 @@ Les consignes `%MW0`–`%MW3` ne sont pas bornées, volontairement : les scénar
 
    ![Automate en marche, vu depuis OpenPLC Editor](../docs/images/editor-automate-running.png)
 
-**Mémoire.** Garder environ 1,5 Go de RAM libre sur l'hôte. Avec environ 1 Go, un cycle a dépassé 1 s et le watchdog du runtime a arrêté le programme (état `ERROR`) ; cause très probable, non démontrée.
+**Ressources de l'hôte.** Un cycle bloqué plus d'une seconde arrête le programme (watchdog du runtime, état `ERROR`). C'est arrivé une fois, avec environ 1 Go de RAM libre et les VMs sur un SSD USB ; la cause exacte n'est pas établie. Garder de la marge en RAM et placer de préférence les VMs sur un disque interne.
 
 Sous OpenPLC v3 (fin de vie), le fichier complet, bloc `CONFIGURATION` compris, se téléverse tel quel par l'interface web.
 
