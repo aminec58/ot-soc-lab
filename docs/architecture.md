@@ -24,9 +24,17 @@ Le schéma (machines, adresses, sens des flux, état d'avancement) est dans le [
 | OT-CELL | adaptateur hôte VMnet10 | EWS (hôte Windows) | 10.50.10.1 | OpenPLC Editor v4 ; adaptateur activé seulement en session d'ingénierie |
 | OT-CELL | | ot-test01 | 10.50.10.66 | Générateur d'écarts (jalon 3), hors whitelist |
 | OT-CELL | | soc-zeek01 (`ot-span`) | — | Écoute passive, promiscuité, ARP off |
-| SOC | VMnet du Home SOC | Elastic / Wazuh / TheHive | 10.50.20.10 / .11 / .12 | Stack existante (adapter à la plage réelle) |
-| SOC | | soc-zeek01 (`mgmt0`) | 10.50.20.30 (prévu) | Gestion de la sonde, export des logs. En attendant le raccordement : NAT, voir ci-dessous |
-| NAT | VMnet8 | — | DHCP | Installation, puis carte désactivée sur ot-plc01 et ot-hmi01 ; gestion provisoire de soc-zeek01 |
+| SOC | à raccorder à VMnet11 | Elastic / Wazuh / TheHive | 10.50.20.10 / .11 / .12 | Stack existante (adapter à la plage réelle) |
+| SOC | VMnet11 host-only, DHCP off | soc-zeek01 (`mgmt0`) | 10.50.20.30 | Gestion de la sonde, export des logs. Ni passerelle, ni DNS |
+| NAT | VMnet8 | — | DHCP | Installation, puis carte désactivée sur ot-plc01 et ot-hmi01, remplacée par VMnet11 sur soc-zeek01 |
+
+## Isolement vérifié (23/12/2026)
+
+- ot-plc01 et ot-hmi01 n'ont ni route par défaut, ni Internet, ni chemin vers la gestion de la sonde ([sorties](preuves/2026-12-23-isolement-cellule-ot.txt)).
+- VMnet10 et VMnet11 n'ont ni DHCP ni NAT, et Windows ne route pas entre les deux.
+- La sonde ne joint plus la cellule. Un premier contrôle avait trouvé un passage par le NAT de VMware : [avant et après correction](preuves/2026-12-23-isolement-sonde.txt).
+
+**Règle à retenir** : une VM sur un réseau NAT de VMware peut joindre les réseaux host-only de l'hôte, même avec `ip_forward` à 0. Aucune VM du lab ne doit rester sur VMnet8. Les autres VMs du PC branchées sur VMnet8 sont probablement dans le même cas ; ce n'est pas testé.
 
 ## Sonde Zeek (jalon 2)
 

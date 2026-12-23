@@ -1,0 +1,98 @@
+[ot-plc01 2026-12-23 15:30:09 CET] $ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ot0              UP             10.50.10.10/24 
+docker0          DOWN           172.17.0.1/16 
+
+[ot-plc01 2026-12-23 15:30:09 CET] $ ip route
+10.50.10.0/24 dev ot0 proto kernel scope link src 10.50.10.10 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown 
+
+[ot-plc01 2026-12-23 15:30:09 CET] $ ping -c1 -W2 1.1.1.1
+ping: connect: Network is unreachable
+
+[ot-plc01 2026-12-23 15:30:09 CET] $ ip route get [masqué]
+RTNETLINK answers: Network is unreachable
+
+[ot-plc01 2026-12-23 15:30:09 CET] $ ping -c2 -W2 10.50.10.20
+PING 10.50.10.20 (10.50.10.20) 56(84) bytes of data.
+64 bytes from 10.50.10.20: icmp_seq=1 ttl=64 time=0.739 ms
+64 bytes from 10.50.10.20: icmp_seq=2 ttl=64 time=0.655 ms
+
+--- 10.50.10.20 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+rtt min/avg/max/mdev = 0.655/0.697/0.739/0.042 ms
+
+[ot-hmi01 2026-12-23 15:30:12 CET] $ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ot0              UP             10.50.10.20/24 
+
+[ot-hmi01 2026-12-23 15:30:12 CET] $ ip route
+10.50.10.0/24 dev ot0 proto kernel scope link src 10.50.10.20 
+
+[ot-hmi01 2026-12-23 15:30:12 CET] $ ping -c1 -W2 1.1.1.1
+ping: connect: Network is unreachable
+
+[ot-hmi01 2026-12-23 15:30:12 CET] $ ip route get [masqué]
+RTNETLINK answers: Network is unreachable
+
+[ot-hmi01 2026-12-23 15:30:12 CET] $ ping -c2 -W2 10.50.10.10
+PING 10.50.10.10 (10.50.10.10) 56(84) bytes of data.
+64 bytes from 10.50.10.10: icmp_seq=1 ttl=64 time=2.32 ms
+64 bytes from 10.50.10.10: icmp_seq=2 ttl=64 time=0.601 ms
+
+--- 10.50.10.10 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+rtt min/avg/max/mdev = 0.601/1.460/2.320/0.859 ms
+
+[soc-zeek01 2026-12-23 15:30:14 CET] $ sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
+net.ipv4.ip_forward = 0
+net.ipv6.conf.all.forwarding = 0
+
+[soc-zeek01 2026-12-23 15:30:14 CET] $ ip -br addr show ot-span
+ot-span          UP             
+
+[soc-zeek01 2026-12-23 15:30:14 CET] $ ip route get 10.50.10.10
+10.50.10.10 via [masqué] dev mgmt0 src [masqué] uid 1000 
+    cache 
+
+[soc-zeek01 2026-12-23 15:30:14 CET] $ ip route show | grep -c 10.50.10 
+0
+
+[PC Windows 2026-12-23 15:30:31] PS> Get-ChildItem "HKLM:\SOFTWARE\WOW6432Node\VMware, Inc.\VMnetLib\VMnetConfig\vmnet10" -Recurse | ForEach-Object PSChildName
+Adapter
+
+[PC Windows 2026-12-23 15:30:31] PS> Get-ChildItem "HKLM:\SOFTWARE\WOW6432Node\VMware, Inc.\VMnetLib\VMnetConfig\vmnet8" -Recurse | ForEach-Object PSChildName
+Adapter
+DHCP
+NAT
+
+[PC Windows 2026-12-23 15:30:31] PS> (Select-String -Path C:\ProgramData\VMware\vmnetdhcp.conf -Pattern "^host VMnet").Line
+host VMnet1 {
+host VMnet8 {
+
+[PC Windows 2026-12-23 15:30:31] PS> (Select-String -Path C:\ProgramData\VMware\vmnetnat.conf -Pattern "^device").Line
+device = vmnet8
+
+[PC Windows 2026-12-23 15:30:31] PS> Get-NetIPInterface | Where-Object InterfaceAlias -match "VMnet(8|10)" | Format-Table InterfaceAlias,AddressFamily,Forwarding -AutoSize
+InterfaceAlias                 AddressFamily Forwarding
+--------------                 ------------- ----------
+VMware Network Adapter VMnet10          IPv6   Disabled
+VMware Network Adapter VMnet8           IPv6   Disabled
+VMware Network Adapter VMnet10          IPv4   Disabled
+VMware Network Adapter VMnet8           IPv4   Disabled
+
+[PC Windows 2026-12-23 15:30:32] PS> (Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters).IPEnableRouter
+0
+
+[PC Windows 2026-12-23 15:30:32] PS> (Select-String -Path C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx,C:\LAB-OT\ot-hmi01\ot-hmi01.vmx -Pattern "^ethernet\d\.(present|vnet)").Line
+ethernet0.present = "FALSE"
+ethernet1.present = "TRUE"
+ethernet1.vnet = "VMnet10"
+ethernet0.present = "FALSE"
+ethernet1.present = "TRUE"
+ethernet1.vnet = "VMnet10"
+
+[soc-zeek01 2026-12-23 15:30:33 CET] $ for p in 445 135 9; do timeout 4 bash -c "exec 3<>/dev/tcp/10.50.10.1/$p" 2>/dev/null && echo "10.50.10.1 port $p : connexion etablie" || echo "10.50.10.1 port $p : echec"; done
+10.50.10.1 port 445 : connexion etablie
+10.50.10.1 port 135 : connexion etablie
+10.50.10.1 port 9 : echec

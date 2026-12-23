@@ -1,0 +1,8 @@
+# La sonde ne doit jamais joindre la cellule OT par sa carte de gestion
+network:
+  version: 2
+  ethernets:
+    mgmt0:
+      routes:
+        - to: 10.50.10.0/24
+          type: unreachable

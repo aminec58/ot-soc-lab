@@ -16,7 +16,7 @@ Démarche, dans cet ordre : **baseline → règle Zeek → test → alerte véri
 | ot-hmi01 | 10.50.10.20 | IHM `hmi_poller.py`, seul maître Modbus autorisé, FC1 et FC3 uniquement |
 | ot-test01 | 10.50.10.66 | Générateur d'écarts, hors whitelist |
 | EWS (PC hôte Windows) | 10.50.10.1 | OpenPLC Editor v4, connecté seulement en session d'ingénierie |
-| soc-zeek01 | NAT provisoire (gestion, `mgmt0`), 10.50.20.30 prévu | Sonde Zeek ; écoute passive de la cellule OT sur `ot-span`, sans IP |
+| soc-zeek01 | 10.50.20.30 (gestion, `mgmt0`, VMnet11) | Sonde Zeek ; écoute passive de la cellule OT sur `ot-span`, sans IP |
 | Elastic / Wazuh / TheHive | 10.50.20.10 / .11 / .12 | SIEM existant, plage réelle à valider |
 
 Cellule OT : 10.50.10.0/24 (VMnet10, sans passerelle ni DHCP). Zone SOC : 10.50.20.0/24. Schéma et choix : [docs/architecture.md](docs/architecture.md).

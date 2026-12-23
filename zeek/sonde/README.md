@@ -1,12 +1,14 @@
 # Sonde Zeek : configuration de soc-zeek01
 
-Fichiers en service sur la sonde. L'adresse MAC de la carte d'écoute est remplacée par `XX:XX:XX:XX:XX:XX` : mettre celle de la carte VMnet10.
+Fichiers en service sur la sonde. Les adresses MAC sont remplacées par `XX:XX:XX:XX:XX:XX` : mettre celle de la carte VMnet10 pour `ot-span`, celle de la carte VMnet11 pour `mgmt0`.
 
 | Fichier | Emplacement sur la VM | Rôle |
 |---|---|---|
 | `10-ot-span.link` | `/etc/systemd/network/` | Nomme la carte `ot-span` et coupe GRO, LRO, TSO et GSO |
 | `10-ot-span.network` | `/etc/systemd/network/` | Aucune IP, pas d'ARP, promiscuité |
 | `90-ot-span.rules` | `/etc/udev/rules.d/` | Coupe IPv6 sur la carte d'écoute |
+| `50-cloud-init.yaml` | `/etc/netplan/` | Gestion en 10.50.20.30 sur VMnet11, sans passerelle ni DNS |
+| `60-blocage-ot.yaml` | `/etc/netplan/` | Refuse toute route vers la cellule OT |
 | `90-sonde-ot.conf` | `/etc/sysctl.d/` | Interdit le routage entre la cellule OT et la gestion |
 | `node.cfg`, `networks.cfg` | `/opt/zeek/etc/` | Écoute de `ot-span`, réseau 10.50.10.0/24 |
 | `local-ajouts.zeek` | à la fin de `/opt/zeek/share/zeek/site/local.zeek` | JSON, inventaire Modbus, paquets zkg |
@@ -39,5 +41,7 @@ Sorties réelles : [carte d'écoute](../../docs/preuves/2026-12-23-sonde-carte-e
 ## À savoir
 
 - `policy/protocols/modbus/track-memmap` n'est pas chargé : bruyant, et inadapté à la détection d'écriture.
-- La gestion passe pour l'instant par le NAT de VMware, car la zone SOC n'est pas raccordée. Le routage est à 0 sur la sonde.
 - L'horloge de la sonde avait 1,23 s d'avance sur l'automate et l'IHM le 23/12/2026. En tenir compte pour comparer les journaux ; synchronisation à régler.
+- La sonde n'a pas Internet. Pour une mise à jour, lui rendre un accès temporaire, hors capture.
+
+**Pourquoi la gestion n'est plus sur le NAT de VMware.** Le service NAT ouvre les connexions depuis Windows, qui a une carte dans la cellule OT. La sonde pouvait donc joindre 10.50.10.1, alors que son routage était à 0. Vu de la cellule, ce trafic aurait eu l'adresse du poste d'ingénierie. La gestion est passée sur VMnet11, un réseau host-only sans NAT, et une route `unreachable` bloque la cellule en plus. Preuve : [avant et après](../../docs/preuves/2026-12-23-isolement-sonde.txt).
