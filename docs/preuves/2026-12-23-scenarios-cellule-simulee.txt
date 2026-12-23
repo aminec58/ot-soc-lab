@@ -1,0 +1,79 @@
+# Machine : conteneur de développement, hors du lab. Automate, IHM et ot-test01 simulés par trois espaces
+# réseau Linux avec les adresses du lab. Automate factice : tests/automate_factice.py, pas OpenPLC.
+# Date : 2026-12-23, 16:30 à 16:49 UTC. IHM réelle (hmi/hmi_poller.py) active pendant tout l'essai.
+
+$ echo oui | python3 tests/scenarios/run.py lancer --journal essai.jsonl; echo code $?
+17 scenario(s) vers 10.50.10.10 : ecriture-consigne, consigne-dangereuse, ecriture-deguisee, ecriture-coil, ecriture-hors-carte, rafale-ecritures, balayage-unit, fonction-de-lecture, identification, forme-inconnue, balayage-registres, rafale-exceptions, inondation, trame-illisible, acces-api, connexions-coupees, sessions-vides
+Certains ecrivent dans l'automate. Ne pas lancer pendant une capture de baseline.
+Taper « oui » pour lancer : 16:30:50Z  ecriture-consigne (D03a)
+    consignes avant : [300, 800, 100, 950]
+    consignes relues : [300, 800, 100, 950]
+16:31:56Z  consigne-dangereuse (D03b)
+    consignes avant : [300, 800, 100, 950]
+    consignes relues : [300, 800, 100, 950]
+16:33:02Z  ecriture-deguisee (D10)
+    consignes avant : [300, 800, 100, 950]
+    FC22 unit 1 : exception 0x01
+    FC23 unit 1 : exception 0x01
+    consignes relues : [300, 800, 100, 950]
+16:34:07Z  ecriture-coil (D04)
+16:35:12Z  ecriture-hors-carte (D04b)
+16:36:17Z  rafale-ecritures (D04)
+16:37:25Z  balayage-unit (D05)
+    FC3 unit 2 : exception 0x0B
+    FC3 unit 3 : exception 0x0B
+    FC3 unit 4 : exception 0x0B
+16:38:30Z  fonction-de-lecture (D07)
+    FC2 unit 1 : exception 0x01
+    FC4 unit 1 : exception 0x01
+16:39:35Z  identification (D09)
+    FC43 unit 1 : exception 0x01
+    FC8 unit 1 : exception 0x01
+16:40:40Z  forme-inconnue (D08)
+16:41:45Z  balayage-registres (D08)
+16:42:50Z  rafale-exceptions (D08b)
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+16:43:55Z  inondation (D11)
+16:45:03Z  trame-illisible (D15)
+    FC16 unit 1 : exception 0x03
+16:46:08Z  acces-api (D13)
+    TLSv1.3
+16:47:13Z  connexions-coupees (D12)
+16:48:21Z  sessions-vides (D12)
+code 0
+
+$ head -4 essai.jsonl
+{"scenario": "ecriture-consigne", "ts": 1798043450.7806792, "port": 54251, "tid": 1, "unit": 1, "fc": 3, "donnees": "04000004", "reponse": "0308012c0320006403b6"}
+{"scenario": "ecriture-consigne", "ts": 1798043450.7820525, "port": 54251, "tid": 2, "unit": 1, "fc": 6, "donnees": "04000136", "reponse": "0604000136"}
+{"scenario": "ecriture-consigne", "ts": 1798043451.7828205, "port": 36263, "tid": 1, "unit": 1, "fc": 16, "donnees": "0400000408012c0320006403b6", "reponse": "1004000004"}
+{"scenario": "ecriture-consigne", "ts": 1798043451.785863, "port": 36263, "tid": 2, "unit": 1, "fc": 3, "donnees": "04000004", "reponse": "0308012c0320006403b6"}
+
+# Trafic capturé par tcpdump, puis lu par Zeek 9.0.2 avec les règles de main (8cc3f56)
+# SHA-256 de la capture (hors Git) : 835ecfcd723a79a1273826bc1a275634d1202ed5fd6b4ff7b1f970407a5ee843
+$ python3 tests/scenarios/run.py verifier essai.jsonl notice.log conn.log; echo code $?
+OK    ecriture-consigne     D03a  Write_Setpoint
+OK    consigne-dangereuse   D03b  Unsafe_Setpoint, Write_Setpoint
+OK    ecriture-deguisee     D10   Write_Setpoint
+OK    ecriture-coil         D04   Write_Cyclic
+OK    ecriture-hors-carte   D04b  Write_Unmapped
+ECART rafale-ecritures      D04   Write_Cyclic
+      absent : Write_Burst
+OK    balayage-unit         D05   Invalid_Unit_ID, Unit_ID_Scan
+OK    fonction-de-lecture   D07   Unexpected_Read_Function
+OK    identification        D09   Recon_Function
+OK    forme-inconnue        D08   Unknown_Read_Signature
+OK    balayage-registres    D08   Out_Of_Map_Read, Read_Scan
+OK    rafale-exceptions     D08b  Exception_Scan, Out_Of_Map_Read
+ECART inondation            D11   {'SF': 1}
+      absent : Request_Flood
+OK    trame-illisible       D15   Malformed_Frame
+OK    acces-api             D13   Engineering_Access_Unknown_Host
+OK    connexions-coupees    D12   {'RSTO': 6}
+OK    sessions-vides        D12   {'SF': 14}
+17 scenarios, 2 ecart(s) avec l'attendu
+code 1

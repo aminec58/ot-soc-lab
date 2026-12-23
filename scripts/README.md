@@ -79,3 +79,5 @@ python3 -m unittest discover -s tests -v
 `check_preuves.py` : 8 tests dans un dépôt Git temporaire.
 
 `replay.sh` : 4 tests, avec Docker ou Zeek.
+
+Provoquer des écarts sur le lab : [tests/scenarios](../tests/scenarios/README.md).

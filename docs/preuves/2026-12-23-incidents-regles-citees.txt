@@ -1,0 +1,77 @@
+# Machine : conteneur de développement, hors du lab. Date : 2026-12-23 18:20 UTC
+# Contrôle de la partie lab de docs/incidents-et-iec62443.md : chaque détection citée existe dans le
+# dossier, avec sa notice Zeek. Les faits historiques ne sont pas contrôlés ici.
+
+$ for d in $(grep -oE 'D[0-9]{2}[ab]?' docs/incidents-et-iec62443.md | sort -u); do grep -E "^\| $d" docs/dossier-detection-v4.md | awk -F'|' -v d=$d '{print d " ->" $2 "|" $3 "|" $5}'; done
+D01 -> D01 | Écriture Modbus | Une des trois ci-dessous 
+D02 -> D02 | Requête FC1 trop tôt | `Polling_Too_Early` 
+D02 -> D02 | Silence de l'IHM | `Polling_Silence` 
+D03 -> D03a | Écriture d'une consigne (HR 1024–1027) | `Write_Setpoint` 
+D03 -> D03b | Consigne dangereuse | `Unsafe_Setpoint` 
+D03b -> D03b | Consigne dangereuse | `Unsafe_Setpoint` 
+D04 -> D04 | Écriture d'un coil 0–3 ou HR 0–4 | `Write_Cyclic` 
+D04 -> D04b | Écriture ailleurs | `Write_Unmapped` 
+D06 -> D06 | Maître non autorisé | `Unauthorized_Master` 
+D08 -> D08a | Lecture hors carte | `Out_Of_Map_Read` 
+D08 -> D08b | Balayage, rafale d'exceptions | `Read_Scan`, `Exception_Scan` 
+D11 -> D11 | Inondation de requêtes | `Request_Flood` 
+D13 -> D13 | Session vers l'API 8443 depuis l'EWS | `Engineering_Access` 
+D13 -> D13 | Connexion vers 8443 depuis une autre machine | `Engineering_Access_Unknown_Host` 
+D13 -> D13 | Rafale de connexions vers 8443 | `Engineering_Burst` 
+D14b -> D14b | Heartbeat qui recule, hors rebouclage 9999 → 0 | `PLC_Restarted` 
+D15 -> D15 | Trame Modbus illisible | `Malformed_Frame` 
+
+# « 23 types d'alerte » : notices déclarées dans les règles
+
+$ sed -n '/redef enum Notice::Type/,/};/p' zeek/ot-modbus-detect.zeek | grep -cE '^\s+[A-Z][A-Za-z_]+,?$'
+23
+
+# Tests des règles, des scénarios et des échantillons Wazuh
+
+$ python3 -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAILED)|\{|aucune notice'
+..................  baseline                       aucune notice
+  retard-rattrape                aucune notice
+  fc5-coil-0                     {'Write_Cyclic': 1}
+  fc5-coil-6                     {'Write_Unmapped': 1}
+  fc15-coils-0-3                 {'Write_Cyclic': 1}
+  fc6-hr-0                       {'Write_Cyclic': 1}
+  fc6-hr-50                      {'Write_Unmapped': 1}
+  fc6-consigne-saine             {'Write_Setpoint': 1}
+  fc6-consigne-1001              {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc6-consignes-croisees         {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc16-bloc-coherent             {'Write_Setpoint': 1}
+  fc16-a-cheval                  {'Write_Setpoint': 1}
+  fc21-fichier                   {'Write_Unmapped': 1}
+  fc22-masque                    {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc23-lecture-ecriture          {'Write_Setpoint': 1}
+  deux-valeurs-successives       {'Write_Setpoint': 2}
+  rafale-20-fc5                  {'Write_Cyclic': 1, 'Write_Burst': 1}
+  rafale-a-cheval                {'Write_Cyclic': 1, 'Write_Burst': 1}
+  9-ecritures-en-9-s             {'Write_Cyclic': 1}
+  5-ecritures-espacees           {'Write_Cyclic': 5}
+  fc1-en-trop                    {'Polling_Too_Early': 1}
+  silence-6-s                    {'Polling_Silence': 1}
+  unit-2                         {'Invalid_Unit_ID': 1}
+  balayage-unit                  {'Invalid_Unit_ID': 4, 'Unit_ID_Scan': 1}
+  maitre-inconnu                 {'Unauthorized_Master': 1}
+  fc2                            {'Unexpected_Read_Function': 1}
+  fc4                            {'Unexpected_Read_Function': 1}
+  fc8-diagnostic                 {'Recon_Function': 1}
+  fc17-identification            {'Recon_Function': 1}
+  fc43-identification            {'Recon_Function': 1}
+  fc100-inconnu                  {'Recon_Function': 1}
+  lecture-hors-carte             {'Out_Of_Map_Read': 1}
+  lecture-forme-inconnue         {'Unknown_Read_Signature': 1}
+  balayage-registres             {'Out_Of_Map_Read': 10, 'Read_Scan': 1, 'Exception_Scan': 1}
+  trame-corrompue-puis-ecriture  {'Unauthorized_Master': 1, 'Malformed_Frame': 1, 'Write_Setpoint': 1}
+  flood                          {'Request_Flood': 1}
+  heartbeat-fige                 {'Heartbeat_Frozen': 1}
+  redemarrage                    {'PLC_Restarted': 1}
+  rebouclage-9999                aucune notice
+  rebouclage-pendant-silence     {'Polling_Silence': 1}
+  api-machine-inconnue           {'Engineering_Access_Unknown_Host': 1}
+  api-rafale                     {'Engineering_Burst': 1}
+  api-refusee-depuis-ews         aucune notice
+  lecteur-rapide                 {'Unauthorized_Master': 1}
+Ran 55 tests in 14.644s
+OK

@@ -1,0 +1,49 @@
+# Machine : conteneur de développement, image Docker elasticsearch:9.2.0, hors du lab
+# Date : 2026-12-23 17:00 UTC
+# Données : journaux modbus_*.log écrits par Zeek 9.0.2 + ICSNPP-Modbus 2.0.0 sur 7 captures
+# synthétiques, plus une ligne volontairement illisible. Aucun trafic du lab.
+
+$ curl -s $ES | grep number
+    "number" : "9.2.0",
+
+
+$ curl -s -X PUT "$ES/_ingest/pipeline/ot-modbus" -H "Content-Type: application/json" -d @siem/elastic/pipeline-ot-modbus.json
+{"acknowledged":true}
+
+$ curl -s -X PUT "$ES/_index_template/ot-modbus" -H "Content-Type: application/json" -d @siem/elastic/modele-ot-modbus.json
+{"acknowledged":true}
+
+# envoi.ndjson : chaque ligne des journaux dans le champ message, comme le ferait l'agent
+
+$ wc -l < lignes.txt
+2031
+
+
+$ curl -s "$ES/logs-ot.modbus-default/_bulk?refresh=true" -H "Content-Type: application/x-ndjson" --data-binary @envoi.ndjson | jq -c "{errors, envoyes: (.items|length)}"
+{"errors":false,"envoyes":2031}
+
+
+$ curl -s "$ES/logs-ot.modbus-default/_count?q=event.kind:pipeline_error" | jq .count
+1
+
+# Lectures FC3 à l'adresse 1024 par l'IHM, par minute : 6 attendues. Les captures commencent
+# toutes à la même heure : les premières minutes les additionnent.
+
+$ curl -s "$ES/logs-ot.modbus-default/_search" -H "Content-Type: application/json" -d @q.json | jq -r ".aggregations.m.buckets[] | [.key_as_string, .doc_count] | @tsv"
+2026-12-23T04:26:00.000Z	14
+2026-12-23T04:27:00.000Z	30
+2026-12-23T04:28:00.000Z	6
+2026-12-23T04:29:00.000Z	6
+2026-12-23T04:30:00.000Z	6
+2026-12-23T04:31:00.000Z	6
+2026-12-23T04:32:00.000Z	6
+2026-12-23T04:33:00.000Z	6
+2026-12-23T04:34:00.000Z	6
+2026-12-23T04:35:00.000Z	6
+2026-12-23T04:36:00.000Z	4
+
+# Valeur écrite supérieure à 1000
+
+$ curl -s "$ES/logs-ot.modbus-default/_search?q=ot.modbus.request_values:>1000" | jq -c ".hits.hits[]._source | del(.event.original)"
+{"@timestamp":"2026-12-23T04:27:05.500Z","ot":{"modbus":{"address":1027,"quantity":1,"request_values":[1001],"response_values":[1001],"tid":56,"unit":1,"func":"WRITE_SINGLE_REGISTER","matched":true}},"destination":{"port":502,"ip":"10.50.10.10"},"zeek":{"session_id":"CeFBK41jPRho5WU4L1"},"source":{"port":40000,"ip":"10.50.10.20"},"event":{"kind":"event","category":["network"]},"network":{"protocol":"modbus","transport":"tcp"}}
+

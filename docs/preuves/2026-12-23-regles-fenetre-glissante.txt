@@ -1,0 +1,132 @@
+# Machine : conteneur de développement, hors du lab. Automate, IHM et ot-test01 simulés par trois espaces
+# réseau Linux avec les adresses du lab. Automate factice : tests/automate_factice.py, pas OpenPLC.
+# Date : 2026-12-23 17:01 UTC. Zeek 9.0.2, image Docker officielle.
+# Même capture que 2026-12-23-scenarios-cellule-simulee.txt, SHA-256 : 835ecfcd723a79a1273826bc1a275634d1202ed5fd6b4ff7b1f970407a5ee843
+
+# AVANT : règles de main (8cc3f56), comptage par tranches fixes (SumStats)
+$ python3 tests/scenarios/run.py verifier essai.jsonl notice.log conn.log; echo code $?
+OK    ecriture-consigne     D03a  Write_Setpoint
+OK    consigne-dangereuse   D03b  Unsafe_Setpoint, Write_Setpoint
+OK    ecriture-deguisee     D10   Write_Setpoint
+OK    ecriture-coil         D04   Write_Cyclic
+OK    ecriture-hors-carte   D04b  Write_Unmapped
+ECART rafale-ecritures      D04   Write_Cyclic
+      absent : Write_Burst
+OK    balayage-unit         D05   Invalid_Unit_ID, Unit_ID_Scan
+OK    fonction-de-lecture   D07   Unexpected_Read_Function
+OK    identification        D09   Recon_Function
+OK    forme-inconnue        D08   Unknown_Read_Signature
+OK    balayage-registres    D08   Out_Of_Map_Read, Read_Scan
+OK    rafale-exceptions     D08b  Exception_Scan, Out_Of_Map_Read
+ECART inondation            D11   {'SF': 1}
+      absent : Request_Flood
+OK    trame-illisible       D15   Malformed_Frame
+OK    acces-api             D13   Engineering_Access_Unknown_Host
+OK    connexions-coupees    D12   {'RSTO': 6}
+OK    sessions-vides        D12   {'SF': 14}
+17 scenarios, 2 ecart(s) avec l'attendu
+code 1
+
+# APRES : règles de ce commit, fenêtre glissante
+$ python3 tests/scenarios/run.py verifier essai.jsonl notice.log conn.log; echo code $?
+OK    ecriture-consigne     D03a  Write_Setpoint
+OK    consigne-dangereuse   D03b  Unsafe_Setpoint, Write_Setpoint
+OK    ecriture-deguisee     D10   Write_Setpoint
+OK    ecriture-coil         D04   Write_Cyclic
+OK    ecriture-hors-carte   D04b  Write_Unmapped
+OK    rafale-ecritures      D04   Write_Burst, Write_Cyclic
+OK    balayage-unit         D05   Invalid_Unit_ID, Unit_ID_Scan
+OK    fonction-de-lecture   D07   Unexpected_Read_Function
+OK    identification        D09   Recon_Function
+OK    forme-inconnue        D08   Unknown_Read_Signature
+OK    balayage-registres    D08   Out_Of_Map_Read, Read_Scan
+OK    rafale-exceptions     D08b  Exception_Scan, Out_Of_Map_Read
+OK    inondation            D11   Request_Flood
+OK    trame-illisible       D15   Malformed_Frame
+OK    acces-api             D13   Engineering_Access_Unknown_Host
+OK    connexions-coupees    D12   {'RSTO': 6}
+OK    sessions-vides        D12   {'SF': 14}
+17 scenarios, 0 ecart(s) avec l'attendu
+code 0
+
+# Notices sur le trafic de l'IHM pendant l'essai : 0 attendue
+$ jq -r 'select(.src=="10.50.10.20" or ."id.orig_h"=="10.50.10.20") | .note' notice.log | wc -l
+0
+
+# Captures synthétiques, une par scénario
+$ python3 -m unittest tests/test_zeek_detect.py
+..  baseline                       aucune notice
+  retard-rattrape                aucune notice
+  fc5-coil-0                     {'Write_Cyclic': 1}
+  fc5-coil-6                     {'Write_Unmapped': 1}
+  fc15-coils-0-3                 {'Write_Cyclic': 1}
+  fc6-hr-0                       {'Write_Cyclic': 1}
+  fc6-hr-50                      {'Write_Unmapped': 1}
+  fc6-consigne-saine             {'Write_Setpoint': 1}
+  fc6-consigne-1001              {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc6-consignes-croisees         {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc16-bloc-coherent             {'Write_Setpoint': 1}
+  fc16-a-cheval                  {'Write_Setpoint': 1}
+  fc21-fichier                   {'Write_Unmapped': 1}
+  fc22-masque                    {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc23-lecture-ecriture          {'Write_Setpoint': 1}
+  deux-valeurs-successives       {'Write_Setpoint': 2}
+  rafale-20-fc5                  {'Write_Cyclic': 1, 'Write_Burst': 1}
+  rafale-a-cheval                {'Write_Cyclic': 1, 'Write_Burst': 1}
+  9-ecritures-en-9-s             {'Write_Cyclic': 1}
+  5-ecritures-espacees           {'Write_Cyclic': 5}
+  fc1-en-trop                    {'Polling_Too_Early': 1}
+  silence-6-s                    {'Polling_Silence': 1}
+  unit-2                         {'Invalid_Unit_ID': 1}
+  balayage-unit                  {'Invalid_Unit_ID': 4, 'Unit_ID_Scan': 1}
+  maitre-inconnu                 {'Unauthorized_Master': 1}
+  fc2                            {'Unexpected_Read_Function': 1}
+  fc4                            {'Unexpected_Read_Function': 1}
+  fc8-diagnostic                 {'Recon_Function': 1}
+  fc17-identification            {'Recon_Function': 1}
+  fc43-identification            {'Recon_Function': 1}
+  fc100-inconnu                  {'Recon_Function': 1}
+  lecture-hors-carte             {'Out_Of_Map_Read': 1}
+  lecture-forme-inconnue         {'Unknown_Read_Signature': 1}
+  balayage-registres             {'Out_Of_Map_Read': 10, 'Read_Scan': 1, 'Exception_Scan': 1}
+  trame-corrompue-puis-ecriture  {'Unauthorized_Master': 1, 'Malformed_Frame': 1, 'Write_Setpoint': 1}
+  flood                          {'Request_Flood': 1}
+  heartbeat-fige                 {'Heartbeat_Frozen': 1}
+  redemarrage                    {'PLC_Restarted': 1}
+  rebouclage-9999                aucune notice
+  rebouclage-pendant-silence     {'Polling_Silence': 1}
+  api-machine-inconnue           {'Engineering_Access_Unknown_Host': 1}
+  api-rafale                     {'Engineering_Burst': 1}
+  api-refusee-depuis-ews         aucune notice
+  lecteur-rapide                 {'Unauthorized_Master': 1}
+.
+----------------------------------------------------------------------
+Ran 3 tests in 5.689s
+
+OK
+
+# Wazuh 4.14.1, image Docker : règle et niveau obtenus pour chacune des 23 notices
+$ wazuh-logtest < siem/wazuh/samples/notice.jsonl | grep -E "note:|id: .110|level:" | paste - - -
+	note: 'OTModbus::Engineering_Access'		id: '110616'		level: '5'
+	note: 'OTModbus::Engineering_Access_Unknown_Host'		id: '110617'		level: '13'
+	note: 'OTModbus::Engineering_Burst'		id: '110627'		level: '10'
+	note: 'OTModbus::Exception_Scan'		id: '110611'		level: '10'
+	note: 'OTModbus::Heartbeat_Frozen'		id: '110618'		level: '12'
+	note: 'OTModbus::Invalid_Unit_ID'		id: '110606'		level: '8'
+	note: 'OTModbus::Malformed_Frame'		id: '110621'		level: '11'
+	note: 'OTModbus::Out_Of_Map_Read'		id: '110610'		level: '8'
+	note: 'OTModbus::PLC_Restarted'		id: '110628'		level: '12'
+	note: 'OTModbus::Polling_Silence'		id: '110603'		level: '10'
+	note: 'OTModbus::Polling_Too_Early'		id: '110602'		level: '10'
+	note: 'OTModbus::Read_Scan'		id: '110626'		level: '10'
+	note: 'OTModbus::Recon_Function'		id: '110612'		level: '10'
+	note: 'OTModbus::Request_Flood'		id: '110613'		level: '11'
+	note: 'OTModbus::Unauthorized_Master'		id: '110608'		level: '11'
+	note: 'OTModbus::Unexpected_Read_Function'		id: '110609'		level: '8'
+	note: 'OTModbus::Unit_ID_Scan'		id: '110607'		level: '10'
+	note: 'OTModbus::Unknown_Read_Signature'		id: '110625'		level: '8'
+	note: 'OTModbus::Unsafe_Setpoint'		id: '110604'		level: '15'
+	note: 'OTModbus::Write_Burst'		id: '110624'		level: '12'
+	note: 'OTModbus::Write_Cyclic'		id: '110605'		level: '13'
+	note: 'OTModbus::Write_Setpoint'		id: '110601'		level: '14'
+	note: 'OTModbus::Write_Unmapped'		id: '110623'		level: '12'

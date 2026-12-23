@@ -50,7 +50,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 |---|---|---|
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | Capture de 24 h, lancée le 23/12 à [16:52:25](docs/preuves/2026-12-23-capture-24h-demarrage.txt) |
 | **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; tableau de bord |
-| **3. Détections** | Brouillon des règles Zeek et Wazuh, [écarts testés sur du trafic synthétique](docs/preuves/2026-12-23-zeek-regles-synthetiques.txt) ; [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) | Écarts provoqués sur le vrai lab, seuils sur 24 h, alertes dans le SIEM |
+| **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts sur 17 détectés en cellule simulée](docs/preuves/2026-12-23-regles-fenetre-glissante.txt) ; [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) avec leur première version | Écarts provoqués sur le vrai lab, seuils sur 24 h, alertes dans le SIEM |
 | **4. Bonus IA** | — | Détection d'anomalies sur `modbus.log` |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
@@ -129,7 +129,7 @@ CONFORME a la baseline
 
 ### Les écarts à détecter
 
-Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md). Elles ne lèvent [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) ; la détection des écarts n'est testée que sur du trafic synthétique. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
+Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md). Leur première version ne levait [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) ; la détection des écarts n'est testée que sur du trafic synthétique et une cellule simulée. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
 
 | Détection | Signal | Pourquoi | ATT&CK |
 |---|---|---|---|
@@ -183,6 +183,7 @@ ot-soc-lab/
 │   ├── glossaire.md        chaque sigle en mots simples
 │   ├── schema-logs.md      champs réels des journaux de la sonde
 │   ├── dossier-detection-v4.md  règles D01 à D16 : pourquoi, état, limites (brouillon)
+│   ├── incidents-et-iec62443.md  cinq incidents réels face aux règles du lab
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── scripts/
 │   ├── check_baseline.py   compare une capture à la baseline
@@ -191,8 +192,9 @@ ot-soc-lab/
 │   └── README.md           capture de 24 h et vérification
 ├── zeek/                   règles de détection (brouillon) et valeurs du lab
 │   └── sonde/              configuration de la sonde soc-zeek01 et mise en service
-├── siem/wazuh/             règles Wazuh (brouillon) et échantillons de notices
+├── siem/                   Wazuh et Elastic : règles, lecture des journaux (brouillon)
 ├── tests/                  tests des scripts Python et des règles
+│   └── scenarios/          écarts à provoquer sur le lab, et leur vérification
 ├── plc/
 │   ├── station_pompage.st  programme IEC 61131-3 (ST) de la station
 │   ├── tests/              tests unitaires STruC++

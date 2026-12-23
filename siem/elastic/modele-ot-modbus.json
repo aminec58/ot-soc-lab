@@ -1,0 +1,36 @@
+{
+  "index_patterns": ["logs-ot.modbus-*"],
+  "data_stream": {},
+  "priority": 500,
+  "template": {
+    "settings": { "index.default_pipeline": "ot-modbus" },
+    "mappings": {
+      "dynamic_templates": [
+        { "textes": { "match_mapping_type": "string",
+                      "mapping": { "type": "keyword", "ignore_above": 1024 } } }
+      ],
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "event": { "properties": {
+          "kind": { "type": "keyword" },
+          "category": { "type": "keyword" },
+          "original": { "type": "keyword", "index": false, "doc_values": false }
+        } },
+        "source": { "properties": { "ip": { "type": "ip" }, "port": { "type": "long" } } },
+        "destination": { "properties": { "ip": { "type": "ip" }, "port": { "type": "long" } } },
+        "error": { "properties": { "message": { "type": "text" } } },
+        "ot": { "properties": { "modbus": { "properties": {
+          "tid": { "type": "integer" },
+          "unit": { "type": "integer" },
+          "func": { "type": "keyword" },
+          "address": { "type": "integer" },
+          "quantity": { "type": "integer" },
+          "request_values": { "type": "integer" },
+          "response_values": { "type": "integer" },
+          "exception_code": { "type": "keyword" },
+          "matched": { "type": "boolean" }
+        } } } }
+      }
+    }
+  }
+}

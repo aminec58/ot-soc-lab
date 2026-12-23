@@ -134,7 +134,7 @@
   <rule id="110617" level="13">
     <if_sid>110600</if_sid>
     <field name="note">^OTModbus::Engineering_Access_Unknown_Host$</field>
-    <description>D13 Session vers l'API de l'automate depuis une machine inconnue : $(msg)</description>
+    <description>D13 Connexion vers l'API de l'automate depuis une machine inconnue : $(msg)</description>
     <group>ot_ingenierie,T0886,T0843,</group>
   </rule>
 
@@ -184,6 +184,22 @@
     <field name="note">^OTModbus::Read_Scan$</field>
     <description>D08b Balayage de registres : $(msg)</description>
     <group>ot_reconnaissance,T0861,</group>
+  </rule>
+
+  <!-- Niveau 10 : essai de mots de passe possible, mais seuil encore provisoire. -->
+  <rule id="110627" level="10">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Engineering_Burst$</field>
+    <description>D13 Rafale de connexions vers l'API de l'automate : $(msg)</description>
+    <group>ot_ingenierie,T0886,</group>
+  </rule>
+
+  <!-- Niveau 12 : arret, ou programme remplace. A rapprocher d'une intervention prevue. -->
+  <rule id="110628" level="12">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::PLC_Restarted$</field>
+    <description>D14b Programme de l'automate redemarre : $(msg)</description>
+    <group>ot_disponibilite,T0816,T0843,</group>
   </rule>
 
   <!--

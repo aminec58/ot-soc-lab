@@ -20,11 +20,12 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE / "tests"))
-from test_check_baseline import INTRUS, T0, Capture, Client, lecture  # noqa: E402
+from test_check_baseline import INTRUS, PLC, T0, Capture, Client, lecture  # noqa: E402
 
 # Zeek 9.0.2, la version de la sonde.
 IMAGE = os.environ.get("ZEEK_IMAGE", "zeek/zeek@sha256:"
                        "3e411089767bdcb3c5e6c07c1326d8bbad95a7a5515c7fc345ca48373ca66366")
+EWS = "10.50.10.1"
 CONSIGNES = (300, 800, 100, 950)
 
 
@@ -39,12 +40,14 @@ def reponse_fc3(*valeurs):
 class Trafic:
     """Polling de l'IHM, avec de vraies valeurs de registres."""
 
-    def __init__(self, cycles=60, silence=None, retard=None, fige_a=None, trou=0):
+    def __init__(self, cycles=60, silence=None, retard=None, fige_a=None, trou=0,
+                 vie=lambda n: n):
         self.c = Capture()
         self.ihm = Client(self.c, T0)
         self.a_faire = []  # echanges en plus : (instant, client, arguments)
         self.cycles, self.silence, self.retard = cycles, silence, retard
-        self.fige_a, self.trou = fige_a, trou
+        self.trou = trou
+        self.vie = vie if fige_a is None else lambda n: min(n, fige_a)
 
     def ajout(self, ts, *args, client=None, **kw):
         self.a_faire.append((T0 + ts, client or self.ihm, args, kw))
@@ -62,11 +65,10 @@ class Trafic:
                 ts += self.trou
             if n == self.retard:
                 ts += 0.6
-            vie = min(n, self.fige_a) if self.fige_a is not None else n
             evenements += [
                 (ts, self.ihm, (lecture(1, 0, 4), b"\x01\x01\x01"), {}),
                 (ts + 0.005, self.ihm,
-                 (lecture(3, 0, 5), reponse_fc3(500 + n, 20, 3, 1, vie)), {}),
+                 (lecture(3, 0, 5), reponse_fc3(500 + n, 20, 3, 1, self.vie(n))), {}),
             ]
             if n % 10 == 0:
                 evenements.append((ts + 0.01, self.ihm,
@@ -130,6 +132,24 @@ def lecteur_rapide():
     return t
 
 
+def inondation():
+    t = Trafic()
+    for i in range(100):
+        ts = 22.3 + i * 0.02
+        t.ajout(ts, lecture(3, 0, 5), reponse_fc3(1, 2, 3, 1, int(ts)))
+    return t
+
+
+def connexions_api(source, nombre):
+    """Demandes de connexion vers 8443, refusees : aucune session TLS etablie."""
+    t = Trafic()
+    for i in range(nombre):
+        ts, port = T0 + 22.3 + i * 0.5, 45000 + i
+        t.c.tcp(ts, source, port, PLC, 8443, 1000, 0x02)
+        t.c.tcp(ts + 0.0001, PLC, 8443, source, port, 0, 0x14)
+    return t
+
+
 FC21 = b"\x15\x09\x06" + mots(4, 7, 1, 0x1234)
 FC22 = b"\x16" + mots(1024, 0xFBFF, 0x0400)  # met a 1 le bit 10 de sp_bas
 # nom : (trafic, notices attendues)
@@ -159,6 +179,11 @@ SCENARIOS = {
                                  {"Write_Setpoint": 2}),
     "rafale-20-fc5": (lambda: plusieurs([struct.pack(">BHH", 5, 0, 0xFF00)] * 20),
                       {"Write_Cyclic": 1, "Write_Burst": 1}),
+    # Commence avant la 20e seconde et finit apres : une fenetre fixe la couperait en deux.
+    "rafale-a-cheval": (lambda: plusieurs([struct.pack(">BHH", 5, 0, 0xFF00)] * 12, 18.9, 0.2),
+                        {"Write_Cyclic": 1, "Write_Burst": 1}),
+    "9-ecritures-en-9-s": (lambda: plusieurs([struct.pack(">BHH", 5, 0, 0xFF00)] * 9, 20.3, 1),
+                           {"Write_Cyclic": 1}),
     "5-ecritures-espacees": (lambda: plusieurs([fc6(0, n) for n in range(5)], 5.3, 11),
                              {"Write_Cyclic": 5}),
     # Periodicite (D02)
@@ -186,9 +211,20 @@ SCENARIOS = {
                                       {"Unauthorized_Master": 1, "Malformed_Frame": 1,
                                        "Write_Setpoint": 1}),
     # Debit (D11) et etat de l'automate (D14a)
-    "flood": (lambda: plusieurs([lecture(3, 0, 5)] * 100, pas=0.02,
-                                reponse=reponse_fc3(1, 2, 3, 1, 22)), {"Request_Flood": 1}),
+    "flood": (inondation, {"Request_Flood": 1}),
     "heartbeat-fige": (lambda: Trafic(fige_a=30), {"Heartbeat_Frozen": 1}),
+    "redemarrage": (lambda: Trafic(vie=lambda n: 500 + n if n < 30 else n - 30),
+                    {"PLC_Restarted": 1}),
+    "rebouclage-9999": (lambda: Trafic(vie=lambda n: (9970 + n) % 10000), {}),
+    # Le compteur repasse a 0 pendant une coupure de l'IHM.
+    "rebouclage-pendant-silence": (
+        lambda: Trafic(silence=30, trou=30, vie=lambda n: (9955 + n + 30 * (n >= 30)) % 10000),
+        {"Polling_Silence": 1}),
+    # Plan d'ingenierie (D13)
+    "api-machine-inconnue": (lambda: connexions_api(INTRUS, 1),
+                             {"Engineering_Access_Unknown_Host": 1}),
+    "api-rafale": (lambda: connexions_api(EWS, 25), {"Engineering_Burst": 1}),
+    "api-refusee-depuis-ews": (lambda: connexions_api(EWS, 1), {}),
     "lecteur-rapide": (lecteur_rapide, {"Unauthorized_Master": 1}),
 }
 
