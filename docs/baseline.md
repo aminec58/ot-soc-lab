@@ -35,6 +35,16 @@ OpenPLC Runtime 4.4.1 sur ot-plc01, `hmi_poller.py` sur ot-hmi01, 60 cycles capt
 - Temps de réponse de l'automate : médiane 1,42 ms, maximum 3,94 ms.
 - Consignes lues : 300 / 800 / 100 / 950, constantes ; heartbeat sans saut.
 
+Seconde mesure le même jour, sur 600 cycles (10 min), VMs déplacées sur le SSD interne :
+
+- Intervalle FC1 : 1,0000 s en moyenne, écart-type 1,42 ms, maximum 1,009 s.
+- Une session TCP, FC1 et FC3 seulement, aucune écriture, exception ni retransmission.
+- Temps de réponse de l'automate : médiane 2,7 ms, maximum 208 ms.
+- Niveau de cuve entre 30,1 et 80,0 % : cycle normal entre les consignes 300 et 800 ‰. Heartbeat à +1/s sans saut.
+- Aucun dépassement de cycle, aucune écriture bloquée côté VMware.
+
+Test hors capture : une lecture FC3 sur l'unit 2 reçoit bien l'exception 0x0B (`02 83 0b`).
+
 Extrait de la sortie de l'IHM (vidange, pompe à l'arrêt) :
 
 ```text
@@ -48,4 +58,4 @@ Un premier essai a été écarté : ot-hmi01 s'est figée environ 50 s, au momen
 ## Reste à valider
 
 - Capture par la sonde en promiscuité sur VMnet10.
-- 24 h de trafic réel : une minute ne suffit pas pour fixer un seuil de gigue.
+- 24 h de trafic réel : dix minutes ne suffisent pas pour fixer un seuil de gigue.
