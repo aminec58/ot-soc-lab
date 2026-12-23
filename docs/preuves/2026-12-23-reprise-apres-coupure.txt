@@ -1,0 +1,61 @@
+# Heures du PC. Commandes lancees depuis le PC : systemctl reboot (ot-hmi01), vmrun stop soft puis start (ot-plc01)
+14:53:53 1 redemarrage de ot-hmi01
+14:54:26 1 IHM relit l'automate
+14:54:46 2 arret propre de ot-plc01
+14:54:52 2 ot-plc01 eteinte (code 0)
+14:56:52 2 rallumage de ot-plc01
+14:57:37 2 IHM relit l'automate
+14:57:37 FIN
+
+[ot-hmi01 2026-12-23 14:58:15 CET] $ journalctl -u hmi-poller --since '2026-12-23 14:53:50' --until '2026-12-23 14:57:40' --no-pager -o cat
+Stopping hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline)...
+2026-12-23 14:53:55,320 INFO arret propre apres 18 cycles
+hmi-poller.service: Deactivated successfully.
+Stopped hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline).
+hmi-poller.service: Consumed 1.356s CPU time.
+Started hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline).
+2026-12-23 14:54:22,753 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2026-12-23 14:54:22,761 INFO changement d'etat : niveau= 30.8% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=51 sp=300/800/100/950 rtt=8.3ms
+2026-12-23 14:54:48,741 ERROR echec de lecture : Modbus Error: [Connection] ModbusTcpClient 10.50.10.10:502: Connection unexpectedly closed 0.000 seconds into read of unbounded read bytes without response from device before it closed connection -> reconnexion dans 1 s
+2026-12-23 14:54:49,744 ERROR Connection to (10.50.10.10, 502) failed: [Errno 111] Connection refused
+2026-12-23 14:54:49,744 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 2 s
+2026-12-23 14:54:53,748 ERROR Connection to (10.50.10.10, 502) failed: timed out
+2026-12-23 14:54:53,748 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 4 s
+2026-12-23 14:54:59,753 ERROR Repeating....
+2026-12-23 14:54:59,753 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 8 s
+2026-12-23 14:55:09,757 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 16 s
+2026-12-23 14:55:27,761 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-23 14:55:59,767 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-23 14:56:31,770 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-23 14:57:03,773 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-23 14:57:33,776 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2026-12-23 14:57:33,781 INFO changement d'etat : niveau= 48.0% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=5 sp=300/800/100/950 rtt=4.2ms
+
+[ot-hmi01 2026-12-23 14:58:15 CET] $ grep -n -B1 -A1 -E '^2026-12-23T13:(54:22|54:47|57:33)' /var/log/ot-soc/hmi_baseline.csv
+1225-2026-12-23T13:53:54.321+00:00,41.1,0,1,0,0,4,0,2,22,300,800,100,950,3.9
+1226:2026-12-23T13:54:22.762+00:00,30.8,1,1,0,0,4,1,1,51,300,800,100,950,8.3
+1227-2026-12-23T13:54:23.747+00:00,31.6,1,1,0,0,4,1,1,52,300,800,100,950,7.3
+--
+1250-2026-12-23T13:54:46.744+00:00,42.6,1,1,0,0,9,1,1,75,300,800,100,950,3.7
+1251:2026-12-23T13:54:47.766+00:00,42.9,1,1,0,0,9,1,1,76,300,800,100,950,25.5
+1252:2026-12-23T13:57:33.781+00:00,48.0,0,1,0,0,4,0,2,5,300,800,100,950,4.2
+1253-2026-12-23T13:57:34.779+00:00,47.6,0,1,0,0,4,0,2,6,300,800,100,950,4.3
+
+[ot-plc01 2026-12-23 14:58:16 CET] $ uptime -s; docker logs openplc-runtime 2>&1 | grep 'PLC State' | tail -2
+2026-12-23 14:57:04
+[2026-12-23 13:57:28] [INFO] PLC State: TRANSITIONING_TO_RUN
+[2026-12-23 13:57:28] [INFO] PLC State: RUNNING
+
+[soc-zeek01 2026-12-23 14:58:58 CET] $ jq -c 'select(."id.resp_p"==502 and .ts>1798034015 and .ts<1798034300) | {heure:(.ts|localtime|strftime("%T")),port:."id.orig_p",conn_state,history,duration,orig_pkts,resp_pkts}' /opt/zeek/spool/zeek/conn.log
+{"heure":"14:53:38","port":46616,"conn_state":"SF","history":"ShADadFf","duration":17.835787057876587,"orig_pkts":78,"resp_pkts":41}
+{"heure":"14:54:24","port":34218,"conn_state":"SF","history":"ShADadfFr","duration":26.20527696609497,"orig_pkts":112,"resp_pkts":60}
+{"heure":"14:54:51","port":56758,"conn_state":"REJ","history":"Sr","duration":0.0005118846893310547,"orig_pkts":1,"resp_pkts":1}
+{"heure":"14:54:53","port":56768,"conn_state":"S0","history":"S","duration":1.008646011352539,"orig_pkts":2,"resp_pkts":0}
+{"heure":"14:54:59","port":37050,"conn_state":"S0","history":"S","duration":1.0190730094909668,"orig_pkts":2,"resp_pkts":0}
+{"heure":"14:55:09","port":53184,"conn_state":"S0","history":"S","duration":1.0053930282592773,"orig_pkts":2,"resp_pkts":0}
+{"heure":"14:55:27","port":41388,"conn_state":"S0","history":"S","duration":1.0456271171569824,"orig_pkts":2,"resp_pkts":0}
+
+[soc-zeek01 2026-12-23 14:58:58 CET] $ jq -r 'select(.func=="READ_COILS" and .pdu_type=="REQ" and .ts>1798033995) | [.ts,(.ts|localtime|strftime("%T")),.uid] | @tsv' /opt/zeek/spool/zeek/modbus.log | awk 'NR>1 && $1-p>1.5{printf "trou %s -> %s : %.1f s (%s -> %s)\n", h, $2, $1-p, u, $3} {p=$1;h=$2;u=$3}'
+trou 14:53:55 -> 14:54:24 : 28.7 s (CKzE9t2z1zGgdDWha5 -> CkZImr2JPyjxMwEenc)
+trou 14:54:50 -> 14:57:35 : 164.8 s (CkZImr2JPyjxMwEenc -> CEBaxs29tb4CWJ5fF8)
+trou 14:58:22 -> 14:58:24 : 1.6 s (CEBaxs29tb4CWJ5fF8 -> CEBaxs29tb4CWJ5fF8)
