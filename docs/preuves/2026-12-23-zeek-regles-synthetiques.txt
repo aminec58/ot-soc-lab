@@ -1,0 +1,52 @@
+# Machine : conteneur de développement (Ubuntu 24.04), Zeek dans l'image Docker officielle, hors du lab
+# Date : 2026-12-23 14:08 UTC
+# Captures synthétiques fabriquées par le test : aucun trafic du lab
+
+$ docker run --rm zeek/zeek:9.0.2 zeek --version
+zeek version 9.0.2
+
+$ python3 -m unittest tests/test_zeek_detect.py -v
+test_masque_calcule_sur_la_valeur_lue (tests.test_zeek_detect.TestZeek.test_masque_calcule_sur_la_valeur_lue) ... ok
+test_message_d_ecriture (tests.test_zeek_detect.TestZeek.test_message_d_ecriture) ... ok
+test_scenarios (tests.test_zeek_detect.TestZeek.test_scenarios) ...   baseline                       aucune notice
+  retard-rattrape                aucune notice
+  fc5-coil-0                     {'Write_Cyclic': 1}
+  fc5-coil-6                     {'Write_Unmapped': 1}
+  fc15-coils-0-3                 {'Write_Cyclic': 1}
+  fc6-hr-0                       {'Write_Cyclic': 1}
+  fc6-hr-50                      {'Write_Unmapped': 1}
+  fc6-consigne-saine             {'Write_Setpoint': 1}
+  fc6-consigne-1001              {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc6-consignes-croisees         {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc16-bloc-coherent             {'Write_Setpoint': 1}
+  fc16-a-cheval                  {'Write_Setpoint': 1}
+  fc21-fichier                   {'Write_Unmapped': 1}
+  fc22-masque                    {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc23-lecture-ecriture          {'Write_Setpoint': 1}
+  deux-valeurs-successives       {'Write_Setpoint': 2}
+  rafale-20-fc5                  {'Write_Cyclic': 1, 'Write_Burst': 1}
+  5-ecritures-espacees           {'Write_Cyclic': 5}
+  fc1-en-trop                    {'Polling_Too_Early': 1}
+  silence-6-s                    {'Polling_Silence': 1}
+  unit-2                         {'Invalid_Unit_ID': 1}
+  balayage-unit                  {'Invalid_Unit_ID': 4, 'Unit_ID_Scan': 1}
+  maitre-inconnu                 {'Unauthorized_Master': 1}
+  fc2                            {'Unexpected_Read_Function': 1}
+  fc4                            {'Unexpected_Read_Function': 1}
+  fc8-diagnostic                 {'Recon_Function': 1}
+  fc17-identification            {'Recon_Function': 1}
+  fc43-identification            {'Recon_Function': 1}
+  fc100-inconnu                  {'Recon_Function': 1}
+  lecture-hors-carte             {'Out_Of_Map_Read': 1}
+  lecture-forme-inconnue         {'Unknown_Read_Signature': 1}
+  balayage-registres             {'Out_Of_Map_Read': 10, 'Read_Scan': 1, 'Exception_Scan': 1}
+  trame-corrompue-puis-ecriture  {'Unauthorized_Master': 1, 'Malformed_Frame': 1, 'Write_Setpoint': 1}
+  flood                          {'Request_Flood': 1}
+  heartbeat-fige                 {'Heartbeat_Frozen': 1}
+  lecteur-rapide                 {'Unauthorized_Master': 1}
+ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 5.056s
+
+OK
