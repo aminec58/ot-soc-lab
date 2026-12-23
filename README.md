@@ -13,24 +13,50 @@ Le lab prolonge mon Home SOC vers l'OT.
 
 ## Architecture
 
-```text
-          Zone SOC (VMnet Home SOC, 10.50.20.0/24)
-     Elastic .10      Wazuh .11      TheHive .12
-                         ^ logs JSON
-                +--------+---------+
-                | soc-zeek01       |  ens33 10.50.20.30 (gestion)
-                | Zeek 9.0 LTS     |  ens37 sans IP, promisc
-                +--------^---------+
-                         | copie passive (VMnet = hub)
- ====== VMnet10 "OT-CELL" 10.50.10.0/24, sans GW ni DHCP ======
-     |              |               |               |
-  EWS .1        PLC .10          HMI .20         TEST .66
-  (hôte,        OpenPLC v4       hmi_poller      (jalon 3,
-  Editor v4)    502 / 8443       maître unique   hors whitelist)
+```mermaid
+flowchart TB
+    subgraph OT["Cellule OT · VMnet10 · 10.50.10.0/24 · isolée, sans passerelle ni DHCP"]
+        direction LR
+        EWS["<b>EWS</b> (hôte Windows)<br/>10.50.10.1<br/>OpenPLC Editor v4"]
+        PLC["<b>ot-plc01</b> (automate)<br/>10.50.10.10<br/>OpenPLC Runtime v4"]
+        HMI["<b>ot-hmi01</b> (IHM)<br/>10.50.10.20<br/>seul maître Modbus"]
+        TEST["<b>ot-test01</b> (prévu)<br/>10.50.10.66<br/>générateur d'écarts"]
+        HMI -->|"Modbus/TCP 502<br/>lecture seule, FC1 et FC3"| PLC
+        EWS -->|"HTTPS 8443<br/>session d'ingénierie"| PLC
+        TEST -.->|"Modbus/TCP 502<br/>écarts de test"| PLC
+    end
+
+    ZEEK["<b>soc-zeek01</b> (sonde)<br/>en cours d'installation<br/>Zeek 9.0 LTS<br/>ens37 : écoute, sans IP<br/>ens33 : 10.50.20.30"]
+
+    subgraph SOC["Zone SOC · 10.50.20.0/24"]
+        direction LR
+        ELASTIC["<b>Elastic / Kibana</b><br/>10.50.20.10<br/>journaux et tableau de bord"]
+        WAZUH["<b>Wazuh</b><br/>10.50.20.11<br/>règles et alertes"]
+        HIVE["<b>TheHive</b><br/>10.50.20.12<br/>gestion des incidents"]
+        WAZUH -.->|"alertes"| HIVE
+    end
+
+    OT -.->|"copie passive<br/>sens unique"| ZEEK
+    ZEEK -.->|"modbus, conn, notice<br/>(Elastic Agent)"| ELASTIC
+    ZEEK -.->|"notice.log<br/>(agent de la sonde)"| WAZUH
+
+    classDef service fill:#d1f0dc,stroke:#1a7f37,stroke-width:2px,color:#0b3d1c
+    classDef encours fill:#fff1c9,stroke:#9a6700,stroke-width:2px,color:#4d3300
+    classDef prevu fill:#eaeef2,stroke:#6e7781,stroke-width:1px,stroke-dasharray:5 4,color:#24292f
+    class EWS,PLC,HMI service
+    class ZEEK encours
+    class ELASTIC,WAZUH,HIVE,TEST prevu
+    style OT fill:none,stroke:#1a7f37,stroke-width:2px
+    style SOC fill:none,stroke:#6e7781,stroke-width:2px,stroke-dasharray:5 4
 ```
+
+**État** : vert, en service ; jaune, en cours d'installation ; gris en tirets, prévu ou à raccorder.
+
+**Flux** : trait plein, en service ; pointillé, pas encore en service.
 
 - **Cellule OT plate** (Purdue N1–N2, une seule zone IEC 62443) sur un VMnet host-only, sans passerelle ni DHCP.
 - **Sonde passive** : interface d'écoute sans IP, en promiscuité sur le segment ; sous VMware Workstation, c'est l'équivalent fonctionnel d'un port miroir.
+- **Aucune route de la cellule OT vers la zone SOC**, et pas d'agent Wazuh sur l'automate : la sonde est le seul point d'observation, et son interface d'écoute est conçue pour ne rien émettre.
 - **Station en lecture seule** : l'IHM n'émet que FC1 et FC3 ; toute écriture est anormale par construction.
 
 Détails : [architecture et plan d'adressage](docs/architecture.md) · [carte Modbus](docs/carte-modbus.md) · [baseline](docs/baseline.md) · [analyse des dossiers de référence](docs/analyse-dossiers.md)

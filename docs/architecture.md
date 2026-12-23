@@ -13,21 +13,7 @@ Référence du jalon 1 : réseau, rôles des machines, choix de conception. Sert
 
 ## Schéma
 
-```text
-          Zone SOC (VMnet Home SOC, 10.50.20.0/24)
-     Elastic .10      Wazuh .11      TheHive .12
-                         ^ logs JSON
-                +--------+---------+
-                | soc-zeek01       |  ens33 10.50.20.30 (gestion)
-                | Zeek 9.0 LTS     |  ens37 sans IP, promisc
-                +--------^---------+
-                         | copie passive (VMnet = hub)
- ====== VMnet10 "OT-CELL" 10.50.10.0/24, sans GW ni DHCP ======
-     |              |               |               |
-  EWS .1        PLC .10          HMI .20         TEST .66
-  (hôte,        OpenPLC v4       hmi_poller      (jalon 3,
-  Editor v4)    502 / 8443       maître unique   hors whitelist)
-```
+Le schéma (machines, adresses, sens des flux, état d'avancement) est dans le [README](../README.md#architecture), en un seul exemplaire pour éviter deux versions divergentes.
 
 ## Plan d'adressage
 
