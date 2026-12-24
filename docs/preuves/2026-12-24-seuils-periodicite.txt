@@ -1,0 +1,105 @@
+# Machine : conteneur de développement, hors du lab. zeek : image Docker zeek/zeek:9.0.2.
+# rythme.pcap et saut.pcap : captures synthétiques « rythme-0,93-s » et « saut-horloge-2,74-s » de tests/test_zeek_detect.py.
+# avant : règles de main (49ea634). apres : règles de ce commit. Sans notice, Zeek ne crée pas notice.log.
+# Date : 2026-12-24 19:18 UTC
+
+$ diff avant/ot-modbus-detect.zeek apres/ot-modbus-detect.zeek
+95c95
+< 	# --- Seuils (à recalculer sur la capture de 24 h, ticket S14) -------------
+---
+> 	# --- Seuils (calculs : docs/dossier-detection-v4.md) ------------------------
+98c98,100
+< 	option fc1_tolerance: interval = 150msec;
+---
+> 	## Près de 3 fois le plus grand écart mesuré en 23 h de trafic normal (17,3 ms).
+> 	option fc1_tolerance: interval = 50msec;
+> 	## Ne pas descendre sous 3 s : un saut d'horloge du PC hôte a déjà donné 2,74 s.
+
+$ zeek -C -r rythme.pcap avant/ot-modbus-lab.zeek policy/tuning/json-logs Log::default_logdir=avant-rythme
+
+$ ls avant-rythme
+conn.log
+modbus.log
+packet_filter.log
+weird.log
+
+$ zeek -C -r rythme.pcap apres/ot-modbus-lab.zeek policy/tuning/json-logs Log::default_logdir=apres-rythme
+
+$ ls apres-rythme
+conn.log
+modbus.log
+notice.log
+packet_filter.log
+weird.log
+
+$ jq -r '[.note, .msg] | @tsv' apres-rythme/notice.log
+OTModbus::Polling_Too_Early	Requete FC1 de 10.50.10.20 apres 0.931 s au lieu de 1.000 s
+
+$ zeek -C -r saut.pcap avant/ot-modbus-lab.zeek policy/tuning/json-logs Log::default_logdir=avant-saut
+
+$ ls avant-saut
+conn.log
+modbus.log
+packet_filter.log
+weird.log
+
+$ zeek -C -r saut.pcap apres/ot-modbus-lab.zeek policy/tuning/json-logs Log::default_logdir=apres-saut
+
+$ ls apres-saut
+conn.log
+modbus.log
+packet_filter.log
+weird.log
+
+$ python3 -m unittest tests/test_zeek_detect.py
+..  baseline                       aucune notice
+  retard-rattrape                aucune notice
+  fc5-coil-0                     {'Write_Cyclic': 1}
+  fc5-coil-6                     {'Write_Unmapped': 1}
+  fc15-coils-0-3                 {'Write_Cyclic': 1}
+  fc6-hr-0                       {'Write_Cyclic': 1}
+  fc6-hr-50                      {'Write_Unmapped': 1}
+  fc6-consigne-saine             {'Write_Setpoint': 1}
+  fc6-consigne-1001              {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc6-consignes-croisees         {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc16-bloc-coherent             {'Write_Setpoint': 1}
+  fc16-a-cheval                  {'Write_Setpoint': 1}
+  fc21-fichier                   {'Write_Unmapped': 1}
+  fc22-masque                    {'Write_Setpoint': 1, 'Unsafe_Setpoint': 1}
+  fc23-lecture-ecriture          {'Write_Setpoint': 1}
+  deux-valeurs-successives       {'Write_Setpoint': 2}
+  rafale-20-fc5                  {'Write_Cyclic': 1, 'Write_Burst': 1}
+  rafale-a-cheval                {'Write_Cyclic': 1, 'Write_Burst': 1}
+  9-ecritures-en-9-s             {'Write_Cyclic': 1}
+  5-ecritures-espacees           {'Write_Cyclic': 5}
+  fc1-en-trop                    {'Polling_Too_Early': 1}
+  rythme-0,93-s                  {'Polling_Too_Early': 1}
+  saut-horloge-2,74-s            aucune notice
+  silence-6-s                    {'Polling_Silence': 1}
+  unit-2                         {'Invalid_Unit_ID': 1}
+  balayage-unit                  {'Invalid_Unit_ID': 4, 'Unit_ID_Scan': 1}
+  maitre-inconnu                 {'Unauthorized_Master': 1}
+  fc2                            {'Unexpected_Read_Function': 1}
+  fc4                            {'Unexpected_Read_Function': 1}
+  fc8-diagnostic                 {'Recon_Function': 1}
+  fc17-identification            {'Recon_Function': 1}
+  fc43-identification            {'Recon_Function': 1}
+  fc100-inconnu                  {'Recon_Function': 1}
+  lecture-hors-carte             {'Out_Of_Map_Read': 1}
+  lecture-forme-inconnue         {'Unknown_Read_Signature': 1}
+  balayage-registres             {'Out_Of_Map_Read': 10, 'Read_Scan': 1, 'Exception_Scan': 1}
+  trame-corrompue-puis-ecriture  {'Unauthorized_Master': 1, 'Malformed_Frame': 1, 'Write_Setpoint': 1}
+  flood                          {'Request_Flood': 1}
+  heartbeat-fige                 {'Heartbeat_Frozen': 1}
+  redemarrage                    {'PLC_Restarted': 1}
+  rebouclage-9999                aucune notice
+  rebouclage-pendant-silence     {'Polling_Silence': 1}
+  api-machine-inconnue           {'Engineering_Access_Unknown_Host': 1}
+  api-rafale                     {'Engineering_Burst': 1}
+  api-refusee-depuis-ews         aucune notice
+  lecteur-rapide                 {'Unauthorized_Master': 1}
+.
+----------------------------------------------------------------------
+Ran 3 tests in 5.333s
+
+OK
