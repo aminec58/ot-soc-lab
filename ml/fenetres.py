@@ -42,12 +42,20 @@ VARIABLES = {
 
 
 def lire(chemins):
-    """Evenements tries par heure. Zeek archive ses journaux en .gz."""
-    evenements = []
+    """Evenements tries par heure, une fois chacun. Zeek archive ses journaux en .gz.
+
+    A la fin de chaque connexion, ICSNPP ecrit avec matched=false toutes les requetes
+    encore sans reponse, celles des autres connexions comprises. La meme requete revient
+    donc plusieurs fois : on garde sa ligne appariee, ou une seule si elle n'en a pas.
+    """
+    evenements = {}
     for chemin in chemins:
         with (gzip.open if chemin.suffix == ".gz" else open)(chemin, "rt") as f:
-            evenements += [json.loads(ligne) for ligne in f if ligne.strip()]
-    return sorted(evenements, key=lambda e: e["ts"])
+            for e in (json.loads(ligne) for ligne in f if ligne.strip()):
+                cle = e["uid"], e.get("tid"), e["ts"]
+                if e.get("matched") or cle not in evenements:
+                    evenements[cle] = e
+    return sorted(evenements.values(), key=lambda e: e["ts"])
 
 
 def etiqueter(evenements, journal):
@@ -120,9 +128,9 @@ def main(argv=None):
         print("erreur : aucun evenement", file=sys.stderr)
         return 2
     trous = sum(b["ts"] - a_["ts"] > 3 for a_, b in zip(evenements, evenements[1:], strict=False))
-    cles = {(e["uid"], e["tid"], e["ts"]) for e in evenements}
+    sans_reponse = sum(e.get("matched") is False for e in evenements)
     print(f"{len(evenements)} evenements, {trous} trou(s) de plus de 3 s, "
-          f"{len(evenements) - len(cles)} doublon(s)")
+          f"{sans_reponse} sans reponse")
 
     if a.journal:
         lignes = [json.loads(ligne) for ligne in a.journal.read_text().splitlines()]

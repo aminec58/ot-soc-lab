@@ -51,7 +51,7 @@ Le point fait partie du nom. Avec `jq`, il faut des guillemets : `."id.orig_h"`.
 | `quantity` | Nombre de coils ou de registres | Comme `address`, sauf FC22 |
 | `request_values` | Valeurs écrites | FC5, FC6, FC15, FC16 |
 | `response_values` | Valeurs lues, ou confirmées après écriture | Lectures, FC5, FC6 |
-| `matched` | `true` si la requête et la réponse ont été réunies | Absent si l'échange n'a pas pu être apparié |
+| `matched` | `true` si la requête et la réponse ont été réunies | Toujours, sauf pour un refus dont la requête n'a pas été vue |
 | `exception_code` | Raison du refus | En cas d'exception |
 | `response_data` | Bits de remplissage d'une réponse FC1 (4 coils sur 8 bits) | FC1 |
 | `request_subfunction_code`, `request_data` | Sous-fonction et données de diagnostic | FC8 |
@@ -62,6 +62,7 @@ Pièges à connaître avant d'écrire une règle :
 
 - **Pas de `network_direction` ni de `pdu_type`** : un échange tient sur une seule ligne. Un filtre sur la direction ne renvoie rien.
 - **Le même refus a deux noms de champ** : `exception` dans `modbus.log`, `exception_code` ici.
+- **Une requête peut apparaître plusieurs fois.** À la fin de chaque connexion, ICSNPP écrit avec `matched=false` toutes les requêtes encore sans réponse, y compris celles des autres connexions ([exemple](preuves/2026-12-24-icsnpp-lignes-repetees.txt)). Compter une fois chaque trio `uid`, `tid`, `ts`. Ne pas jeter toutes les lignes `matched=false` : on perdrait une écriture restée sans réponse.
 - **FC22 et FC23 n'ont pas leurs valeurs ici.** Elles sont dans `modbus_mask_write_register.log` et `modbus_read_write_multiple_registers.log`. Une recherche d'écriture sur `request_values` seul les manquerait.
 - **Les journaux annexes ajoutent `source_h` et `destination_h`**, en plus de `id.orig_h`. Sur une réponse, la source est l'automate : pour désigner le client, garder `id.orig_h`.
 
