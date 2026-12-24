@@ -2,7 +2,7 @@
 
 Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, et l'état de chacune.
 
-> **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 23 h de trafic réel](preuves/2026-12-24-rejeu-regles-24h.txt). La mise en veille du PC, une heure plus tard, a bien levé `Polling_Silence`. Seule la tolérance de D02 a été resserrée depuis (voir [Seuils](#seuils)). **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
+> **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 23 h de trafic réel](preuves/2026-12-24-rejeu-regles-24h.txt), ni sur les [600 cycles de référence](preuves/2026-12-24-rejeu-regles-600-cycles.txt). Sur la suite de la capture, `Polling_Silence` signale la vraie panne causée par la mise en veille du PC. L'alerte ne se répète pas pendant les 2 h de panne. Seule la tolérance de D02 a été resserrée depuis (voir [Seuils](#seuils)). **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
 
 | Fichier | Rôle |
 |---|---|

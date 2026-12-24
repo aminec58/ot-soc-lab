@@ -1,0 +1,40 @@
+# Depot ot-soc-lab, commit 49ea6347f72a1ca0f4bfcf3ee88e17ad65abbc0f
+[soc-zeek01 2026-12-24 20:12:25 CET] $ cd ~/rejeu-49ea634 && sha256sum scripts/replay.sh zeek/*.zeek
+5cf04da120714d4a7c52214a4941a3e965431aaa069f222a9f238a782b4e7e08  scripts/replay.sh
+71866083d643da7f3c1e56dd38a7b8223d54912090404d713b45e17c368829d7  zeek/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  zeek/ot-modbus-lab.zeek
+
+[soc-zeek01 2026-12-24 20:12:25 CET] $ cd ~/rejeu-49ea634 && nice scripts/replay.sh -g ~/rejeu-600/modbus-600-ssd.pcap; echo code retour $?
+Capture   : modbus-600-ssd.pcap
+SHA-256   : e79c7b9225d660b30a90789cf374d6ee6f5f25609ff470d0118ed5c2478efb4d
+Zeek      : 9.0.2
+Periode   : 2026-12-23T09:05:05Z a 2026-12-23T09:15:04Z
+
+Codes fonction (modbus.log)
+    660 REQ READ_HOLDING_REGISTERS
+    660 RESP READ_HOLDING_REGISTERS
+    600 REQ READ_COILS
+    600 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+    600 1 READ_COILS 0 4
+    600 1 READ_HOLDING_REGISTERS 0 5
+     60 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 1.42 ms, maximum 1.009 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+  aucune
+
+Journaux : /tmp/tmp.WIiDwRt9MG
+code retour 0

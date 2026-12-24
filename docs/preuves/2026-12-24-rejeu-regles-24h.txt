@@ -1,0 +1,99 @@
+# Depot ot-soc-lab, commit 49ea6347f72a1ca0f4bfcf3ee88e17ad65abbc0f
+# Fusion des 25 fichiers
+[soc-zeek01 2026-12-24 20:07:16 CET] $ command -v mergecap || echo mergecap absent
+mergecap absent
+
+[soc-zeek01 2026-12-24 20:07:16 CET] $ cd ~/rejeu-49ea634/captures && for f in baseline-*.pcap; do head -c 24 $f | xxd -p | tr -d '\n'; echo; done | sort | uniq -c
+     25 d4c3b2a10200040000000000000000000000040001000000
+
+[soc-zeek01 2026-12-24 20:07:16 CET] $ cd ~/rejeu-49ea634 && set -- captures/baseline-*.pcap && { cat $1; shift; for f in $@; do tail -c +25 $f; done; } > fusion-25h.pcap && ls -l fusion-25h.pcap && sha256sum fusion-25h.pcap
+-rw-rw-r-- 1 labadmin labadmin 48813340 Dec 24 20:07 fusion-25h.pcap
+f1aebabc32a455dbca3f3f7bc796083168bed6437c97fc173bf0b37b4722d675  fusion-25h.pcap
+
+[soc-zeek01 2026-12-24 20:07:17 CET] $ cd ~/rejeu-49ea634 && for f in captures/baseline-*.pcap; do tcpdump -n -r $f 2>/dev/null | wc -l; done | paste -sd+ | bc; tcpdump -n -r fusion-25h.pcap 2>/dev/null | wc -l
+521304
+521304
+
+# Rejeu sur la capture entiere
+[soc-zeek01 2026-12-24 20:08:45 CET] $ cd ~/rejeu-49ea634 && nice scripts/replay.sh -g fusion-25h.pcap; echo code retour $?
+Capture   : fusion-25h.pcap
+SHA-256   : f1aebabc32a455dbca3f3f7bc796083168bed6437c97fc173bf0b37b4722d675
+Zeek      : 9.0.2
+Periode   : 2026-12-23T18:00:18Z a 2026-12-24T17:01:10Z
+
+Codes fonction (modbus.log)
+  91129 REQ READ_HOLDING_REGISTERS
+  91129 RESP READ_HOLDING_REGISTERS
+  82846 REQ READ_COILS
+  82845 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  83240 1 READ_COILS 0 4
+  82846 1 READ_HOLDING_REGISTERS 0 5
+   8284 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0001 s, ecart-type 18.45 ms, maximum 6.015 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+      1 OTModbus::Polling_Silence
+
+Autres notices de Zeek, sans effet sur le code retour
+    101 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.LA9QZJOmQ7
+code retour 1
+
+[soc-zeek01 2026-12-24 20:09:47 CET] $ free -m
+               total        used        free      shared  buff/cache   available
+Mem:             960         437         507           0         154         523
+Swap:           2047         141        1906
+
+# Notice des regles OT, en entier
+[soc-zeek01 2026-12-24 20:10:55 CET] $ jq -c 'select(.note|startswith("OTModbus::"))' /tmp/tmp.LA9QZJOmQ7/notice.log
+{"ts":1798131669.979644,"note":"OTModbus::Polling_Silence","msg":"Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 5.8 s","sub":"T0815","src":"10.50.10.20","dst":"10.50.10.10","actions":["Notice::ACTION_LOG"],"email_dest":[],"suppress_for":10.0}
+
+[soc-zeek01 2026-12-24 20:10:55 CET] $ jq -r 'select(.note|startswith("OTModbus::"))|[(.ts|strflocaltime("%F %T")),.note,.msg,(.sub//"-")]|@tsv' /tmp/tmp.LA9QZJOmQ7/notice.log
+2026-12-24 18:01:09	OTModbus::Polling_Silence	Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 5.8 s	T0815
+
+# Rejeu sur la partie propre de 23 h
+[soc-zeek01 2026-12-24 20:09:48 CET] $ cd ~/rejeu-49ea634 && nice scripts/replay.sh -g propre-23h.pcap; echo code retour $?
+Capture   : propre-23h.pcap
+SHA-256   : 9171722b9fff467aebaf9bdb8cede93b55c31864b7726e6b85569a03512ce357
+Zeek      : 9.0.2
+Periode   : 2026-12-23T18:00:18Z a 2026-12-24T17:00:54Z
+
+Codes fonction (modbus.log)
+  91118 REQ READ_HOLDING_REGISTERS
+  91118 RESP READ_HOLDING_REGISTERS
+  82835 REQ READ_COILS
+  82835 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  82875 1 READ_COILS 0 4
+  82836 1 READ_HOLDING_REGISTERS 0 5
+   8283 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 6.07 ms, maximum 2.742 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     93 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.rxiIeN0d0F
+code retour 0
