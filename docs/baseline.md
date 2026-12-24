@@ -76,6 +76,27 @@ Dix minutes vues par `soc-zeek01`, en promiscuité sur VMnet10, de 11:07:37 à 1
 
 Preuves : [trafic vu par la sonde](preuves/2026-12-23-sonde-trafic-modbus.txt), [taux de perte](preuves/2026-12-23-sonde-capture-loss.txt) (mesure de 3 h 40 qui contient la fenêtre).
 
+## Mesure sur 23 heures (23 et 24/12/2026)
+
+Du 23/12 à 19:00:18 au 24/12 à 18:00:55, vu par `soc-zeek01`. La capture visait 24 h ; le PC s'est mis en veille avant la fin.
+
+| Lecture | Requêtes | Moyenne | Écart-type | Minimum | p99,9 | p99,99 | Maximum |
+|---|---|---|---|---|---|---|---|
+| FC1, adresse 0 | 82 835 | 1,0000 s | 6,07 ms | 0,983 s | 1,0019 s | 1,0104 s | 2,742 s |
+| FC3, adresse 0 | 82 835 | 1,0000 s | 6,10 ms | 0,973 s | 1,0035 s | 1,0111 s | 2,742 s |
+| FC3, adresse 1024 | 8 283 | 10,0002 s | 19,15 ms | 9,980 s | 10,0063 s | 11,740 s | 11,740 s |
+
+- 173 953 requêtes, autant de réponses, une seule session TCP, un seul maître. Aucune écriture, aucune exception.
+- **Le maximum est un saut d'horloge, pas un retard.** Le 23/12 à 21:23:52, la sonde voit 2,742 s entre deux lectures FC1. L'horloge propre à l'IHM (option TCP *timestamp*) n'en compte que 1,001, et aucun numéro de requête ne manque.
+- Hors ce saut, une lecture FC1 ne s'écarte jamais de plus de 17,3 ms de sa période.
+- `check_baseline.py` rend donc le code 1 : il signale ce saut, et rien d'autre avec `--duree-min 23`.
+
+**Conséquence pour les règles.** La tolérance actuelle de 150 ms laisse une marge d'un facteur 8 ; 50 ms suffiraient sur cette mesure. Le seuil de silence ne doit pas descendre sous 3 s, car un saut d'horloge de l'hôte a déjà atteint 2,74 s.
+
+**Trafic hors Modbus.** 5 934 paquets, tous émis par le PC Windows (10.50.10.1) : découverte réseau (WS-Discovery, mDNS, LLMNR) et gestion multicast. Aucune autre machine.
+
+Preuves : [contrôle de la baseline](preuves/2026-12-24-check-baseline-24h.txt), [périodicité](preuves/2026-12-24-periodicite-24h.txt), [trafic hors Modbus](preuves/2026-12-24-capture-24h-fin.txt).
+
 ## Le trafic normal dans les journaux de la sonde
 
 Extraits réels de soc-zeek01, 23/12/2026. Ce sont les seules formes attendues : une ligne différente est un écart.
@@ -131,4 +152,4 @@ Preuve : [journaux de l'IHM, de l'automate et de la sonde](preuves/2026-12-23-re
 
 ## Reste à valider
 
-- 24 h de trafic réel : dix minutes ne suffisent pas pour fixer un seuil de gigue.
+- 24 h pleines : 23 h mesurées. Une journée entière couvrirait aussi le créneau de 18 h à 19 h.
