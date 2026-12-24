@@ -50,7 +50,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 |---|---|---|
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [23 h de trafic mesurées](docs/preuves/2026-12-24-periodicite-24h.txt), 0 écriture ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | — |
 | **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; [tableau de bord](siem/README.md) prêt, essayé sur des données simulées |
-| **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts sur 17 détectés en cellule simulée](docs/preuves/2026-12-23-regles-fenetre-glissante.txt) ; [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) avec leur première version | Écarts provoqués sur le vrai lab, seuils sur 24 h, alertes dans le SIEM |
+| **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts sur 17 détectés en cellule simulée](docs/preuves/2026-12-23-regles-fenetre-glissante.txt) ; [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-regles-24h.txt), en rejeu | Écarts provoqués sur le vrai lab, seuils à ajuster, alertes dans le SIEM |
 | **4. Bonus IA** | [Code prêt](ml/README.md), essayé sur dix minutes simulées | Apprentissage sur le trafic réel, comparaison avec les règles |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
@@ -129,7 +129,7 @@ CONFORME a la baseline
 
 ### Les écarts à détecter
 
-Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md). Leur première version ne levait [aucune fausse alerte sur 10 minutes de trafic réel](docs/preuves/2026-12-23-rejeu-regles-600-cycles.txt) ; la détection des écarts n'est testée que sur du trafic synthétique et une cellule simulée. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
+Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md). Rejouées, elles ne lèvent [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-regles-24h.txt) ; la détection des écarts n'est testée que sur du trafic synthétique et une cellule simulée. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
 
 | Détection | Signal | Pourquoi | ATT&CK |
 |---|---|---|---|
