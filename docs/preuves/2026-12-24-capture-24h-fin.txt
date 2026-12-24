@@ -1,0 +1,182 @@
+# Fin de la capture de 25 h, vue par la sonde
+[soc-zeek01 2026-12-24 20:06:14 CET] $ systemctl is-active baseline-capture
+inactive
+
+[soc-zeek01 2026-12-24 20:06:14 CET] $ sudo journalctl -u baseline-capture --since '2026-12-23 19:00:00' --no-pager -o short-iso
+2026-12-23T19:00:18+01:00 soc-zeek01 systemd[1]: Started baseline-capture.service - /usr/bin/tcpdump -i ot-span -n -s 0 -G 3600 -W 25 -w /var/lib/ot-soc/captures/baseline-%Y%m%dT%H%M%S.pcap.
+2026-12-23T19:00:18+01:00 soc-zeek01 tcpdump[7698]: tcpdump: listening on ot-span, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+2026-12-24T20:00:20+01:00 soc-zeek01 tcpdump[7698]: Maximum file limit reached: 25
+2026-12-24T20:00:20+01:00 soc-zeek01 tcpdump[7698]: 521305 packets captured
+2026-12-24T20:00:20+01:00 soc-zeek01 tcpdump[7698]: 521306 packets received by filter
+2026-12-24T20:00:20+01:00 soc-zeek01 tcpdump[7698]: 0 packets dropped by kernel
+2026-12-24T20:00:20+01:00 soc-zeek01 systemd[1]: baseline-capture.service: Deactivated successfully.
+2026-12-24T20:00:20+01:00 soc-zeek01 systemd[1]: baseline-capture.service: Consumed 8.651s CPU time, 22.9M memory peak, 0B memory swap peak.
+
+[soc-zeek01 2026-12-24 20:06:14 CET] $ sudo ls -l --time-style=full-iso /var/lib/ot-soc/captures
+total 47820
+-rw-r--r-- 1 tcpdump tcpdump 2123524 2026-12-23 20:00:18.585434165 +0100 baseline-20261223T190018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2116888 2026-12-23 21:00:18.007011015 +0100 baseline-20261223T200018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2133084 2026-12-23 22:00:18.083643553 +0100 baseline-20261223T210018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2123023 2026-12-23 23:00:18.468308990 +0100 baseline-20261223T220018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2109002 2026-12-24 00:00:18.852181089 +0100 baseline-20261223T230018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2102666 2026-12-24 01:00:18.212634612 +0100 baseline-20261224T000018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2100504 2026-12-24 02:00:18.595764418 +0100 baseline-20261224T010018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2103478 2026-12-24 03:00:18.979920773 +0100 baseline-20261224T020018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2102458 2026-12-24 04:00:18.339843455 +0100 baseline-20261224T030018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2102560 2026-12-24 05:00:18.724428557 +0100 baseline-20261224T040018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2101549 2026-12-24 06:00:18.085408732 +0100 baseline-20261224T050018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2103105 2026-12-24 07:00:18.467882534 +0100 baseline-20261224T060018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2103172 2026-12-24 08:00:18.852490345 +0100 baseline-20261224T070018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2101890 2026-12-24 09:00:18.211525593 +0100 baseline-20261224T080018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2110554 2026-12-24 10:00:18.596798576 +0100 baseline-20261224T090018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2107268 2026-12-24 11:00:18.980620231 +0100 baseline-20261224T100018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2096954 2026-12-24 12:00:18.339953175 +0100 baseline-20261224T110018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2115310 2026-12-24 13:00:18.724187207 +0100 baseline-20261224T120018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2112733 2026-12-24 14:00:18.084642081 +0100 baseline-20261224T130018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2112049 2026-12-24 15:00:18.468230999 +0100 baseline-20261224T140018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2106950 2026-12-24 16:00:18.851663081 +0100 baseline-20261224T150018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2106218 2026-12-24 17:00:18.212513329 +0100 baseline-20261224T160018.pcap
+-rw-r--r-- 1 tcpdump tcpdump 2124134 2026-12-24 18:00:18.596319774 +0100 baseline-20261224T170018.pcap
+-rw-r--r-- 1 tcpdump tcpdump  181891 2026-12-24 19:00:20.325194438 +0100 baseline-20261224T180018.pcap
+-rw-r--r-- 1 tcpdump tcpdump  112952 2026-12-24 20:00:20.707661241 +0100 baseline-20261224T190020.pcap
+
+[soc-zeek01 2026-12-24 20:06:14 CET] $ sudo bash -c 'cd /var/lib/ot-soc/captures && sha256sum *.pcap'
+6f80a149ad7156b81813b644df92126c81b70284e684d84dc7c4e3496b5bef27  baseline-20261223T190018.pcap
+1f2aabce65de4f0b4929b9961f62660769be3cd19b045ca35bd9be31a8c35842  baseline-20261223T200018.pcap
+b630b7680edda108b9940ac3a8bfa31771bb553ccf36dcd80b36e43a977be4e2  baseline-20261223T210018.pcap
+06a3cdaa504a16f00c472888f6a477a357465a7f04e30412d551fe5486934afc  baseline-20261223T220018.pcap
+4a0fc4a3d0ad64ede3aa98ef1f155e3cb104786e475b86741d6d873953a15495  baseline-20261223T230018.pcap
+f081df42b0d991a84c902fec1d8f92c5c1778a9cb7ab738d7887b7120c65b177  baseline-20261224T000018.pcap
+c085f6ab7c759a845b8084e6b461af858f8cda91177d3c6214707e595cc1fd45  baseline-20261224T010018.pcap
+3f481631280f937ce60f718da51a4dfbfaa91c3d47f2efeef08d7ce1c2416047  baseline-20261224T020018.pcap
+3fcd5875e9b8743d8919e523189afef55bec49cd367a32b8fa177f82efd16487  baseline-20261224T030018.pcap
+958ccbb563a273cc89c175e465dedefee998b60a7a835739ffb998667e56f661  baseline-20261224T040018.pcap
+c505a59c3cca7e50eb0b1f99db99dd590dfaecc408007e4530498c00e7e87bfd  baseline-20261224T050018.pcap
+c1a3834d750d433756784fc08dd049c1607add2e8b6a8cda200ad16517b280fe  baseline-20261224T060018.pcap
+a44bfacf7690dd28e67d2f8a922d599f737bb157dd2477a66d5e332a3b355ad6  baseline-20261224T070018.pcap
+458682f1258e80317be5c8478a5e092b13416fb5c99f7d0d17ea07641fc824e6  baseline-20261224T080018.pcap
+534ae93d930ea24c4f176e292ef4b5f2b4df5cb19b4f6ddfe8b19f9d615381d4  baseline-20261224T090018.pcap
+e565cd4d8a66290862038118010b970d9c87cccee0298a0b28ca10de81bae4ef  baseline-20261224T100018.pcap
+0e4ff89d599ca65638eb4b91e1ed6016aac1973dd84b07003b487823efd6e4f8  baseline-20261224T110018.pcap
+9bc6c69e3a95c81cce15de448e6766075b69d8697ba2e9f4d77c381328e4f890  baseline-20261224T120018.pcap
+d310ae6abfcaa49951eb81439834b479a033b4fe9335b91656c2811db7ceead4  baseline-20261224T130018.pcap
+a53742397689fc016d75aa6adced4776821e9a1db3468fcf524c3cadae187d6b  baseline-20261224T140018.pcap
+40fd73d3595f522194951432f2989ec2a07c27236194164e5e65d5494e8a6f5c  baseline-20261224T150018.pcap
+1ac79ff3b1b48c203c54961e7aecba6641468f638177ac4283128e8907d7946c  baseline-20261224T160018.pcap
+c0e0be37ce4ed76435947ac43a8741a61951db317c6852dcf37c0068abf19fd2  baseline-20261224T170018.pcap
+1c5557481f317167fbb50af22b7f752f42063a657698aa0e3b7bf249a5c659f2  baseline-20261224T180018.pcap
+5f757a29176c6f385e3eb5b83d4c1d0a1cab5488b7a939998d2d052feeb27929  baseline-20261224T190020.pcap
+
+[soc-zeek01 2026-12-24 20:06:15 CET] $ cat /sys/class/net/ot-span/statistics/tx_packets; sudo /opt/zeek/bin/zeekctl status; free -m; df -h /var/lib/ot-soc
+0
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   1248   23 Dec 16:45:51
+               total        used        free      shared  buff/cache   available
+Mem:             960         618          67           1         431         341
+Swap:           2047           0        2047
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        39G  5.4G   31G  15% /
+
+# Etat de Windows depuis le depart (23/12 19:00:18)
+[PC Windows 2026-12-24 20:06:39] PS> @(Get-WinEvent -FilterHashtable @{LogName="System";StartTime=[datetime]"2026-12-23 19:00"} | Where-Object { ($_.ProviderName -match "Kernel-Power" -and $_.Id -in 41,42,105,107,506,507) -or $_.ProviderName -match "Power-Troubleshooter" -or $_.Id -in 1074,6005,6006,6008 } | Sort-Object TimeCreated | ForEach-Object { "$($_.TimeCreated.ToString("MM-dd HH:mm:ss")) $($_.ProviderName) id=$($_.Id) $($_.Message -replace "\s+"," ")" }) + "fin de liste"
+12-24 18:00:57 Microsoft-Windows-Kernel-Power id=105 Changement de source d’alimentation.
+12-24 18:01:04 Microsoft-Windows-Kernel-Power id=42 Le système entre en veille. Motif de la mise en veille : System Idle
+12-24 18:01:08 Microsoft-Windows-Kernel-Power id=107 Le système est sorti de la veille.
+12-24 18:01:10 Microsoft-Windows-Power-Troubleshooter id=1 Le système est sorti d’un état de faible alimentation. Temps de veille : 2026-12-24T17:01:03.942060500Z Temps de réveil : 2026-12-24T17:01:09.252074700Z Source de réveil : Power Button
+12-24 18:02:30 Microsoft-Windows-Kernel-Power id=105 Changement de source d’alimentation.
+fin de liste
+
+[PC Windows 2026-12-24 20:06:39] PS> (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString("yyyy-MM-dd HH:mm:ss")
+2026-12-20 12:20:37
+
+[PC Windows 2026-12-24 20:06:40] PS> $r=Get-Content C:\LAB-OT\captures\memoire-windows-24h.csv | Select-Object -Skip 1 | Where-Object { $_ -match "^.\d" } | ForEach-Object { $q=$_.Split([char]34); [pscustomobject]@{t=[datetime]::ParseExact($q[1],"MM/dd/yyyy HH:mm:ss.fff",[Globalization.CultureInfo]::InvariantCulture);m=[int]$q[3]} }; $n=0; for($k=1;$k -lt $r.Count;$k++){ $e=($r[$k].t-$r[$k-1].t).TotalSeconds; if($e -gt 90){ $n++; "trou apres $($r[$k-1].t.ToString("MM-dd HH:mm:ss")) : $([int]$e) s" } }; $m=$r | Sort-Object m | Select-Object -First 1; "lignes $($r.Count), derniere $($r[-1].t.ToString("MM-dd HH:mm:ss")), trous > 90 s : $n, minimum $($m.m) Mo le $($m.t.ToString("MM-dd HH:mm"))"
+lignes 1620, derniere 12-24 19:53:12, trous > 90 s : 0, minimum 400 Mo le 12-24 10:59
+
+[PC Windows 2026-12-24 20:06:40] PS> Add-Type -AssemblyName System.Windows.Forms; $b=[Windows.Forms.SystemInformation]::PowerStatus; "$($b.PowerLineStatus) $([math]::Round($b.BatteryLifePercent*100)) %"
+Online 98 %
+
+[PC Windows 2026-12-24 20:06:40] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+3607
+
+[PC Windows 2026-12-24 20:06:43] PS> & "C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe" list
+Total running VMs: 4
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+
+# Trafic hors Modbus, partie propre de 23 h
+[soc-zeek01 2026-12-24 20:11:56 CET] $ cd ~/rejeu-49ea634 && tcpdump -n -r propre-23h.pcap 'not tcp port 502' 2>/dev/null | wc -l
+5934
+
+[soc-zeek01 2026-12-24 20:11:56 CET] $ cd ~/rejeu-49ea634 && tcpdump -n -r propre-23h.pcap 'not tcp port 502 and not arp' 2>/dev/null | wc -l; tcpdump -n -r propre-23h.pcap 'tcp port 22' 2>/dev/null | wc -l; tcpdump -n -r propre-23h.pcap 'tcp and not port 502' 2>/dev/null | wc -l
+5934
+0
+0
+
+"""Trafic IP hors port 502/tcp : source, destination, protocole, port de destination.
+usage : horsmodbus.py capture.pcap"""
+import socket, struct, sys
+from collections import Counter
+c, o = Counter(), Counter()
+P = {1: "icmp", 2: "igmp", 6: "tcp", 17: "udp", 58: "icmpv6", 0: "hopopts"}
+with open(sys.argv[1], "rb") as f:
+    f.read(24)
+    while e := f.read(16):
+        n = struct.unpack("<IIII", e)[2]; d = f.read(n); t = d[12:14]
+        if t == b"\x08\x00":
+            p, a, b, i = d[23], socket.inet_ntoa(d[26:30]), socket.inet_ntoa(d[30:34]), 14 + (d[14] & 15) * 4
+        elif t == b"\x86\xdd":
+            p, a, b, i = d[20], "fe80::(hote)" if d[22] == 0xfe else "ipv6", socket.inet_ntop(10, d[38:54]), 54
+            if p == 0: p, i = d[54], 54 + 8 + d[55] * 8
+        elif t == b"\x08\x06":
+            c[("ARP", socket.inet_ntoa(d[28:32]), socket.inet_ntoa(d[38:42]), {1: "demande", 2: "reponse"}[d[21]])] += 1; continue
+        else:
+            c[("ethertype 0x" + t.hex(), "-", "-", "-")] += 1; continue
+        port = struct.unpack(">H", d[i + 2:i + 4])[0] if p in (6, 17) else "-"
+        if p == 6 and 502 in struct.unpack(">HH", d[i:i + 4]): continue
+        c[(P.get(p, p), a, b, port)] += 1
+print("total", sum(c.values()))
+for k, v in c.most_common(): print(f"{v:6d}  {k[0]:7} {k[1]} -> {k[2]}  {k[3]}")
+
+[soc-zeek01 2026-12-24 20:11:57 CET] $ cd ~/rejeu-49ea634 && python3 horsmodbus.py propre-23h.pcap
+total 5934
+  1136  icmpv6  fe80::(hote) -> ff02::16  -
+  1136  igmp    10.50.10.1 -> 224.0.0.22  -
+   952  udp     fe80::(hote) -> ff02::c  3702
+   952  udp     10.50.10.1 -> 239.255.255.250  3702
+   433  udp     10.50.10.1 -> 224.0.0.251  5353
+   433  udp     fe80::(hote) -> ff02::fb  5353
+   298  icmpv6  fe80::(hote) -> ff02::1:ff[masqué]  -
+   297  udp     fe80::(hote) -> ff02::1:3  5355
+   297  udp     10.50.10.1 -> 224.0.0.252  5355
+
+[soc-zeek01 2026-12-24 20:11:58 CET] $ cd ~/rejeu-49ea634 && python3 horsmodbus.py fusion-25h.pcap | head -1
+total 7179
+
+# Copie sur le PC : C:\LAB-OT\captures\baseline-24h, SHA256 identiques aux originaux
+6f80a149ad7156b81813b644df92126c81b70284e684d84dc7c4e3496b5bef27  baseline-20261223T190018.pcap
+1f2aabce65de4f0b4929b9961f62660769be3cd19b045ca35bd9be31a8c35842  baseline-20261223T200018.pcap
+b630b7680edda108b9940ac3a8bfa31771bb553ccf36dcd80b36e43a977be4e2  baseline-20261223T210018.pcap
+06a3cdaa504a16f00c472888f6a477a357465a7f04e30412d551fe5486934afc  baseline-20261223T220018.pcap
+4a0fc4a3d0ad64ede3aa98ef1f155e3cb104786e475b86741d6d873953a15495  baseline-20261223T230018.pcap
+f081df42b0d991a84c902fec1d8f92c5c1778a9cb7ab738d7887b7120c65b177  baseline-20261224T000018.pcap
+c085f6ab7c759a845b8084e6b461af858f8cda91177d3c6214707e595cc1fd45  baseline-20261224T010018.pcap
+3f481631280f937ce60f718da51a4dfbfaa91c3d47f2efeef08d7ce1c2416047  baseline-20261224T020018.pcap
+3fcd5875e9b8743d8919e523189afef55bec49cd367a32b8fa177f82efd16487  baseline-20261224T030018.pcap
+958ccbb563a273cc89c175e465dedefee998b60a7a835739ffb998667e56f661  baseline-20261224T040018.pcap
+c505a59c3cca7e50eb0b1f99db99dd590dfaecc408007e4530498c00e7e87bfd  baseline-20261224T050018.pcap
+c1a3834d750d433756784fc08dd049c1607add2e8b6a8cda200ad16517b280fe  baseline-20261224T060018.pcap
+a44bfacf7690dd28e67d2f8a922d599f737bb157dd2477a66d5e332a3b355ad6  baseline-20261224T070018.pcap
+458682f1258e80317be5c8478a5e092b13416fb5c99f7d0d17ea07641fc824e6  baseline-20261224T080018.pcap
+534ae93d930ea24c4f176e292ef4b5f2b4df5cb19b4f6ddfe8b19f9d615381d4  baseline-20261224T090018.pcap
+e565cd4d8a66290862038118010b970d9c87cccee0298a0b28ca10de81bae4ef  baseline-20261224T100018.pcap
+0e4ff89d599ca65638eb4b91e1ed6016aac1973dd84b07003b487823efd6e4f8  baseline-20261224T110018.pcap
+9bc6c69e3a95c81cce15de448e6766075b69d8697ba2e9f4d77c381328e4f890  baseline-20261224T120018.pcap
+d310ae6abfcaa49951eb81439834b479a033b4fe9335b91656c2811db7ceead4  baseline-20261224T130018.pcap
+a53742397689fc016d75aa6adced4776821e9a1db3468fcf524c3cadae187d6b  baseline-20261224T140018.pcap
+40fd73d3595f522194951432f2989ec2a07c27236194164e5e65d5494e8a6f5c  baseline-20261224T150018.pcap
+1ac79ff3b1b48c203c54961e7aecba6641468f638177ac4283128e8907d7946c  baseline-20261224T160018.pcap
+c0e0be37ce4ed76435947ac43a8741a61951db317c6852dcf37c0068abf19fd2  baseline-20261224T170018.pcap
+1c5557481f317167fbb50af22b7f752f42063a657698aa0e3b7bf249a5c659f2  baseline-20261224T180018.pcap
+5f757a29176c6f385e3eb5b83d4c1d0a1cab5488b7a939998d2d052feeb27929  baseline-20261224T190020.pcap
