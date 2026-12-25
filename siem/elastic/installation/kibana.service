@@ -1,0 +1,14 @@
+[Unit]
+Description=Kibana (lab OT-SOC)
+After=elasticsearch.service
+Wants=elasticsearch.service
+
+[Service]
+User=kibana
+Environment=NODE_OPTIONS=--max-old-space-size=704
+ExecStart=/opt/kibana/bin/kibana
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

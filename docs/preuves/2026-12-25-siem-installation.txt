@@ -1,0 +1,219 @@
+# Installation d'Elasticsearch, Kibana et Filebeat 9.5.8 : depot ot-soc-lab, branche feat/siem-elastic, commit 49ad140c2d8f6999a19ac073360a037eee5c7aad
+# Les secrets restent dans les VM : aucun n'est affiche ici
+
+# 1. Telechargement sur le PC, depuis elastic.co seulement
+14:13:57 https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.5.8-linux-x86_64.tar.gz.sha512 code 200 170 octets
+14:13:57 https://artifacts.elastic.co/downloads/kibana/kibana-9.5.8-linux-x86_64.tar.gz.sha512 code 200 163 octets
+14:13:57 https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-9.5.8-amd64.deb.sha512 code 200 155 octets
+14:13:58 https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-9.5.8-amd64.deb code 200 71312886 octets
+14:13:58 https://artifacts.elastic.co/downloads/kibana/kibana-9.5.8-linux-x86_64.tar.gz code 200 457713079 octets
+14:13:58 https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.5.8-linux-x86_64.tar.gz code 200 840169728 octets
+
+[PC Windows 2026-12-25 14:16:27] $ sha512sum -c *.sha512
+elasticsearch-9.5.8-linux-x86_64.tar.gz: OK
+filebeat-9.5.8-amd64.deb: OK
+kibana-9.5.8-linux-x86_64.tar.gz: OK
+
+[PC Windows 2026-12-25 14:16:31] $ sha256sum *.tar.gz *.deb; stat -c '%s %n' *.tar.gz *.deb
+0596f952c6593f1bdbfd6e122dc0209a608dd3cbdfbb2c44c61b2d284a069852 *elasticsearch-9.5.8-linux-x86_64.tar.gz
+3d29d50f8f14b90758f1d8a3b022d7bdf96a943bb5379a512e11e5b855865be4 *kibana-9.5.8-linux-x86_64.tar.gz
+b77c88714259ef0a8d3ee22c2e4acac6915038ec198d9374fc5ccc4529c43f5a *filebeat-9.5.8-amd64.deb
+840169728 elasticsearch-9.5.8-linux-x86_64.tar.gz
+457713079 kibana-9.5.8-linux-x86_64.tar.gz
+71312886 filebeat-9.5.8-amd64.deb
+
+# 2. soc-elastic01
+[PC Windows 2026-12-25 14:14:53] $ vmrun -T ws start soc-elastic01.vmx nogui
+code 0
+
+[soc-elastic01 2026-12-25 14:17:08 CET] $ sudo siem/elastic/installation/install-elastic.sh ~/archives; echo code $?
+1. Archives
+elasticsearch-9.5.8-linux-x86_64.tar.gz: OK
+kibana-9.5.8-linux-x86_64.tar.gz: OK
+tar: Ignoring unknown extended header keyword 'SCHILY.dev'
+tar: Ignoring unknown extended header keyword 'SCHILY.ino'
+tar: Ignoring unknown extended header keyword 'SCHILY.nlink'
+tar: Ignoring unknown extended header keyword 'SCHILY.dev'
+tar: Ignoring unknown extended header keyword 'SCHILY.ino'
+tar: Ignoring unknown extended header keyword 'SCHILY.nlink'
+2. Elasticsearch
+Created symlink /etc/systemd/system/multi-user.target.wants/elasticsearch.service → /etc/systemd/system/elasticsearch.service.
+{"status":"green"}
+3. Pipelines et modeles
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+4. Droits
+{"role":{"created":true}}
+{"created":true}
+5. Kibana
+Created symlink /etc/systemd/system/multi-user.target.wants/kibana.service → /etc/systemd/system/kibana.service.
+6. Tableau de bord
+curl: (22) The requested URL returned error: 503
+{"statusCode":503,"error":"Service Unavailable","message":"License information could not be obtained from Elasticsearch. Please check the logs for further details."}code 22
+fin 2026-12-25 14:19:58
+
+# L'import du tableau de bord a echoue (503) : Kibana n'avait pas encore lu sa licence. Un seul nouvel essai a suffi.
+[soc-elastic01 2026-12-25 14:20:05 CET] $ sudo journalctl -u kibana --no-pager -o cat | grep -iE "license|ERROR|WARN|available|degraded" | cut -c1-260 | tail -12
+[2026-12-25T14:19:13.894+01:00][WARN ][plugins.security.config] Session cookies will be transmitted over insecure connections. This is not recommended.
+[2026-12-25T14:19:15.379+01:00][INFO ][plugins.notifications] Email Service Error: Email connector not specified.
+[2026-12-25T14:19:50.771+01:00][INFO ][status.core.elasticsearch] elasticsearch service is now available: Elasticsearch is available
+[2026-12-25T14:19:50.773+01:00][INFO ][status.core.savedObjects] savedObjects service is now available: SavedObjects service has completed migrations and is available
+[2026-12-25T14:19:50.783+01:00][INFO ][plugins-system.standard] Starting [188] plugins: [devTools,translations,sloShared,screenshotMode,usageCollection,telemetryCollectionManager,telemetryCollectionXpack,kibanaUsageCollection,contentManagement,cloud,intercepts
+[2026-12-25T14:19:51.865+01:00][WARN ][plugins.agentBuilder] Agent builder failed to register sample data links for logstsdb
+[2026-12-25T14:19:51.997+01:00][INFO ][plugins.infra] Skipping initialization of Profiling endpoints because 'profilingDataAccess' plugin is not available
+[2026-12-25T14:19:58.562+01:00][ERROR][plugins.security.authentication] License information could not be obtained from Elasticsearch due to an error: unknown
+[2026-12-25T14:19:58.723+01:00][ERROR][plugins.security.authentication] License information could not be obtained from Elasticsearch due to an error: unknown
+[2026-12-25T14:19:59.947+01:00][ERROR][plugins.workflowsExecutionEngine.data-stream-rollover] Error rolling over workflows data stream .workflows-events: index_not_found_exception
+[2026-12-25T14:20:01.449+01:00][WARN ][plugins.cases.incremental_id_task] Could not check status of cases:cases_incremental_id_assignment, will continue scheduling it.
+[2026-12-25T14:20:03.360+01:00][ERROR][plugins.workflowsExecutionEngine.data-stream-rollover] Error rolling over workflows data stream .workflows-execution-data-stream-logs: index_not_found_exception
+
+[soc-elastic01 2026-12-25 14:20:05 CET] $ sudo journalctl -u elasticsearch --no-pager -o cat | grep -E "WARN|ERROR" | cut -c1-240 | tail -6
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/opt/elasticsearch/modules/x-pack-otel-data/protobuf-java-4.32.0.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+[2026-12-25T14:18:28,378][WARN ][o.e.b.BootstrapChecks    ] [soc-elastic01] Transport SSL must be enabled if security is enabled. Please set [xpack.security.transport.ssl.enabled] to [true] or disable security by setting [xpack.security.ena
+[2026-12-25T14:18:28,572][WARN ][i.o.usage                ] [soc-elastic01] OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are included to identify the offending ca
+
+[soc-elastic01 2026-12-25 14:20:05 CET] $ curl -s http://10.50.20.10:5601/api/status | jq -c "{global: .status.overall.level, es: .status.core.elasticsearch.level, so: .status.core.savedObjects.level}"; sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets "https://127.0.0.1:9200/_license?filter_path=license.type,license.status"
+{"global":"available","es":null,"so":null}
+{
+  "license" : {
+    "status" : "active",
+    "type" : "basic"
+  }
+}
+
+[soc-elastic01 2026-12-25 14:20:20 CET] $ sudo curl -sS --fail-with-body -K /root/elastic-secrets -H "kbn-xsrf: 1" "http://10.50.20.10:5601/api/saved_objects/_import?overwrite=true" --form "file=@$HOME/siem/elastic/tableau-de-bord-ot.ndjson"; echo; echo code $?
+{"successCount":3,"success":true,"warnings":[],"successResults":[{"type":"index-pattern","id":"ot-modbus","meta":{"title":"OT : echanges Modbus","icon":"indexPatternApp"},"managed":false},{"type":"index-pattern","id":"ot-notices","meta":{"title":"OT : notices Zeek","icon":"indexPatternApp"},"managed":false},{"type":"dashboard","id":"ot-cellule","meta":{"title":"OT : la cellule en 10 secondes","icon":"dashboardApp"},"managed":false}]}
+code 0
+
+# 3. Sonde soc-zeek01 : avant, installation, cle transmise par tube SSH sans affichage, demarrage
+[soc-zeek01 2026-12-25 14:13:48 CET] $ sudo /opt/zeek/bin/zeekctl status; free -m; sha256sum /opt/zeek/share/zeek/site/ot-soc/*
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   78936  25 Dec 11:34:31
+               total        used        free      shared  buff/cache   available
+Mem:             960         573         127           0         410         387
+Swap:           2047          44        2003
+674c8de302af4588b61da28db4ed3f611a34d0c5362600cd5e9fc58687994bf5  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-lab.zeek
+
+[soc-zeek01 2026-12-25 14:13:48 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select((.address==1024 or .quantity==5) and .matched)|[(.ts|strflocaltime(\"%F %T\")),.address,.response_values]" | tail -11 | grep -E ",1024,|:[0-9]0\"|:[0-9]5\""
+["2026-12-25 14:13:40",0,[779,9,134,2,7883]]
+["2026-12-25 14:13:42",1024,[300,800,100,950]]
+["2026-12-25 14:13:45",0,[734,9,134,2,7888]]
+
+[soc-zeek01 2026-12-25 14:13:48 CET] $ { sudo sh -c "zcat -f /opt/zeek/logs/2026-12-25/stats.13*"; sudo cat /opt/zeek/logs/current/stats.log; } | jq -c "[(.ts|strflocaltime(\"%T\")),.mem,.pkts_proc,.pkts_dropped,.pkts_link]" | tail -4; ls -la /opt/zeek/logs; ls -la /opt/zeek/logs/ | wc -l; id labadmin
+["13:54:34",261,1880,0,1880]
+["13:59:34",261,1899,0,1899]
+["14:04:34",261,1882,0,1882]
+["14:09:34",261,1959,0,1959]
+ls: cannot open directory '/opt/zeek/logs': Permission denied
+ls: cannot open directory '/opt/zeek/logs/': Permission denied
+0
+uid=1000(labadmin) gid=1000(labadmin) groups=1000(labadmin),4(adm),27(sudo)
+
+[soc-zeek01 2026-12-25 14:20:29 CET] $ free -m; cd ~/filebeat-inst; grep -c PRIVATE http.crt; openssl x509 -in http.crt -noout -subject -enddate -ext subjectAltName; sha256sum filebeat.yml filebeat-memoire.conf
+               total        used        free      shared  buff/cache   available
+Mem:             960         536          94           0         481         424
+Swap:           2047          44        2003
+0
+subject=CN = soc-elastic01
+notAfter=Mar 29 13:17:40 2029 GMT
+X509v3 Subject Alternative Name:
+    DNS:soc-elastic01, IP Address:10.50.20.10, IP Address:127.0.0.1
+5efbc59032844d6828f036841199d008ce66d73fbe108ab86e12e7098e3ea6c1  filebeat.yml
+808749070238ef46bea431c90c69a94b2f77ab7b85dde361d94af313a35e754b  filebeat-memoire.conf
+
+[soc-zeek01 2026-12-25 14:20:29 CET] $ cd ~/filebeat-inst && sha512sum -c filebeat-9.5.8-amd64.deb.sha512 && sudo dpkg -i filebeat-9.5.8-amd64.deb; echo code $?
+filebeat-9.5.8-amd64.deb: OK
+Selecting previously unselected package filebeat.
+(Reading database ... 93436 files and directories currently installed.)
+Preparing to unpack filebeat-9.5.8-amd64.deb ...
+Unpacking filebeat (9.5.8) ...
+Setting up filebeat (9.5.8) ...
+code 0
+
+[soc-zeek01 2026-12-25 14:20:35 CET] $ cd ~/filebeat-inst && sudo install -m 600 filebeat.yml /etc/filebeat/filebeat.yml && sudo install -m 644 http.crt /etc/filebeat/http.crt && sudo install -D -m 644 filebeat-memoire.conf /etc/systemd/system/filebeat.service.d/memoire.conf && sudo filebeat keystore create; echo code $?; systemctl is-enabled filebeat; systemctl is-active filebeat; free -m | sed -n 2,3p
+Created filebeat keystore
+code 0
+disabled
+inactive
+Mem:             960         569         105           0         440         391
+Swap:           2047          42        2005
+
+# filebeat keystore add ES_API_KEY --stdin --force : code 0
+[soc-zeek01 2026-12-25 14:20:48 CET] $ sudo filebeat keystore list; sudo filebeat test config; sudo filebeat test output; echo code $?
+ES_API_KEY
+Config OK
+elasticsearch: https://10.50.20.10:9200...
+  parse url... OK
+  connection...
+    parse host... OK
+    dns lookup... OK
+    addresses: 10.50.20.10
+    dial up... OK
+  TLS...
+    security: server's certificate chain verification is enabled
+    handshake... OK
+    TLS version: TLSv1.3
+    dial up... OK
+  talk to server... OK
+  version: 9.5.8
+code 0
+
+[soc-zeek01 2026-12-25 14:20:49 CET] $ sudo systemctl daemon-reload && sudo systemctl enable --now filebeat; for i in 1 2 3 4 5 6 7 8; do sleep 5; echo "$(date +%T) sonde $(free -m | awk "/Mem/{print \$7}") Mo dispo, filebeat $(ps -o rss= -C filebeat | awk "{print int(\$1/1024)}") Mo, $(systemctl is-active filebeat)"; done; sudo journalctl -u filebeat --no-pager -o cat | jq -r "select(.[\"log.level\"]!=\"info\")|[.[\"log.level\"],.message]|join(\" \")" 2>/dev/null | cut -c1-250 | sort | uniq -c | head
+Created symlink /etc/systemd/system/multi-user.target.wants/filebeat.service → /usr/lib/systemd/system/filebeat.service.
+14:20:55 sonde 358 Mo dispo, filebeat 138 Mo, active
+14:21:00 sonde 357 Mo dispo, filebeat 138 Mo, active
+14:21:05 sonde 357 Mo dispo, filebeat 140 Mo, active
+14:21:10 sonde 356 Mo dispo, filebeat 140 Mo, active
+14:21:15 sonde 355 Mo dispo, filebeat 140 Mo, active
+14:21:20 sonde 360 Mo dispo, filebeat 140 Mo, active
+14:21:25 sonde 359 Mo dispo, filebeat 139 Mo, active
+14:21:30 sonde 359 Mo dispo, filebeat 140 Mo, active
+
+# 4. Ports, isolement, memoire
+[soc-elastic01 2026-12-25 14:25:37 CET] $ sudo ss -Hltnp | sed -E "s/users:\(\(\"([^\"]+)\".*/\1/" | awk "{print \$4,\$6}" | sort; ip route; for c in 10.50.10.10/502 10.50.10.20/22 1.1.1.1/443; do timeout 3 bash -c "</dev/tcp/$c" 2>/dev/null && echo "$c OUVERT" || echo "$c injoignable"; done
+0.0.0.0:22 sshd
+10.50.20.10:5601 MainThread
+127.0.0.53%lo:53 systemd-resolve
+127.0.0.54:53 systemd-resolve
+[::]:22 sshd
+[::ffff:10.50.20.10]:9200 java
+[::ffff:127.0.0.1]:9200 java
+[::ffff:127.0.0.1]:9300 java
+10.50.20.0/24 dev mgmt0 proto kernel scope link src 10.50.20.10
+10.50.10.10/502 injoignable
+10.50.10.20/22 injoignable
+1.1.1.1/443 injoignable
+
+[soc-elastic01 2026-12-25 14:25:37 CET] $ free -m; ps -eo rss,comm --sort=-rss | head -3; swapon --show; journalctl -k --no-pager | grep -ciE "out of memory|oom-kill"
+               total        used        free      shared  buff/cache   available
+Mem:            2468        1920         112           0         629         547
+Swap:           2047          49        1998
+  RSS COMMAND
+892736 java
+769408 MainThread
+NAME      TYPE SIZE  USED PRIO
+/swap.img file   2G 49.5M   -2
+0
+
+[soc-zeek01 2026-12-25 14:25:38 CET] $ { sudo sh -c "zcat -f /opt/zeek/logs/2026-12-25/stats.13*"; sudo cat /opt/zeek/logs/current/stats.log; } | jq -c "[(.ts|strflocaltime(\"%T\")),.mem,.pkts_proc,.pkts_dropped,.pkts_link]" | tail -6; free -m; systemctl show filebeat -p MemoryCurrent,MemoryPeak,MemoryMax,NRestarts,CPUUsageNSec
+["13:59:34",261,1899,0,1899]
+["14:04:34",261,1882,0,1882]
+["14:09:34",261,1959,0,1959]
+["14:14:34",261,1916,0,1916]
+["14:19:34",261,1869,0,1869]
+["14:24:34",261,1875,0,1875]
+               total        used        free      shared  buff/cache   available
+Mem:             960         640         113           0         361         320
+Swap:           2047          42        2005
+NRestarts=0
+MemoryCurrent=61353984
+MemoryPeak=63369216
+CPUUsageNSec=9450211000
+MemoryMax=230686720
+

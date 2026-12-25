@@ -17,7 +17,8 @@ Démarche, dans cet ordre : **baseline → règle Zeek → test → alerte véri
 | ot-test01 | 10.50.10.66 | Générateur d'écarts, hors whitelist |
 | EWS (PC hôte Windows) | 10.50.10.1 | OpenPLC Editor v4, connecté seulement en session d'ingénierie |
 | soc-zeek01 | 10.50.20.30 (gestion, `mgmt0`, VMnet11) | Sonde Zeek ; écoute passive de la cellule OT sur `ot-span`, sans IP |
-| Elastic / Wazuh / TheHive | 10.50.20.10 / .11 / .12 | SIEM existant, plage réelle à valider |
+| soc-elastic01 | 10.50.20.10 | Elasticsearch et Kibana 9.5.8, allumée à la demande |
+| Wazuh / TheHive | 10.50.20.11 / .12 | Prévus, pas installés |
 
 Cellule OT : 10.50.10.0/24 (VMnet10, sans passerelle ni DHCP). Zone SOC : 10.50.20.0/24. Schéma et choix : [docs/architecture.md](docs/architecture.md).
 
@@ -85,7 +86,7 @@ scripts/replay.sh <capture.pcap>
 - [README.md](README.md) : présentation, avancement par jalon, schéma, détections visées
 - [docs/README.md](docs/README.md) : sommaire de la documentation ; [docs/glossaire.md](docs/glossaire.md) : sigles
 - [docs/analyse-dossiers.md](docs/analyse-dossiers.md) : ce qui est gardé, corrigé ou écarté des dossiers de référence
-- [docs/dossier-detection-v4.md](docs/dossier-detection-v4.md) : règles D01 à D17, état et limites (brouillon, à valider sur le trafic réel)
+- [docs/dossier-detection-v4.md](docs/dossier-detection-v4.md) : règles D01 à D18, état et limites (brouillon, à valider sur le trafic réel)
 - [docs/schema-logs.md](docs/schema-logs.md) : champs réels des journaux Zeek, à lire avant d'écrire une règle ou un filtre
 - [docs/preuves/README.md](docs/preuves/README.md) : preuve de chaque commit et format à suivre
 - [plc/README.md](plc/README.md) et [hmi/README.md](hmi/README.md) : déploiement de l'automate et de l'IHM

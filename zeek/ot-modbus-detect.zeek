@@ -64,7 +64,11 @@ export {
 		## D14b : le compteur de vie est reparti en arrière.
 		PLC_Restarted,
 		## D17 : la pompe redémarre plus vite que le procédé ne le permet.
-		Pump_Short_Cycling
+		Pump_Short_Cycling,
+		## D02 : l'IHM interroge l'automate, mais durablement trop lentement.
+		Polling_Too_Slow,
+		## D18 : le niveau de la cuve ne bouge plus alors que le programme tourne.
+		Level_Frozen
 	};
 
 	## Une lecture attendue : code fonction, adresse de départ, quantité.
@@ -90,6 +94,7 @@ export {
 	## Consignes persistantes, dans l'ordre sp_bas, sp_haut, sp_tb, sp_th.
 	option setpoint_first: count = 1024;
 	option setpoint_value_max: count = 1000;
+	option level_reg: count = 0;
 	option heartbeat_reg: count = 4;
 	option pump_starts_reg: count = 2;
 	## Le compteur repasse à 0 après cette valeur.
@@ -103,6 +108,12 @@ export {
 	## Ne pas descendre sous 3 s : un saut d'horloge du PC hôte a déjà donné 2,74 s.
 	option silence_max: interval = 3sec;
 	option heartbeat_max: interval = 5sec;
+	## Ralentissement : autant d'intervalles de suite au-dessus de la période, plus la marge.
+	## En 23 h, chaque fenêtre de 20 s contient au moins un intervalle sous 0,9998 s.
+	option slow_margin: interval = 10msec;
+	option slow_count: count = 30;
+	## En 23 h, le niveau bouge d'au moins 33 ‰ dans chaque fenêtre de 20 s.
+	option level_frozen_max: interval = 25sec;
 	## Écart le plus court entre deux démarrages : 121 s, sur 23 h de trafic normal.
 	option pump_cycle_min: interval = 90sec;
 
@@ -130,6 +141,7 @@ type Polling: record {
 	last: time;
 	previous_gap: interval;
 	watched: bool &default=F;
+	slow: count &default=0;  # intervalles trop longs de suite
 };
 
 type Heartbeat: record {
@@ -143,6 +155,12 @@ type PumpStarts: record {
 	last_read: time;
 	## Heure du dernier démarrage. Absente tant qu'aucun n'a été vu en direct.
 	since: time &optional;
+};
+
+type Level: record {
+	value: count;
+	since: time;
+	last_read: time;
 };
 
 ## Événements récents d'une source, pour une règle de comptage : clé -> dernière heure.
@@ -162,6 +180,7 @@ global polling: table[addr, addr] of Polling;
 # Dernières valeurs lues, par automate.
 global heartbeats: table[addr] of Heartbeat &read_expire=1day;
 global pump_starts: table[addr] of PumpStarts &read_expire=1day;
+global levels: table[addr] of Level &read_expire=1day;
 global setpoints: table[addr, count] of count &read_expire=1day;
 
 global windows: table[Notice::Type, addr] of Window &read_expire=5min;
@@ -528,6 +547,21 @@ event modbus_read_coils_request(c: connection, headers: ModbusHeaders,
 			                 interval_to_double(gap), interval_to_double(fc1_period)),
 			        $sub="T0830,T0802", $identifier=cat(src, dst), $suppress_for=10sec]);
 
+		# Pourquoi compter des intervalles de suite : un retard isolé ou un saut d'horloge
+		# n'en allonge qu'un. Une IHM surchargée, ou un cycle de plus d'une seconde, les
+		# allonge tous. Un relais rapide ne se voit pas ici : l'échéance de l'IHM est fixe,
+		# quelques millisecondes de plus par échange ne changent pas son rythme.
+		p$slow = gap > fc1_period + slow_margin && gap < silence_max ? p$slow + 1 : 0;
+		if ( p$slow >= slow_count )
+			{
+			p$slow = 0;
+			NOTICE([$note=Polling_Too_Slow, $conn=c,
+			        $msg=fmt("IHM %s ralentie : %d intervalles FC1 de suite au-dessus de %.3f s, le dernier de %.3f s",
+			                 src, slow_count, interval_to_double(fc1_period + slow_margin),
+			                 interval_to_double(gap)),
+			        $sub="T0815", $identifier=cat(src, dst), $suppress_for=10min]);
+			}
+
 		p$previous_gap = gap;
 		p$last = now;
 		}
@@ -564,6 +598,36 @@ function check_restart(c: connection, plc: addr, value: count)
 	        $msg=fmt("Programme de %s redemarre : heartbeat passe de %d a %d en %.1f s", plc,
 	                 h$value, value, interval_to_double(elapsed)),
 	        $sub="T0816,T0843", $identifier=cat(plc), $suppress_for=10sec]);
+	}
+
+# --- D18 : niveau figé ------------------------------------------------------------------
+#
+# Pourquoi : la cuve se remplit ou se vide toujours, son niveau change donc à chaque
+# seconde. S'il se fige alors que le programme tourne, soit la mesure est fausse, soit
+# plus rien ne coule : c'est l'effet d'une consigne basse mise à 0, qui bloque la cuve
+# en alarme. Programme arrêté : c'est Heartbeat_Frozen qui le signale.
+
+function check_level(c: connection, plc: addr, value: count)
+	{
+	local now = network_time();
+	# Après un trou de lecture, le niveau a pu bouger sans qu'on le voie.
+	if ( plc !in levels || levels[plc]$value != value ||
+	     now - levels[plc]$last_read >= silence_max )
+		{
+		levels[plc] = Level($value=value, $since=now, $last_read=now);
+		return;
+		}
+
+	local l = levels[plc];
+	l$last_read = now;
+	if ( now - l$since < level_frozen_max || plc !in heartbeats ||
+	     now - heartbeats[plc]$since >= heartbeat_max )
+		return;
+
+	NOTICE([$note=Level_Frozen, $conn=c,
+	        $msg=fmt("Niveau de %s fige a %d depuis %.0f s, programme en marche", plc, value,
+	                 interval_to_double(now - l$since)),
+	        $sub="T0832", $identifier=cat(plc), $suppress_for=5min]);
 	}
 
 # --- D17 : cadence de la pompe --------------------------------------------------------
@@ -625,6 +689,8 @@ event modbus_read_holding_registers_response(c: connection, headers: ModbusHeade
 		local reg = start + i;
 		if ( is_setpoint(reg) )
 			setpoints[plc, reg] = v;
+		if ( reg == level_reg )
+			check_level(c, plc, v);
 		if ( reg == pump_starts_reg )
 			check_pump_starts(c, plc, v);
 

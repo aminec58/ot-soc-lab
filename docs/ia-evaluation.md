@@ -1,6 +1,6 @@
 # L'IA fait-elle mieux que les règles ?
 
-**Non.** Sur les 17 écarts joués sur le vrai lab, les règles en signalent 15, une simple moyenne en voit 14, et l'Isolation Forest aucun. La moyenne apporte quand même une chose : elle voit une IHM qui ralentit, ce qu'aucune règle ne cherche.
+**Non.** Sur les 17 écarts joués sur le vrai lab, les règles en signalent 15, une simple moyenne en voit 14, et l'Isolation Forest aucun. La moyenne apporte quand même une chose : elle a vu une IHM qui ralentit, ce qu'aucune règle ne cherchait. Une règle a été écrite depuis.
 
 ## Les trois méthodes face au même essai
 
@@ -27,7 +27,7 @@ Fabriqués en déformant le trafic réel de l'IHM, sans rien rejouer sur le lab.
 | IHM plus lente de 2 % ou 5 % | Rien | **Toutes les fenêtres** | Rien |
 | Niveau de cuve figé, programme en marche | Rien | Rien | Rien |
 
-Une IHM ralentie peut annoncer une machine surchargée ou un relais placé entre l'IHM et l'automate. Une règle sur le rythme moyen ferait le même travail, en disant pourquoi.
+Une IHM ralentie annonce une machine surchargée : l'opérateur voit la station en retard. **La comparaison a donc servi à compléter les règles** : `Polling_Too_Slow` et `Level_Frozen` voient maintenant ces deux écarts, en disant pourquoi ([essais](preuves/2026-12-25-angles-morts.txt)). Le tableau montre l'état d'avant.
 
 ## Ce qu'il faut en retenir
 
@@ -43,12 +43,11 @@ Une IHM ralentie peut annoncer une machine surchargée ou un relais placé entre
 
 ## Refaire les chiffres
 
-Les journaux ne sont pas publiés. Avec les vôtres :
+Les journaux ne sont pas publiés. Avec les vôtres, une commande refait tous les chiffres, sauf la colonne « Règles » du second tableau, qui vient des [tests Zeek](../tests/test_zeek_detect.py) ([essai](preuves/2026-12-25-ia-une-commande.txt)) :
 
 ```bash
-python3 ml/fenetres.py normal/modbus_detailed.log -o normal.csv
-python3 ml/entrainer.py normal.csv -o modele.joblib
-python3 ml/evaluer.py modele.joblib essai/modbus_detailed.log essai.jsonl essai/notice.log
+python3 ml/fenetres.py normal/modbus_detailed.log -o normal.csv   # une seule fois
+ml/evaluer.sh normal.csv essai/
 ```
 
 [Retour au sommaire](README.md)

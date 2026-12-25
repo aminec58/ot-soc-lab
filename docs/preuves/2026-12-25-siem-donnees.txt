@@ -1,0 +1,507 @@
+# Donnees reelles du lab dans Elasticsearch, envoyees par Filebeat 9.5.8 depuis soc-zeek01
+# Comptage : un echange = (uid, tid, ts, func) distinct, comme l'_id du pipeline ; une alerte = une ligne distincte
+
+# 1. Defaut d'origine, filebeat.yml de 49ad140 : les alertes sont completes, mais il manque des echanges
+[soc-zeek01 2026-12-25 14:22:39 CET] $ time sudo bash ~labadmin/filebeat-inst/compte-sonde.sh 1798204800; free -m | sed -n 2p; sudo cat /opt/zeek/logs/current/notice.log | jq -c "[(.ts|strflocaltime(\"%T\")),.note,.msg,.src]"
+avant 2026-12-25 14:20:00 ; lignes brutes, puis distinctes par jour
+echanges bruts 248748
+  63013 2026-12-23
+ 145371 2026-12-24
+  38426 2026-12-25
+     11 2026-12-23	CaptureLoss::Too_Little_Traffic
+      9 2026-12-24	CaptureLoss::Too_Little_Traffic
+     17 2026-12-25	CaptureLoss::Too_Little_Traffic
+      1 2026-12-25	OTModbus::Unauthorized_Master
+      1 2026-12-25	OTModbus::Write_Cyclic
+
+real	0m3.383s
+user	0m3.165s
+sys	0m0.764s
+Mem:             960         660         115           0         338         300
+["14:05:34","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1.",null]
+["14:20:34","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1.",null]
+
+[soc-elastic01 2026-12-25 14:22:39 CET] $ sudo bash ~labadmin/compte-es.sh 1798204800
+avant 2026-12-25 14:20:00
+echanges
+63013 2026-12-23
+140755 2026-12-24
+32731 2026-12-25
+total 236499, erreurs de pipeline 0
+alertes
+11 2026-12-23 CaptureLoss::Too_Little_Traffic
+9 2026-12-24 CaptureLoss::Too_Little_Traffic
+17 2026-12-25 CaptureLoss::Too_Little_Traffic
+1 2026-12-25 OTModbus::Unauthorized_Master
+1 2026-12-25 OTModbus::Write_Cyclic
+total 39, erreurs de pipeline 0
+
+# Cause : ICSNPP reecrit une requete sans reponse en tete des journaux suivants ; cinq archives ont la meme empreinte de 64 octets
+[soc-zeek01 2026-12-25 14:23:07 CET] $ sudo sh -c "cd /opt/zeek/logs; for f in 20*/modbus_detailed.*.gz current/modbus_detailed.log; do echo \$(zcat -f \$f | head -c 64 | sha256sum | cut -c1-12) \$(zcat -f \$f | wc -l) \$f; done" | sort | awk "{n[\$1]++; l[\$1]=l[\$1] \"\n  \" \$2 \" lignes  \" \$3} END{for(k in n) if(n[k]>1) print \"empreinte \" k \" commune a :\" l[k]}"
+empreinte 1398cd951c61 commune a :
+  162 lignes  2026-12-24/modbus_detailed.[masque].log.gz
+  179 lignes  2026-12-25/modbus_detailed.[masque].log.gz
+  3 lignes  2026-12-25/modbus_detailed.[masque].log.gz
+  4704 lignes  2026-12-24/modbus_detailed.[masque].log.gz
+  6095 lignes  2026-12-25/modbus_detailed.[masque].log.gz
+
+[soc-zeek01 2026-12-25 14:23:08 CET] $ sudo sh -c "cd /opt/zeek/logs; for f in 2026-12-24/modbus_detailed.19* 2026-12-24/modbus_detailed.20* 2026-12-25/modbus_detailed.08* 2026-12-25/modbus_detailed.09*; do echo \$f; zcat \$f | head -1 | cut -c1-330; done"
+2026-12-24/modbus_detailed.[masque].log.gz
+{"ts":1798131670.153117,"uid":"CTj8GA2P81fr14tmQ5","id.orig_h":"10.50.10.20","id.orig_p":54282,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":44839,"unit":1,"func":"READ_COILS","address":0,"quantity":4,"matched":false}
+2026-12-24/modbus_detailed.[masque].log.gz
+{"ts":1798131670.153117,"uid":"CTj8GA2P81fr14tmQ5","id.orig_h":"10.50.10.20","id.orig_p":54282,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":44839,"unit":1,"func":"READ_COILS","address":0,"quantity":4,"matched":false}
+2026-12-25/modbus_detailed.[masque].log.gz
+{"ts":1798131670.153117,"uid":"CTj8GA2P81fr14tmQ5","id.orig_h":"10.50.10.20","id.orig_p":54282,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":44839,"unit":1,"func":"READ_COILS","address":0,"quantity":4,"matched":false}
+2026-12-25/modbus_detailed.[masque].log.gz
+{"ts":1798131670.153117,"uid":"CTj8GA2P81fr14tmQ5","id.orig_h":"10.50.10.20","id.orig_p":54282,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":44839,"unit":1,"func":"READ_COILS","address":0,"quantity":4,"matched":false}
+
+[soc-zeek01 2026-12-25 14:23:08 CET] $ sudo sh -c "cd /opt/zeek/logs; for f in 20*/notice.*.gz current/notice.log; do echo \$(zcat -f \$f | head -c 64 | sha256sum | cut -c1-12) \$f; done" | sort | uniq -w12 -D | head
+
+[soc-zeek01 2026-12-25 14:23:29 CET] $ sudo python3 -I ~labadmin/filebeat-inst/prefixe.py
+48 fichiers ; paires qui partagent au moins 64 octets : 10
+4096 octets 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+4096 octets 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+4096 octets 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-24/modbus_detailed.[masque].log.gz
+450 octets 2026-12-25/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 octets 2026-12-25/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 octets 2026-12-25/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 octets 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 octets 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 octets 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 octets 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+plus petits fichiers (octets decompresses, limites a 4096) : [672, 4096, 4096, 4096, 4096]
+
+[soc-zeek01 2026-12-25 14:23:29 CET] $ filebeat version; sudo grep -n "compression\|fingerprint" -A8 /etc/filebeat/filebeat.reference.yml | grep -iE "gzip|compress|fingerprint|identity" | head -30
+filebeat version 9.5.8 (amd64), libbeat 9.5.8 [cf29c34287ddf0b291e4af0a70acbcbb42da2063 built 2026-12-09 23:58:08 +0000 UTC] (FIPS-distribution: false)
+2425:  #prospector.scanner.fingerprint.enabled: true
+2427:  # If fingerprint mode is enabled, sets the offset from the beginning of the file
+2428:  # for the byte range used for computing the fingerprint value.
+2429:  #prospector.scanner.fingerprint.offset: 0
+2431:  # If fingerprint mode is enabled, sets the length of the byte range used for
+2432:  # computing the fingerprint value. Cannot be less than 64 bytes.
+2433:  #prospector.scanner.fingerprint.length: 1024
+2566:  # a fingerprint is generated using the first 1024 bytes of the file,
+2567:  # if the fingerprints match, then the files are considered equal.
+2568:  #file_identity.fingerprint: ~
+2570:  # Growing fingerprint behavior. When enabled (the default since 9.5),
+2571:  # files smaller than the configured fingerprint size (prospector.scanner
+2572:  # .fingerprint.offset + length) are tracked using the raw bytes available
+2574:  # file reaches the fingerprint size it is migrated to the regular SHA-256
+2575:  # fingerprint with no data duplication. Set to false to restore the
+2577:  #file_identity.fingerprint:
+2584:  # Whether to add log.file.fingerprint to published events. Only takes
+2585:  # effect when file_identity.fingerprint is configured. Defaults to true.
+2588:  #include_file_fingerprint: true
+3339:#              fingerprint.enabled: true
+3341:#          file_identity.fingerprint: ~
+3718:  # Set gzip compression level. Set to 0 to disable compression.
+3722:  #compression_level: 1
+3860:  # The pin is a base64 encoded string of the SHA-256 fingerprint.
+3863:  # A root CA HEX encoded fingerprint. During the SSL handshake if the
+3864:  # fingerprint matches the root CA certificate, it will be added to
+3868:  #ssl.ca_trusted_fingerprint: ""
+3912:  # Set gzip compression level.
+3913:  #compression_level: 3
+4008:  # The pin is a base64 encoded string of the SHA-256 fingerprint.
+
+# 2. Essais du correctif sur des copies de ces cinq archives, Filebeat jetable sur soc-elastic01, sortie fichier
+[soc-elastic01 2026-12-25 14:24:24 CET] $ cd ~/essai-fb; python3 -I pref2.py | sort -rn
+17831 35640 39423 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+14091 35640 1257135 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-24/modbus_detailed.[masque].log.gz
+14091 1257135 39423 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+450 1621410 672 2026-12-25/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 39423 672 2026-12-25/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 39423 1621410 2026-12-25/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 35640 672 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 35640 1621410 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 1257135 672 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+231 1257135 1621410 2026-12-24/modbus_detailed.[masque].log.gz 2026-12-25/modbus_detailed.[masque].log.gz
+
+[soc-elastic01 2026-12-25 14:24:24 CET] $ bash ~/essai-fb/essai-fb.sh 64 1024 65536
+attendu : 10314 echanges distincts, 11143 lignes
+empreinte sur 64 octets : 1 distincts, 162 lignes
+empreinte sur 1024 octets : 5696 distincts, 6260 lignes
+empreinte sur 65536 octets : 10314 distincts, 11143 lignes
+
+[soc-zeek01 2026-12-25 14:26:11 CET] $ sudo sed -n "2560,2590p" /etc/filebeat/filebeat.reference.yml
+  #legacy_clean_inactive: false
+
+  # Removes the state for files which cannot be found on disk anymore immediately
+  #clean_removed: true
+
+  # Method to determine if two files are the same or not. By default
+  # a fingerprint is generated using the first 1024 bytes of the file,
+  # if the fingerprints match, then the files are considered equal.
+  #file_identity.fingerprint: ~
+
+  # Growing fingerprint behavior. When enabled (the default since 9.5),
+  # files smaller than the configured fingerprint size (prospector.scanner
+  # .fingerprint.offset + length) are tracked using the raw bytes available
+  # so far, instead of being skipped until they grow large enough. Once a
+  # file reaches the fingerprint size it is migrated to the regular SHA-256
+  # fingerprint with no data duplication. Set to false to restore the
+  # pre-9.5 behavior.
+  #file_identity.fingerprint:
+  #  growing: true
+
+  # Include file owner name and group name in the event metadata.  This option is not currently supported on Windows.
+  #include_file_owner_name: false
+  #include_file_owner_group_name: false
+
+  # Whether to add log.file.fingerprint to published events. Only takes
+  # effect when file_identity.fingerprint is configured. Defaults to true.
+  # The file path (log.file.path) is always present in events regardless
+  # of this setting.
+  #include_file_fingerprint: true
+
+  # Optional additional fields. These fields can be freely picked
+
+# Rotations rejouees (rotation.sh) : un journal toutes les 44 s au lieu d'une heure
+# Premier passage, inactivite par defaut de 5 min : les 2 lecteurs restent pris par les journaux deja archives, la suite attend
+2e journal, 11 s apres sa premiere ligne : 163 lignes recues (162 du premier, 1 du second)
+growing true, scan 10s : 4617 distincts sur 10314, 4866 lignes sur 11143
+erreurs : 3, avertissements :       2 Filebeat is unable to load the ingest pipelines for the configured modules because the Elasticsearch output is n
+2e journal, 11 s apres sa premiere ligne : 163 lignes recues (162 du premier, 1 du second)
+growing true, scan 2s : 4617 distincts sur 10314, 4866 lignes sur 11143
+erreurs : 3, avertissements :       2 Filebeat is unable to load the ingest pipelines for the configured modules because the Elasticsearch output is n
+== 10s lignes par journal source
+   4866 /current/modbus_detailed.log
+== 2s lignes par journal source
+   4866 /current/modbus_detailed.log
+162
+4704
+179
+6095
+3
+# Second passage. Inactivite ramenee a l'echelle (15 s) : tout est lu une seule fois. Avec 4 lecteurs et 5 min : arrete avant le dernier journal (3 lignes)
+2e journal, 11 s apres sa premiere ligne : 163 lignes recues (162 du premier, 1 du second)
+growing true, scan 10s, 2 lecteurs, inactivite 15s : 10314 distincts sur 10314, 11143 lignes sur 11143
+erreurs : 0, avertissements :       2 Filebeat is unable to load the ingest pipelines for the configured modules because the Elasticsearch output is n
+2e journal, 11 s apres sa premiere ligne : 163 lignes recues (162 du premier, 1 du second)
+growing true, scan 10s, 4 lecteurs, inactivite 5m : 10314 distincts sur 10314, 11140 lignes sur 11143
+erreurs : 1, avertissements :       2 Filebeat is unable to load the ingest pipelines for the configured modules because the Elasticsearch output is n
+
+r-true-10s-2-15s
+  11143 /current/modbus_detailed.log
+
+r-true-10s-4-5m
+  11140 /current/modbus_detailed.log
+
+# 3. Correctif en service : filebeat.yml du commit a592f5c6f3fb98d66b5777b136ba44a63fe71fba
+[soc-zeek01 2026-12-25 14:33:54 CET] $ sudo journalctl -u filebeat --no-pager -o cat | grep -c "already known ingest target"; sudo journalctl -u filebeat --no-pager -o cat | grep "already known ingest target" | grep -oE "20[0-9-]+/modbus_detailed[^\\\" ]*gz|current/modbus_detailed.log" | sort | uniq -c
+1576
+   1576 2026-12-24/modbus_detailed.[masque].log.gz
+    394 2026-12-24/modbus_detailed.[masque].log.gz
+    394 2026-12-25/modbus_detailed.[masque].log.gz
+    394 2026-12-25/modbus_detailed.[masque].log.gz
+    394 2026-12-25/modbus_detailed.[masque].log.gz
+
+[soc-zeek01 2026-12-25 14:33:55 CET] $ sudo cp -p /etc/filebeat/filebeat.yml /root/filebeat.yml.49ad140 && sudo install -m 600 ~/filebeat-inst/filebeat-a592f5c.yml /etc/filebeat/filebeat.yml && sudo filebeat test config && sudo sha256sum /root/filebeat.yml.49ad140 /etc/filebeat/filebeat.yml
+Config OK
+5efbc59032844d6828f036841199d008ce66d73fbe108ab86e12e7098e3ea6c1  /root/filebeat.yml.49ad140
+42d9c729af465942f5797988fca88dc261b57822ef4bce3e14c531249e4b03e6  /etc/filebeat/filebeat.yml
+
+[soc-zeek01 2026-12-25 14:33:55 CET] $ date "+%F %T" > ~/filebeat-inst/redemarrage; sudo systemctl restart filebeat; for i in 1 2 3 4 5 6 7 8; do sleep 5; echo "$(date +%T) sonde $(free -m | awk "/Mem/{print \$7}") Mo dispo, filebeat $(ps -o rss= -C filebeat | awk "{print int(\$1/1024)}") Mo, $(systemctl is-active filebeat)"; done
+14:34:00 sonde 355 Mo dispo, filebeat 151 Mo, active
+14:34:05 sonde 353 Mo dispo, filebeat 150 Mo, active
+14:34:10 sonde 358 Mo dispo, filebeat 146 Mo, active
+14:34:15 sonde 357 Mo dispo, filebeat 146 Mo, active
+14:34:20 sonde 356 Mo dispo, filebeat 143 Mo, active
+14:34:25 sonde 356 Mo dispo, filebeat 142 Mo, active
+14:34:30 sonde 356 Mo dispo, filebeat 142 Mo, active
+14:34:35 sonde 356 Mo dispo, filebeat 144 Mo, active
+
+# Entree zeek-modbus
+filebeat.inputs:
+  - type: filestream
+    id: zeek-modbus
+    paths:
+      - /opt/zeek/logs/current/modbus_detailed.log
+      - /opt/zeek/logs/20*/modbus_detailed.*.log.gz
+    index: logs-ot.modbus-default
+    compression: auto
+    harvester_limit: 2
+    ignore_older: 168h
+    file_identity.fingerprint: {growing: true}
+    prospector.scanner:
+      check_interval: 10s
+      fingerprint: {enabled: true, offset: 0, length: 65536}
+    backoff.max: 2s
+
+
+[soc-zeek01 2026-12-25 14:34:49 CET] $ D=$(cat ~/filebeat-inst/redemarrage); echo "depuis $D : $(sudo journalctl -u filebeat --since "$D" --no-pager -o cat | grep -c "already known ingest target") avertissement already known"; sudo journalctl -u filebeat --since "$D" --no-pager -o cat | jq -r "select(.[\"log.level\"]!=\"info\")|[.[\"log.level\"],.message]|join(\" \")" 2>/dev/null | cut -c1-200 | sort | uniq -c
+depuis 2026-12-25 14:33:55 : 0 avertissement already known
+
+[soc-zeek01 2026-12-25 14:34:49 CET] $ sudo bash ~labadmin/filebeat-inst/compte-sonde.sh 1798205670 | grep -v " 2026-12-2.$"
+avant 2026-12-25 14:34:30 ; lignes brutes, puis distinctes par jour
+echanges bruts 250575
+     11 2026-12-23	CaptureLoss::Too_Little_Traffic
+      9 2026-12-24	CaptureLoss::Too_Little_Traffic
+     18 2026-12-25	CaptureLoss::Too_Little_Traffic
+      1 2026-12-25	OTModbus::Unauthorized_Master
+      1 2026-12-25	OTModbus::Write_Cyclic
+
+[soc-zeek01 2026-12-25 14:34:53 CET] $ { sudo sh -c "zcat -f /opt/zeek/logs/2026-12-25/stats.13*"; sudo cat /opt/zeek/logs/current/stats.log; } | jq -c "[(.ts|strflocaltime(\"%T\")),.mem,.pkts_proc,.pkts_dropped,.pkts_link]" | tail -4
+["14:19:34",261,1869,0,1869]
+["14:24:34",261,1875,0,1875]
+["14:29:34",261,1910,0,1910]
+["14:34:34",261,1874,0,1874]
+
+[soc-elastic01 2026-12-25 14:34:49 CET] $ sudo bash ~labadmin/compte-es.sh 1798205670
+avant 2026-12-25 14:34:30
+echanges
+63013 2026-12-23
+145371 2026-12-24
+40253 2026-12-25
+total 248637, erreurs de pipeline 0
+alertes
+11 2026-12-23 CaptureLoss::Too_Little_Traffic
+9 2026-12-24 CaptureLoss::Too_Little_Traffic
+18 2026-12-25 CaptureLoss::Too_Little_Traffic
+1 2026-12-25 OTModbus::Unauthorized_Master
+1 2026-12-25 OTModbus::Write_Cyclic
+total 40, erreurs de pipeline 0
+
+# Heure par heure
+Echanges Modbus distincts avant 2026-12-25 14:34:30, par heure : journaux de la sonde, Elasticsearch, ecart
+2026-12-23-11 1447 1447 0
+2026-12-23-14 407 407 0
+2026-12-23-15 4265 4265 0
+2026-12-23-16 4705 4705 0
+2026-12-23-17 7560 7560 0
+2026-12-23-18 6833 6833 0
+2026-12-23-19 7560 7560 0
+2026-12-23-20 7560 7560 0
+2026-12-23-21 7556 7556 0
+2026-12-23-22 7560 7560 0
+2026-12-23-23 7560 7560 0
+2026-12-24-00 7560 7560 0
+2026-12-24-01 7560 7560 0
+2026-12-24-02 7560 7560 0
+2026-12-24-03 7560 7560 0
+2026-12-24-04 7560 7560 0
+2026-12-24-05 7560 7560 0
+2026-12-24-06 7560 7560 0
+2026-12-24-07 7560 7560 0
+2026-12-24-08 7560 7560 0
+2026-12-24-09 7560 7560 0
+2026-12-24-10 7560 7560 0
+2026-12-24-11 7560 7560 0
+2026-12-24-12 7560 7560 0
+2026-12-24-13 7560 7560 0
+2026-12-24-14 7560 7560 0
+2026-12-24-15 7560 7560 0
+2026-12-24-16 7560 7560 0
+2026-12-24-17 7560 7560 0
+2026-12-24-18 137 137 0
+2026-12-24-20 4616 4616 0
+2026-12-24-21 4538 4538 0
+2026-12-25-08 3 3 0
+2026-12-25-09 5694 5694 0
+2026-12-25-10 7546 7546 0
+2026-12-25-11 7543 7543 0
+2026-12-25-12 7560 7560 0
+2026-12-25-13 7560 7560 0
+2026-12-25-14 4347 4347 0
+total 248637 248637 0 ; heures en ecart : 0
+
+# 4. Alerte de ce matin et trafic normal
+[soc-elastic01 2026-12-25 14:25:36 CET] $ sudo bash ~labadmin/controles.sh
+alerte ecriture-coil du 25/12
+["2026-12-25T09:34:49.531Z","OTModbus::Unauthorized_Master","10.50.10.66","10.50.10.10","Maitre Modbus non autorise : 10.50.10.66 vers 10.50.10.10 (premier code vu : FC5)"]
+["2026-12-25T09:34:49.531Z","OTModbus::Write_Cyclic","10.50.10.66","10.50.10.10","Ecriture FC5 de 10.50.10.66 vers 10.50.10.10 : coil 0..0 = 1, zone cyclique"]
+trafic normal, 25/12 de 12:00 a 14:00
+{"total":15120,"maitres":[["10.50.10.20",15120]],"fonctions":[["READ_HOLDING_REGISTERS",7920],["READ_COILS",7200]],"ecritures":0,"exceptions":0,"niveau":[300.0,800.0],"sp_bas":[300.0,300.0],"sp_haut":[800.0,800.0]}
+{"status":"green","unassigned_shards":0}
+{"data_streams":[{"name":"logs-ot.modbus-default","lifecycle":{"data_retention":"30d"}},{"name":"logs-zeek.notice-default","lifecycle":{"data_retention":"365d"}}]}
+retard d'arrivee (heure Zeek -> Elasticsearch)
+2026-12-25T13:25:34.279Z recu 2026-12-25T13:25:36.451578556Z
+2026-12-25T13:25:37.311Z
+
+# 5. Reprise : SIEM eteint pendant la rotation de 15:00
+[2026-12-25 14:50:00] soc-elastic01 : sudo systemctl poweroff
+[2026-12-25 14:50:11] VM eteinte
+[2026-12-25 14:55:01] SIEM eteint, sonde :
+Mem:             960         657          86           0         370         303
+146328 filebeat
+     11 Error dialing dial tcp 10.50.20.10:9200: connect: no route to host
+     10 Failed to connect to backoff(elasticsearch(https://10.50.20.10:9200)): Get "https://10.50.20.10:9200": dial tcp 10.50.20.10:9200: connect: n
+      2 Error dialing dial tcp 10.50.20.10:9200: connect: connection refused
+      1 failed to publish events: Post "https://10.50.20.10:9200/_bulk?filter_path=errors%2Citems.%2A.error%2Citems.%2A.status%2Citems.%2A.failure_s
+[2026-12-25 15:01:22] archive de 14 h compressee pendant l'arret :
+-rw-r--r-- 1 root zeek 102659 Dec 25 15:00 /opt/zeek/logs/2026-12-25/modbus_detailed.[masque].log.gz
+Mem:             960         645         100           0         369         315
+[2026-12-25 15:01:22] vmrun start soc-elastic01.vmx nogui
+code 0
+[2026-12-25 15:03:41] Kibana repond
+# Heure par heure
+Echanges Modbus distincts avant 2026-12-25 15:03:56, par heure : journaux de la sonde, Elasticsearch, ecart
+2026-12-23-11 1447 1447 0
+2026-12-23-14 407 407 0
+2026-12-23-15 4265 4265 0
+2026-12-23-16 4705 4705 0
+2026-12-23-17 7560 7560 0
+2026-12-23-18 6833 6833 0
+2026-12-23-19 7560 7560 0
+2026-12-23-20 7560 7560 0
+2026-12-23-21 7556 7556 0
+2026-12-23-22 7560 7560 0
+2026-12-23-23 7560 7560 0
+2026-12-24-00 7560 7560 0
+2026-12-24-01 7560 7560 0
+2026-12-24-02 7560 7560 0
+2026-12-24-03 7560 7560 0
+2026-12-24-04 7560 7560 0
+2026-12-24-05 7560 7560 0
+2026-12-24-06 7560 7560 0
+2026-12-24-07 7560 7560 0
+2026-12-24-08 7560 7560 0
+2026-12-24-09 7560 7560 0
+2026-12-24-10 7560 7560 0
+2026-12-24-11 7560 7560 0
+2026-12-24-12 7560 7560 0
+2026-12-24-13 7560 7560 0
+2026-12-24-14 7560 7560 0
+2026-12-24-15 7560 7560 0
+2026-12-24-16 7560 7560 0
+2026-12-24-17 7560 7560 0
+2026-12-24-18 137 137 0
+2026-12-24-20 4616 4616 0
+2026-12-24-21 4538 4538 0
+2026-12-25-08 3 3 0
+2026-12-25-09 5694 5694 0
+2026-12-25-10 7546 7546 0
+2026-12-25-11 7543 7543 0
+2026-12-25-12 7560 7560 0
+2026-12-25-13 7560 7560 0
+2026-12-25-14 7560 7560 0
+2026-12-25-15 496 496 0
+total 252346 252346 0 ; heures en ecart : 0
+
+# 6. Etat final
+[soc-zeek01 2026-12-25 15:04:40 CET] $ sudo bash ~labadmin/filebeat-inst/compte-sonde.sh 1798207439
+avant 2026-12-25 15:03:59 ; lignes brutes, puis distinctes par jour
+echanges bruts 254290
+  63013 2026-12-23
+ 145371 2026-12-24
+  43968 2026-12-25
+cat: /opt/zeek/logs/current/notice.log: No such file or directory
+     11 2026-12-23	CaptureLoss::Too_Little_Traffic
+      9 2026-12-24	CaptureLoss::Too_Little_Traffic
+     20 2026-12-25	CaptureLoss::Too_Little_Traffic
+      1 2026-12-25	OTModbus::Unauthorized_Master
+      1 2026-12-25	OTModbus::Write_Cyclic
+
+[soc-zeek01 2026-12-25 15:04:43 CET] $ { sudo sh -c "zcat -f /opt/zeek/logs/2026-12-25/stats.14*"; sudo cat /opt/zeek/logs/current/stats.log 2>/dev/null; } | jq -c "[(.ts|strflocaltime(\"%T\")),.mem,.pkts_proc,.pkts_dropped,.pkts_link]" | tail -13; free -m; systemctl show filebeat -p MemoryPeak,NRestarts; sudo journalctl -u filebeat --since "14:33:55" --no-pager -o cat | grep -c "already known ingest target"; sudo /opt/zeek/bin/zeekctl status; sudo sh -c "zcat /opt/zeek/logs/2026-12-25/modbus.14*; cat /opt/zeek/logs/current/modbus.log" | jq -r "select(.pdu_type==\"REQ\")|.ts" | awk "{if(t&&\$1-t>m)m=\$1-t; t=\$1} END{printf \"IHM, plus grand ecart depuis 14:00 : %.3f s\n\", m}"
+["14:04:34",261,1882,0,1882]
+["14:09:34",261,1959,0,1959]
+["14:14:34",261,1916,0,1916]
+["14:19:34",261,1869,0,1869]
+["14:24:34",261,1875,0,1875]
+["14:29:34",261,1910,0,1910]
+["14:34:34",261,1874,0,1874]
+["14:39:34",261,1885,0,1885]
+["14:44:34",261,1889,0,1889]
+["14:49:34",261,1877,0,1877]
+["14:54:34",261,1860,0,1860]
+["14:59:34",261,1906,0,1906]
+["15:04:34",261,1862,0,1862]
+               total        used        free      shared  buff/cache   available
+Mem:             960         663          80           0         370         296
+Swap:           2047          42        2005
+NRestarts=0
+MemoryPeak=68497408
+0
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   78936  25 Dec 11:34:31
+IHM, plus grand ecart depuis 14:00 : 1.008 s
+
+[soc-elastic01 2026-12-25 15:04:40 CET] $ sudo bash ~labadmin/compte-es.sh 1798207439
+avant 2026-12-25 15:03:59
+echanges
+63013 2026-12-23
+145371 2026-12-24
+43968 2026-12-25
+total 252352, erreurs de pipeline 0
+alertes
+11 2026-12-23 CaptureLoss::Too_Little_Traffic
+9 2026-12-24 CaptureLoss::Too_Little_Traffic
+20 2026-12-25 CaptureLoss::Too_Little_Traffic
+1 2026-12-25 OTModbus::Unauthorized_Master
+1 2026-12-25 OTModbus::Write_Cyclic
+total 42, erreurs de pipeline 0
+
+[soc-elastic01 2026-12-25 15:04:40 CET] $ free -m; ps -eo rss,comm --sort=-rss | head -3; systemctl is-active elasticsearch kibana; systemctl show elasticsearch kibana -p NRestarts; curl -s "http://10.50.20.10:5601/api/status" | jq -r .status.overall.level
+               total        used        free      shared  buff/cache   available
+Mem:            2468        2062          78           0         509         405
+Swap:           2047           5        2042
+  RSS COMMAND
+938992 MainThread
+873636 java
+active
+active
+NRestarts=0
+
+NRestarts=0
+available
+
+# RAM libre de Windows, releve toutes les 5 s, minimum : 14:41:23 552 Mo
+
+# compte-sonde.sh
+# Echanges distincts (uid, tid, ts, func) et alertes distinctes, par jour, avant l'heure T ; tri sur disque
+T=$1; L=/opt/zeek/logs; export LC_ALL=C
+echo "avant $(date -d @$T '+%F %T') ; lignes brutes, puis distinctes par jour"
+{ zcat $L/20*/modbus_detailed.*.gz; cat $L/current/modbus_detailed.log; } | nice jq -r --argjson T $T 'select(.ts<$T)|[(.ts|strflocaltime("%F")),.uid,.tid,.ts,.func]|@tsv' > ~/cpt.tsv
+echo "echanges bruts $(wc -l < ~/cpt.tsv)"
+nice sort -u -S 30M -T ~ ~/cpt.tsv | cut -f1 | uniq -c
+{ zcat $L/20*/notice.*.gz; cat $L/current/notice.log; } | sort -u | jq -r --argjson T $T 'select(.ts<$T)|[(.ts|strflocaltime("%F")),.note]|@tsv' | sort | uniq -c
+rm ~/cpt.tsv
+
+# compte-es.sh
+# Les memes comptes dans Elasticsearch
+T=$1
+es(){ curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets -H "Content-Type: application/json" "https://127.0.0.1:9200$1" -d "$2"; }
+Q="{\"size\":0,\"track_total_hits\":true,\"query\":{\"range\":{\"@timestamp\":{\"lt\":\"${T}000\",\"format\":\"epoch_millis\"}}},\"aggs\":{\"j\":{\"date_histogram\":{\"field\":\"@timestamp\",\"calendar_interval\":\"day\",\"format\":\"yyyy-MM-dd\",\"time_zone\":\"Europe/Paris\",\"min_doc_count\":1},\"aggs\":{\"n\":{\"terms\":{\"field\":\"zeek.notice.note\",\"size\":50}}}},\"erreurs\":{\"filter\":{\"term\":{\"event.kind\":\"pipeline_error\"}}}}}"
+echo "avant $(date -d @$T '+%F %T')"
+echo "echanges"; es /logs-ot.modbus-default/_search "$Q" | jq -r '(.aggregations.j.buckets[]|"\(.doc_count) \(.key_as_string)"),"total \(.hits.total.value), erreurs de pipeline \(.aggregations.erreurs.doc_count)"'
+echo "alertes"; es /logs-zeek.notice-default/_search "$Q" | jq -r '(.aggregations.j.buckets[]|.key_as_string as $j|.n.buckets[]|"\(.doc_count) \($j) \(.key)"),"total \(.hits.total.value), erreurs de pipeline \(.aggregations.erreurs.doc_count)"'
+
+# h1b.sh
+sudo bash -c 'export LC_ALL=C; cd /opt/zeek/logs; { zcat 20*/modbus_detailed.*.gz; cat current/modbus_detailed.log; } | jq -r "select(.ts<1798207436)|[(.ts|strflocaltime(\"%F-%H\")),.uid,.tid,.ts,.func]|@tsv" | sort -u -S 30M | cut -f1 | uniq -c | awk "{print \$2,\$1}"'
+
+# h2b.sh
+sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets -H "Content-Type: application/json" "https://127.0.0.1:9200/logs-ot.modbus-default/_search" -d '{"size":0,"query":{"range":{"@timestamp":{"lt":"1798207436000","format":"epoch_millis"}}},"aggs":{"j":{"date_histogram":{"field":"@timestamp","calendar_interval":"hour","time_zone":"Europe/Paris","format":"yyyy-MM-dd'"'T'"'HH"}}}}' | jq -r '.aggregations.j.buckets[]|"\(.key_as_string) \(.doc_count)"'
+
+# rotation.sh
+# Rejoue les rotations de Zeek : chaque journal grandit dans current/, puis est renomme et compresse,
+# et le suivant commence par la meme vieille requete. $1 growing, $2 check_interval, $3 lecteurs, $4 inactivite avant fermeture
+cd ~/essai-fb; W=$PWD/r-$1-$2-$3-$4; rm -rf $W; mkdir -p $W/logs/current $W/logs/2026-12-25
+cat > $W/e.yml <<Y
+filebeat.inputs:
+  - type: filestream
+    id: e
+    paths: ["$W/logs/current/modbus_detailed.log", "$W/logs/20*/modbus_detailed.*.log.gz"]
+    compression: auto
+    harvester_limit: $3
+    close.on_state_change.inactive: $4
+    close.reader.on_eof: false
+    file_identity.fingerprint: {growing: $1}
+    prospector.scanner: {check_interval: $2, fingerprint: {enabled: true, offset: 0, length: 65536}}
+    backoff.max: 2s
+queue.mem: {events: 1024, flush: {min_events: 256, timeout: 1s}}
+output.file: {path: "$W/o", filename: s, rotate_every_kb: 100000}
+logging: {level: info, to_stderr: true, metrics.enabled: false}
+Y
+chmod 600 $W/e.yml
+GOMEMLIMIT=130MiB x/usr/share/filebeat/bin/filebeat --path.home x/usr/share/filebeat --path.config . --path.data $W/d -c $W/e.yml 2>$W/journal & P=$!
+C=$W/logs/current/modbus_detailed.log; n=0
+for f in logs/*/*.gz; do n=$((n+1)); zcat "$f" > $W/src; t=$(stat -c %s $W/src); pos=0
+ for fin in 231 9000 30000 $t; do [ $fin -gt $t ] && fin=$t; [ $fin -gt $pos ] || continue
+  tail -c +$((pos+1)) $W/src | head -c $((fin-pos)) >> $C; pos=$fin; sleep 11
+  [ $fin = 231 ] && [ $n = 2 ] && echo "2e journal, 11 s apres sa premiere ligne : $(cat $W/o/* 2>/dev/null | wc -l) lignes recues (162 du premier, 1 du second)"
+ done
+ mv $C $W/logs/tourne; gzip -c $W/logs/tourne > $W/logs/2026-12-25/modbus_detailed.$n.log.gz; rm $W/logs/tourne; done
+sleep 13; kill $P; wait $P 2>/dev/null
+d(){ jq -r '[.uid,.tid,.ts,.func]|@tsv' | LC_ALL=C sort -u | wc -l; }
+echo "growing $1, scan $2, $3 lecteurs, inactivite $4 : $(cat $W/o/* | jq -r .message | d) distincts sur $(zcat logs/*/*.gz | d), $(cat $W/o/* | wc -l) lignes sur $(zcat logs/*/*.gz | wc -l)"
+echo "erreurs : $(grep -c '"log.level":"error"' $W/journal), avertissements : $(grep '"log.level":"warn"' $W/journal | jq -r .message | cut -c1-160 | sort | uniq -c)"

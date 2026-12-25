@@ -1,0 +1,29 @@
+# Deux règles ajoutées : IHM ralentie (Polling_Too_Slow) et niveau figé (Level_Frozen). Date : 2026-12-25 10:38 UTC
+# Machine : conteneur de développement, hors du lab. Reste à éprouver sur du trafic réel.
+
+# 1. Trafic normal réel : 23 h, 16 564 fenêtres de 20 s (normal-23h.csv, non publié).
+#    30 intervalles de suite au-dessus de 1,010 s, ou 25 s sans changement de niveau, contiendraient au
+#    moins une fenêtre entière : il faudrait un maximum au-dessus de 1,010 ou un minimum à 0.
+$ awk -F, 'NR==1{for(i=1;i<=NF;i++)c[$i]=i;next}{m=$c["fc1_intervalle_min"]+0;a=$c["niveau_amplitude"]+0;if(m>M)M=m;if(NR==2||a<A)A=a}END{printf "%d fenetres ; intervalle minimal, maximum : %.4f s ; amplitude du niveau, minimum : %d\n",NR-1,M,A}' normal-23h.csv
+16564 fenetres ; intervalle minimal, maximum : 0.9997 s ; amplitude du niveau, minimum : 33
+
+# 2. Règles sur du trafic synthétique, Zeek 9.0.2 en conteneur
+$ python3 -m unittest tests/test_zeek_detect.py | grep -E "lente|fige|baseline|horloge"
+..  baseline                       aucune notice
+  saut-horloge-2,74-s            aucune notice
+  heartbeat-fige                 {'Heartbeat_Frozen': 1}
+  ihm-lente-5%                   {'Polling_Too_Slow': 1}
+  ihm-lente-2%                   {'Polling_Too_Slow': 1}
+  ihm-lente-29-intervalles       aucune notice
+  niveau-fige                    {'Level_Frozen': 1}
+  niveau-fige-20-s               aucune notice
+  tout-fige                      {'Heartbeat_Frozen': 1}
+
+$ jq -r .msg notice.log        # niveau-fige, puis ihm-lente-5%
+Niveau de 10.50.10.10 fige a 500 depuis 25 s, programme en marche
+IHM 10.50.10.20 ralentie : 30 intervalles FC1 de suite au-dessus de 1.010 s, le dernier de 1.052 s
+
+# 3. wazuh-logtest 4.14.1 en conteneur
+$ wazuh-logtest < notice.jsonl | grep -E "note:|id: .110|level:" | paste - - - | grep -E "Slow|Level"
+	note: 'OTModbus::Polling_Too_Slow'		id: '110630'		level: '8'
+	note: 'OTModbus::Level_Frozen'		id: '110631'		level: '12'

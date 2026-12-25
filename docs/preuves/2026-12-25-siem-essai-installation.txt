@@ -1,0 +1,61 @@
+# Machine : conteneur Ubuntu 24.04 avec systemd, 10.50.20.10, mémoire plafonnée à 2,4 Go, hors du lab. Date : 2026-12-25 11:13 UTC
+# Données : vrais journaux de l'essai du 25/12 (sonde du lab), non publiés. Archives refaites à partir des images
+# Docker officielles 9.5.8 : les empreintes ci-dessous ne sont donc pas celles d'elastic.co.
+
+$ install-elastic.sh /arch
+1. Archives
+elasticsearch-9.5.8-linux-x86_64.tar.gz: OK
+kibana-9.5.8-linux-x86_64.tar.gz: OK
+2. Elasticsearch
+Created symlink /etc/systemd/system/multi-user.target.wants/elasticsearch.service → /etc/systemd/system/elasticsearch.service.
+{"status":"green"}
+3. Pipelines et modeles
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+4. Droits
+{"role":{"created":true}}
+{"created":true}
+5. Kibana
+Created symlink /etc/systemd/system/multi-user.target.wants/kibana.service → /etc/systemd/system/kibana.service.
+6. Tableau de bord
+{"successCount":3,"success":true,"warnings":[],"successResults":[{"type":"index-pattern","id":"ot-modbus","meta":{"title":"OT : echanges Modbus","icon":"indexPatternApp"},"managed":false},{"type":"index-pattern","id":"ot-notices","meta":{"title":"OT : notices Zeek","icon":"indexPatternApp"},"managed":false},{"type":"dashboard","id":"ot-cellule","meta":{"title":"OT : la cellule en 10 secondes","icon":"dashboardApp"},"managed":false}]}
+Pret : http://10.50.20.10:5601/app/dashboards?auth_provider_hint=lecture#/view/ot-cellule
+
+● elasticsearch.service - Elasticsearch (lab OT-SOC)
+     Active: active (running) since Fri 2026-12-25 11:13:26 UTC; 55s ago
+     Memory: 1014.8M ()
+● kibana.service - Kibana (lab OT-SOC)
+     Active: active (running) since Fri 2026-12-25 11:13:50 UTC; 31s ago
+     Memory: 956.1M ()
+
+# 1. SIEM allumé : premier tiers du journal, et les 2 premières alertes (fichier de moins de 1 Ko)
+["logs-ot.modbus-default",1101,0,"2026-12-25T08:45:47.277Z"]
+["logs-zeek.notice-default",2,0,"2026-12-25T08:42:27.518Z"]
+
+# 2. SIEM éteint : la suite arrive, Zeek compresse et change de fichier, Filebeat redémarre
+2026-12-25/modbus_detailed.10:00:00-11:00:00.log.gz
+2026-12-25/notice.10:00:00-11:00:00.log.gz
+current/modbus_detailed.log
+current/notice.log
+
+# 3. SIEM rallumé
+["logs-ot.modbus-default",3264,0,"2026-12-25T09:02:10.279Z"]
+["logs-zeek.notice-default",41,0,"2026-12-25T08:57:45.223Z"]
+
+# Attendu, compté dans les fichiers : échanges distincts (uid, tid, ts, func), puis alertes
+3264 41
+
+# 4. Droits de la clé de Filebeat, puis du compte de lecture (403 : refusé)
+filebeat, GET logs-ot.modbus-default/_search : 403
+filebeat, DELETE _data_stream/logs-ot.modbus-default : 403
+
+# 5. Mémoire : plafond du conteneur 2,4 Go, comme la VM
+  RSS COMMAND
+976720 java
+863276 MainThread
+filebeat, pointe : VmHWM:	  135288 kB
+
+# 6. Lien ?auth_provider_hint=lecture, ouvert dans Chromium sans mot de passe
+compte ouvert par le lien : lecture (ot_lecture) ; supprimer le tableau de bord : 403 ; creer une vue : 403

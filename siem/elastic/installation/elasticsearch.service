@@ -1,0 +1,16 @@
+[Unit]
+Description=Elasticsearch (lab OT-SOC)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=elasticsearch
+Environment="ES_JAVA_OPTS=-Xms400m -Xmx400m"
+ExecStart=/opt/elasticsearch/bin/elasticsearch
+LimitNOFILE=65535
+LimitNPROC=4096
+SuccessExitStatus=143
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

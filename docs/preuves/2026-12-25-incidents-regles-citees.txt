@@ -1,0 +1,38 @@
+# Machine : conteneur de développement, hors du lab. Date : 2026-12-25 10:47 UTC
+# Chaque règle citée dans docs/incidents-et-iec62443.md, et la force de sa preuve dans la matrice.
+# Les faits historiques ne sont pas contrôlés ici.
+
+$ for d in $(grep -oE 'D[0-9]{2}[ab]?' docs/incidents-et-iec62443.md | sort -u); do grep -E "^\| [^|]*$d" docs/matrice-couverture.md | awk -F'|' -v d=$d '{print d " ->" $3 "|" $7}'; done
+D01 -> `Write_Setpoint` | Rejeu 
+D01 -> `Write_Cyclic` | **Direct** 
+D01 -> `Write_Unmapped` | Rejeu 
+D02 -> `Polling_Too_Early` | Synthétique 
+D02 -> `Polling_Silence` | Panne réelle 
+D02 -> `Polling_Too_Slow` | Synthétique 
+D03 -> `Write_Setpoint` | Rejeu 
+D03 -> `Unsafe_Setpoint` | Rejeu 
+D03b -> `Unsafe_Setpoint` | Rejeu 
+D04 -> `Write_Cyclic` | **Direct** 
+D04 -> `Write_Unmapped` | Rejeu 
+D04 -> `Write_Burst` | Rejeu 
+D06 -> `Unauthorized_Master` | **Direct** 
+D08 -> `Out_Of_Map_Read` | Rejeu 
+D08 -> `Unknown_Read_Signature` | Rejeu 
+D08 -> `Read_Scan` | Rejeu 
+D08 -> `Exception_Scan` | Rejeu 
+D11 -> `Request_Flood` | Rejeu 
+D13 -> `Engineering_Access` | Cellule simulée 
+D13 -> `Engineering_Access_Unknown_Host` | Rejeu 
+D13 -> `Engineering_Burst` | Synthétique 
+D14b -> `PLC_Restarted` | Synthétique 
+D15 -> `Malformed_Frame` | Rejeu 
+
+$ sed -n '/redef enum Notice::Type/,/};/p' zeek/ot-modbus-detect.zeek | grep -cE '^\s+[A-Z][A-Za-z_]+,?$'
+26
+
+$ python3 -m unittest tests/test_matrice.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK

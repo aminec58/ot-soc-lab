@@ -1,0 +1,27 @@
+{
+  "description": "Alertes de Zeek (notice.log de soc-zeek01), avec les noms de champs de l'integration Zeek",
+  "processors": [
+    { "rename": { "field": "message", "target_field": "event.original", "ignore_missing": true,
+                  "if": "ctx.event?.original == null" } },
+    { "fingerprint": { "description": "Une ligne relue ne compte pas deux fois",
+                       "fields": ["event.original"], "target_field": "_id" } },
+    { "json": { "field": "event.original", "target_field": "zeek.notice" } },
+    { "dot_expander": { "field": "*", "path": "zeek.notice" } },
+    { "date": { "field": "zeek.notice.ts", "target_field": "@timestamp", "formats": ["UNIX"] } },
+    { "set": { "field": "event.ingested", "value": "{{{_ingest.timestamp}}}" } },
+    { "rename": { "field": "zeek.notice.src", "target_field": "source.ip", "ignore_missing": true } },
+    { "rename": { "field": "zeek.notice.dst", "target_field": "destination.ip", "ignore_missing": true } },
+    { "rename": { "field": "zeek.notice.id.orig_p", "target_field": "source.port", "ignore_missing": true } },
+    { "rename": { "field": "zeek.notice.p", "target_field": "destination.port", "ignore_missing": true } },
+    { "rename": { "field": "zeek.notice.uid", "target_field": "zeek.session_id", "ignore_missing": true } },
+    { "rename": { "field": "zeek.notice.msg", "target_field": "message", "ignore_missing": true } },
+    { "set": { "field": "event.kind", "value": "alert" } },
+    { "remove": { "field": ["zeek.notice.id", "zeek.notice.ts", "zeek.notice.actions",
+                            "zeek.notice.email_dest"], "ignore_missing": true } }
+  ],
+  "on_failure": [
+    { "set": { "field": "event.kind", "value": "pipeline_error" } },
+    { "append": { "field": "error.message",
+                  "value": "{{{ _ingest.on_failure_processor_type }}} : {{{ _ingest.on_failure_message }}}" } }
+  ]
+}

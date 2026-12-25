@@ -1,0 +1,26 @@
+# Kibana, consulte depuis Windows : http://10.50.20.10:5601
+# HTTP sans TLS : ce trafic reste entre la VM et Windows, sur le reseau host-only du PC.
+server.host: 10.50.20.10
+server.name: soc-elastic01
+server.publicBaseUrl: http://10.50.20.10:5601
+path.data: /var/lib/kibana
+i18n.defaultLocale: fr-FR
+
+elasticsearch.hosts: ["https://127.0.0.1:9200"]
+elasticsearch.ssl.certificateAuthorities: ["/opt/kibana/config/http.crt"]
+
+# Lecture seule sans mot de passe, par le lien ?auth_provider_hint=lecture ; sinon, page de connexion.
+# Le mot de passe du compte « lecture » est dans le keystore de Kibana.
+xpack.security.authc.providers:
+  anonymous.lecture:
+    order: 0
+    credentials:
+      username: lecture
+  basic.admin:
+    order: 1
+
+# Aucun appel vers Internet.
+telemetry.enabled: false
+xpack.fleet.enabled: false
+newsfeed.enabled: false
+map.includeElasticMapsService: false

@@ -18,6 +18,6 @@ Par où commencer, selon ce que vous cherchez.
 
 Déploiement : [automate](../plc/README.md) · [IHM](../hmi/README.md) · [sonde](../zeek/sonde/README.md) · [scripts](../scripts/README.md) · [scénarios](../tests/scenarios/README.md) · [SIEM](../siem/README.md)
 
-`images/` contient des captures d'écran réelles. `illustrations/` contient des dessins explicatifs : ils aident à comprendre et ne prouvent rien.
+`images/` contient des captures d'écran du lab. `illustrations/` contient des dessins explicatifs : ils aident à comprendre et ne prouvent rien.
 
 [Retour à l'accueil](../README.md)
