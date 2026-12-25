@@ -1,12 +1,12 @@
-# Détection d'anomalies (jalon 4, préparation)
+# Détection d'anomalies (jalon 4)
 
-Un modèle qui n'a vu que le trafic normal repère-t-il les écarts aussi bien que les règles ? Le code est prêt ; **la réponse attend les données du lab** : 24 h de trafic réel, puis les scénarios joués depuis `ot-test01`.
+Un modèle qui n'a vu que le trafic normal repère-t-il les écarts aussi bien que les règles ? **Pour l'instant, non** : une Isolation Forest entraînée sur 23 h réelles manque tous les écarts simulés. Reste à le confirmer avec les scénarios joués sur le lab, depuis `ot-test01`.
 
 ```bash
 pip install -r ml/requirements.txt
 python3 ml/fenetres.py normal/modbus_detailed.log -o normal.csv
 python3 ml/fenetres.py essai/modbus_detailed.log --journal essai.jsonl -o test.csv
-python3 ml/entrainer.py normal.csv --test test.csv -o modele.joblib
+python3 ml/entrainer.py normal.csv --test test.csv --exclure 1798057432 -o modele.joblib
 ```
 
 `fenetres.py` n'a besoin que de Python 3. Données et modèles restent hors Git.
@@ -20,11 +20,26 @@ python3 ml/entrainer.py normal.csv --test test.csv -o modele.joblib
 
 **Étiquettes.** Chaque requête du journal de [run.py](../tests/scenarios/README.md) est retrouvée dans les journaux par port source, transaction et heure. On n'étiquette donc pas une plage horaire au hasard.
 
-## Premier essai, en cellule simulée
+## Résultats
 
-Une dizaine de minutes de trafic normal seulement : cet essai vérifie le code, **pas la performance**. Avec si peu de trafic, le nombre de fausses alertes ne veut rien dire. [Sorties](../docs/preuves/2026-12-23-ia-essai-simule.txt).
+Apprentissage sur [23 h de trafic réel](../docs/baseline.md), soit 16 560 fenêtres. **Les écarts, eux, viennent encore de la cellule simulée** : à refaire avec ceux joués depuis `ot-test01`. [Sorties](../docs/preuves/2026-12-25-ia-23h-reelles.txt).
 
-Il montre déjà une limite. Six variables ne changent jamais dans le trafic normal : 1 maître, 0 écriture, 0 exception. Une Isolation Forest ne peut pas apprendre à couper sur une variable constante : elle ignore donc une écriture et ne la remarque que par ses effets, comme une requête de plus. Dans cet essai, elle manque même l'inondation, que la référence voit dans chaque fenêtre. Sur ce réseau, le modèle simple a l'avantage ; à confirmer sur le vrai trafic.
+| | Référence simple | Isolation Forest | Règles Zeek |
+|---|---|---|---|
+| Écarts vus | 14 types sur 14, dans chaque fenêtre | **Aucun**, même avec 24 fausses alertes admises par jour | [Tous](../docs/preuves/2026-12-23-regles-fenetre-glissante.txt) |
+| Trafic normal simulé | 1 fenêtre sur 33 en alerte | 0 sur 33 | Aucune alerte |
+
+Le journal des essais contient 17 scénarios. Trois n'envoient aucune requête Modbus, comme l'accès à l'API 8443 : ils sont absents de ce tableau.
+
+**Pourquoi la forêt ne voit rien.**
+
+- Six variables ne changent jamais en 23 h : 1 maître, 0 écriture, 0 exception. Une Isolation Forest ne peut pas couper sur une variable constante : elle ignore donc une écriture.
+- Elle ne mesure pas l'éloignement. 102 requêtes dans une fenêtre ne lui paraissent pas plus étranges que 43, le maximum appris.
+- Le trafic réel a ses propres raretés, comme un intervalle de 1,017 s. Elles fixent un seuil que les écarts ne dépassent pas.
+
+**Conclusion.** Sur un réseau aussi régulier, l'Isolation Forest n'apporte rien, telle quelle. La référence voit tout, mais l'épreuve est facile : chaque écart vient d'une seconde machine, et ce seul changement suffit à la déclencher. Les règles le voient déjà, en nommant la cause.
+
+Un saut d'horloge du PC a touché 4 fenêtres. Elles sont retirées avec `--exclure`, sinon le modèle apprendrait qu'un trou de 2,7 s est normal. Un [premier essai](../docs/preuves/2026-12-23-ia-essai-simule.txt) sur dix minutes simulées avait servi à vérifier le code.
 
 ## Ce que le modèle ne verra pas
 

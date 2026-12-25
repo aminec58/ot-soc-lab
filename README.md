@@ -51,7 +51,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [23 h de trafic mesurées](docs/preuves/2026-12-24-periodicite-24h.txt), 0 écriture ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | — |
 | **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; [tableau de bord](siem/README.md) prêt, essayé sur des données simulées |
 | **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts sur 17 détectés en cellule simulée](docs/preuves/2026-12-23-regles-fenetre-glissante.txt) ; [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-seuils-50ms.txt), en rejeu | Écarts provoqués sur le vrai lab, alertes dans le SIEM |
-| **4. Bonus IA** | [Code prêt](ml/README.md), essayé sur dix minutes simulées | Apprentissage sur le trafic réel, comparaison avec les règles |
+| **4. Bonus IA** | Modèle [entraîné sur 23 h réelles](ml/README.md) : il manque les écarts simulés, les règles les voient | Même comparaison avec les écarts joués sur le lab |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
 
@@ -193,7 +193,7 @@ ot-soc-lab/
 ├── zeek/                   règles de détection (brouillon) et valeurs du lab
 │   └── sonde/              configuration de la sonde soc-zeek01 et mise en service
 ├── siem/                   Wazuh et Elastic : règles, lecture des journaux (brouillon)
-├── ml/                     détection d'anomalies, en préparation
+├── ml/                     détection d'anomalies
 ├── tests/                  tests des scripts Python et des règles
 │   └── scenarios/          écarts à provoquer sur le lab, et leur vérification
 ├── plc/

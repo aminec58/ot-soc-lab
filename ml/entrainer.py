@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare deux detecteurs entraines sur le seul trafic normal.
 
-  python3 ml/entrainer.py normal.csv --test test.csv
+  python3 ml/entrainer.py normal.csv --test test.csv --exclure 1798057432
 
   reference : plus grand ecart a la moyenne, en ecarts-types, toutes variables confondues
   foret     : Isolation Forest de scikit-learn
@@ -9,6 +9,9 @@
 Le trafic normal est coupe dans l'ordre du temps, 70 % pour apprendre et 30 % pour
 fixer le seuil. Le melanger ferait voir le futur au modele. Le seuil suit un budget
 de fausses alertes par jour ; il est fixe avant d'ouvrir le fichier de test.
+
+--exclure : heure (epoch) d'un incident connu, comme un saut d'horloge. Toute fenetre
+qui la contient est retiree, sinon le modele apprendrait que l'incident est normal.
 """
 import argparse
 import csv
@@ -51,7 +54,8 @@ def charger(chemin):
     with open(chemin, newline="") as f:
         lignes = list(csv.DictReader(f))
     return (np.array([[float(ligne[v]) for v in VARIABLES] for ligne in lignes]),
-            [ligne["scenario"] for ligne in lignes])
+            [ligne["scenario"] for ligne in lignes],
+            np.array([float(ligne["debut"]) for ligne in lignes]))
 
 
 def seuil(scores, budget):
@@ -67,13 +71,18 @@ def main(argv=None):
     p.add_argument("normal", type=Path)
     p.add_argument("--test", type=Path)
     p.add_argument("--budget", type=float, default=1, help="fausses alertes par jour admises")
+    p.add_argument("--exclure", type=float, nargs="*", default=[], metavar="HEURE")
     p.add_argument("-o", "--modele", type=Path, help="fichier joblib a ecrire")
     a = p.parse_args(argv)
 
-    x, etiquettes = charger(a.normal)
+    x, etiquettes, debuts = charger(a.normal)
     if any(etiquettes):
         print("erreur : le trafic d'apprentissage contient un scenario", file=sys.stderr)
         return 2
+    for heure in a.exclure:
+        garder = (debuts > heure) | (debuts + DUREE <= heure)
+        print(f"exclusion a {heure:.0f} : {int((~garder).sum())} fenetres retirees")
+        x, debuts = x[garder], debuts[garder]
     coupe = int(len(x) * 0.7)
     # Les fenetres se recouvrent : on laisse un vide pour qu'aucune ne soit des deux cotes.
     apprentissage, validation = x[:coupe], x[coupe + int(DUREE / PAS):]
@@ -96,13 +105,13 @@ def main(argv=None):
         joblib.dump({nom: {"detecteur": vars(d), "seuil": s}
                      for nom, (d, s) in detecteurs.items()}, a.modele)
         infos = {"variables": list(VARIABLES), "duree_s": DUREE, "pas_s": PAS, "graine": GRAINE,
-                 "budget_par_jour": a.budget, "scikit-learn": sklearn.__version__,
-                 "numpy": np.__version__,
+                 "budget_par_jour": a.budget, "exclusions": a.exclure,
+                 "scikit-learn": sklearn.__version__, "numpy": np.__version__,
                  "donnees_sha256": hashlib.sha256(a.normal.read_bytes()).hexdigest()}
         a.modele.with_suffix(".json").write_text(json.dumps(infos, indent=2) + "\n")
 
     if a.test:
-        x, etiquettes = charger(a.test)
+        x, etiquettes, _ = charger(a.test)
         alertes = {nom: d.score(x) > s for nom, (d, s) in detecteurs.items()}
         normales = np.array([not e for e in etiquettes])
         print(f"\n{'fenetres en alerte':26}{'reference':>12}{'foret':>12}")

@@ -1,0 +1,88 @@
+# Machine : conteneur de développement, hors du lab.
+# normal-23h.csv : trafic réel, produit sur la sonde (voir 2026-12-24-rejeu-seuils-50ms.txt).
+# scenarios-simules.csv : cellule simulée, écarts de tests/scenarios/run.py (voir 2026-12-23-ia-essai-simule.txt).
+# Date : 2026-12-25 07:57 UTC
+
+$ sha256sum normal-23h.csv scenarios-simules.csv
+137518b6d9581ee4c1294b61502b5aba14c63399d449f5026cbf29662f195b92  normal-23h.csv
+4951ac5a8989e85740afbbafb40d59046184c38f1c9b5db2599c54cb8be4f25c  scenarios-simules.csv
+
+$ python3 ml/entrainer.py normal-23h.csv --test scenarios-simules.csv --exclure 1798057432 -o modele.joblib
+exclusion a 1798057432 : 4 fenetres retirees
+apprentissage 11592 fenetres, validation 4964 (6.9 h)
+variables constantes dans le trafic normal : maitres, fonctions, signatures_inconnues, units, ecritures, exceptions
+reference  seuil 14.422
+foret      seuil 0.833
+
+fenetres en alerte           reference       foret
+balayage-registres                 4/4         0/4
+balayage-unit                      4/4         0/4
+consigne-dangereuse                4/4         0/4
+ecriture-coil                      4/4         0/4
+ecriture-consigne                  4/4         0/4
+ecriture-deguisee                  4/4         0/4
+ecriture-hors-carte                4/4         0/4
+fonction-de-lecture                4/4         0/4
+forme-inconnue                     4/4         0/4
+identification                     4/4         0/4
+inondation                         4/4         0/4
+rafale-ecritures                   5/5         0/5
+rafale-exceptions                  4/4         0/4
+trame-illisible                    4/4         0/4
+trafic normal (faux)              1/33        0/33
+
+$ cat modele.json
+{
+  "variables": [
+    "requetes",
+    "maitres",
+    "fonctions",
+    "signatures_inconnues",
+    "units",
+    "ecritures",
+    "exceptions",
+    "fc1_intervalle_max",
+    "fc1_intervalle_min",
+    "fc1_ecart_type",
+    "niveau_amplitude"
+  ],
+  "duree_s": 20.0,
+  "pas_s": 5.0,
+  "graine": 7,
+  "budget_par_jour": 1,
+  "exclusions": [
+    1798057432.0
+  ],
+  "scikit-learn": "1.9.0",
+  "numpy": "2.5.3",
+  "donnees_sha256": "137518b6d9581ee4c1294b61502b5aba14c63399d449f5026cbf29662f195b92"
+}
+
+$ python3 ml/entrainer.py normal-23h.csv --test scenarios-simules.csv --exclure 1798057432 --budget 24
+exclusion a 1798057432 : 4 fenetres retirees
+apprentissage 11592 fenetres, validation 4964 (6.9 h)
+variables constantes dans le trafic normal : maitres, fonctions, signatures_inconnues, units, ecritures, exceptions
+reference  seuil 13.648
+foret      seuil 0.827
+
+fenetres en alerte           reference       foret
+balayage-registres                 4/4         0/4
+balayage-unit                      4/4         0/4
+consigne-dangereuse                4/4         0/4
+ecriture-coil                      4/4         0/4
+ecriture-consigne                  4/4         0/4
+ecriture-deguisee                  4/4         0/4
+ecriture-hors-carte                4/4         0/4
+fonction-de-lecture                4/4         0/4
+forme-inconnue                     4/4         0/4
+identification                     4/4         0/4
+inondation                         4/4         0/4
+rafale-ecritures                   5/5         0/5
+rafale-exceptions                  4/4         0/4
+trame-illisible                    4/4         0/4
+trafic normal (faux)              1/33        0/33
+
+# Colonne maitres des fenêtres qui contiennent un écart : nombre de fenêtres, nombre de maîtres
+
+$ awk -F, 'NR > 1 && $2 != "" { print $4 }' scenarios-simules.csv | sort | uniq -c
+     57 2
