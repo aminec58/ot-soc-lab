@@ -1,0 +1,213 @@
+# Essai des 17 scenarios : depot ot-soc-lab, commit 0c752ba5d0bce2154b01ab805ac7b3f34fb18863
+# Controles avant (ot-test01 demarree a 09:36:49)
+[PC Windows 2026-12-25 09:37:13] PS> Add-Type -AssemblyName System.Windows.Forms; $b=[Windows.Forms.SystemInformation]::PowerStatus; "$($b.PowerLineStatus) $([math]::Round($b.BatteryLifePercent*100)) %"
+Online 98 %
+
+[PC Windows 2026-12-25 09:37:13] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+2177
+
+[PC Windows 2026-12-25 09:37:13] PS> & "C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe" list
+Total running VMs: 5
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-test01\ot-test01.vmx
+
+[PC Windows 2026-12-25 10:03:01] $ vmrun -T ws listSnapshots ot-plc01.vmx
+Total snapshots: 1
+avant-baseline-24h
+
+# Horloges, mesurees depuis le PC par SSH
+2026-12-25 09:42:04 ecart VM - Windows : -64.8 ms (aller-retour 0.6 ms)
+2026-12-25 09:42:08 ecart sonde - Windows : +0.6 ms (aller-retour 0.0 ms)
+
+[ot-test01 2026-12-25 09:42:08 CET] $ uptime; sha256sum ~/run.py; free -m; ls -l ~; ip -o addr show eth0
+ 09:42:08 up 5 min,  0 users,  load average: 0.00, 0.00, 0.00
+aef9722fdd6543279e7faddab45584106714d42dad08c51b1acdbc250ff0434e  /home/labadmin/run.py
+              total        used        free      shared  buff/cache   available
+Mem:            215          83          94           0          39         124
+Swap:           256           0         256
+total 16
+-rwxr-xr-x    1 labadmin labadmin     15484 Dec 25 09:18 run.py
+2: eth0    inet 10.50.10.66/24 scope global eth0\       valid_lft forever preferred_lft forever
+
+[soc-zeek01 2026-12-25 09:42:09 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.\"id.orig_h\",.func,.response_values]" | tail -2
+["2026-12-25 09:41:52","10.50.10.20","READ_HOLDING_REGISTERS",[300,800,100,950]]
+["2026-12-25 09:42:02","10.50.10.20","READ_HOLDING_REGISTERS",[300,800,100,950]]
+
+[soc-zeek01 2026-12-25 09:42:09 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\")|[.\"id.orig_h\",.func,.ts]|join(\" \")" | awk "{k=\$1\" \"\$2; n[k]++; if(\$3-t>m&&t){m=\$3-t}; if(!t)d=\$3; t=\$3} END{for(k in n)print n[k],k; printf \"de %s a %s, plus grand ecart entre deux requetes : %.3f s\n\", strftime(\"%T\",d), strftime(\"%T\",t), m}"
+1587 10.50.10.20 READ_COILS
+1746 10.50.10.20 READ_HOLDING_REGISTERS
+de 09:15:42 a 09:42:08, plus grand ecart entre deux requetes : 1.013 s
+
+# Enregistrement du trafic, lance avant l'essai
+[soc-zeek01 2026-12-25 09:37:09 CET] $ sudo install -d -o tcpdump -g tcpdump -m 750 /var/lib/ot-soc/essais && ! sudo test -e /var/lib/ot-soc/essais/essai-20261225.pcap && sudo systemd-run --unit=essai-capture /usr/bin/tcpdump -i ot-span -n -s 0 -w /var/lib/ot-soc/essais/essai-20261225.pcap; sleep 3; systemctl is-active essai-capture; sudo ls -l /var/lib/ot-soc/essais
+Running as unit: essai-capture.service; invocation ID: 55be0da419fc4440acdf07be034b5896
+active
+total 0
+-rw-r--r-- 1 tcpdump tcpdump 0 Dec 25 09:37 essai-20261225.pcap
+
+# Dernier controle avant le lancement
+[soc-zeek01 2026-12-25 09:42:25 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.\"id.orig_h\",.func,.response_values]" | tail -1; systemctl is-active essai-capture; date
+["2026-12-25 09:42:22","10.50.10.20","READ_HOLDING_REGISTERS",[300,800,100,950]]
+active
+Fri Dec 25 09:42:25 CET 2026
+
+# Lancement
+[ot-test01 2026-12-25 09:42:26 CET] $ echo oui | python3 run.py lancer --journal essai.jsonl
+17 scenario(s) vers 10.50.10.10 : ecriture-consigne, consigne-dangereuse, ecriture-deguisee, ecriture-coil, ecriture-hors-carte, rafale-ecritures, balayage-unit, fonction-de-lecture, identification, forme-inconnue, balayage-registres, rafale-exceptions, inondation, trame-illisible, acces-api, connexions-coupees, sessions-vides
+Certains ecrivent dans l'automate. Ne pas lancer pendant une capture de baseline.
+Taper « oui » pour lancer : 08:42:27Z  ecriture-consigne (D03a)
+    consignes avant : [300, 800, 100, 950]
+    consignes relues : [300, 800, 100, 950]
+08:43:33Z  consigne-dangereuse (D03b)
+    consignes avant : [300, 800, 100, 950]
+    consignes relues : [300, 800, 100, 950]
+08:44:39Z  ecriture-deguisee (D10)
+    consignes avant : [300, 800, 100, 950]
+    consignes relues : [300, 800, 100, 950]
+08:45:44Z  ecriture-coil (D04)
+08:46:49Z  ecriture-hors-carte (D04b)
+08:47:54Z  rafale-ecritures (D04)
+08:49:01Z  balayage-unit (D05)
+    FC3 unit 2 : exception 0x0B
+    FC3 unit 3 : exception 0x0B
+    FC3 unit 4 : exception 0x0B
+08:50:06Z  fonction-de-lecture (D07)
+    FC2 unit 1 : exception 0x02
+    FC4 unit 1 : exception 0x02
+08:51:11Z  identification (D09)
+08:52:17Z  forme-inconnue (D08)
+08:53:22Z  balayage-registres (D08)
+08:54:27Z  rafale-exceptions (D08b)
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+    FC3 unit 1 : exception 0x02
+08:55:32Z  inondation (D11)
+08:56:40Z  trame-illisible (D15)
+08:57:45Z  acces-api (D13)
+    TLSv1.3
+08:58:50Z  connexions-coupees (D12)
+08:59:58Z  sessions-vides (D12)
+code 0
+2026-12-25 10:00:01 CET
+
+# Surveillance pendant l'essai : age de la derniere reponse a l'IHM (s), capture, RAM libre (Mo), alimentation
+09:42:44 derniere reponse IHM : 1 active | PC 2060 Online
+09:43:12 derniere reponse IHM : 1 active | PC 2149 Online
+09:43:39 derniere reponse IHM : 1 active | PC 2294 Online
+09:44:06 derniere reponse IHM : 1 active | PC 2185 Online
+09:44:34 derniere reponse IHM : 1 active | PC 2132 Online
+09:45:01 derniere reponse IHM : 1 active | PC 2174 Online
+09:45:28 derniere reponse IHM : 0 active | PC 2270 Online
+09:45:56 derniere reponse IHM : 1 active | PC 2273 Online
+09:46:23 derniere reponse IHM : 1 active | PC 2291 Online
+09:46:50 derniere reponse IHM : 1 active | PC 1917 Online
+09:47:18 derniere reponse IHM : 1 active | PC 1572 Online
+09:47:46 derniere reponse IHM : 0 active | PC 1546 Online
+09:48:13 derniere reponse IHM : 1 active | PC 1456 Online
+09:48:40 derniere reponse IHM : 1 active | PC 1953 Online
+09:49:07 derniere reponse IHM : 0 active | PC 2084 Online
+09:49:35 derniere reponse IHM : 1 active | PC 1880 Online
+09:50:03 derniere reponse IHM : 1 active | PC 1524 Online
+09:50:30 derniere reponse IHM : 1 active | PC 2110 Online
+09:50:57 derniere reponse IHM : 1 active | PC 1447 Online
+09:51:25 derniere reponse IHM : 1 active | PC 1435 Online
+09:51:52 derniere reponse IHM : 1 active | PC 955 Online
+09:52:19 derniere reponse IHM : 1 active | PC 1080 Online
+09:52:47 derniere reponse IHM : 2 active | PC 1081 Online
+09:53:16 derniere reponse IHM : 1 active | PC 1073 Online
+09:53:43 derniere reponse IHM : 1 active | PC 1097 Online
+09:54:11 derniere reponse IHM : 1 active | PC 1170 Online
+09:54:38 derniere reponse IHM : 1 active | PC 1092 Online
+09:55:05 derniere reponse IHM : 1 active | PC 1604 Online
+09:55:33 derniere reponse IHM : 1 active | PC 1812 Online
+09:56:00 derniere reponse IHM : 1 active | PC 1801 Online
+09:56:27 derniere reponse IHM : 1 active | PC 1941 Online
+09:56:54 derniere reponse IHM : 0 active | PC 1892 Online
+09:57:21 derniere reponse IHM : 1 active | PC 1850 Online
+09:57:49 derniere reponse IHM : 1 active | PC 1870 Online
+09:58:16 derniere reponse IHM : 1 active | PC 1878 Online
+09:58:43 derniere reponse IHM : 1 active | PC 1855 Online
+09:59:11 derniere reponse IHM : 1 active | PC 1906 Online
+09:59:38 derniere reponse IHM : 1 active | PC 1933 Online
+10:00:05 derniere reponse IHM : 1 active | PC 1834 Online
+
+# Controles apres 2 min de trafic normal
+2026-12-25 10:02:10 ecart VM - Windows : +0.1 ms (aller-retour 0.5 ms)
+
+[soc-zeek01 2026-12-25 10:02:11 CET] $ sudo systemctl stop essai-capture; systemctl is-active essai-capture; sudo journalctl -u essai-capture --no-pager -o short-iso | grep -v "sudo"
+inactive
+2026-12-25T09:37:09+01:00 soc-zeek01 systemd[1]: Started essai-capture.service - /usr/bin/tcpdump -i ot-span -n -s 0 -w /var/lib/ot-soc/essais/essai-20261225.pcap.
+2026-12-25T09:37:09+01:00 soc-zeek01 tcpdump[65945]: tcpdump: listening on ot-span, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+2026-12-25T10:02:11+01:00 soc-zeek01 tcpdump[65945]: 12308 packets captured
+2026-12-25T10:02:11+01:00 soc-zeek01 tcpdump[65945]: 12314 packets received by filter
+2026-12-25T10:02:11+01:00 soc-zeek01 tcpdump[65945]: 0 packets dropped by kernel
+2026-12-25T10:02:11+01:00 soc-zeek01 systemd[1]: Stopping essai-capture.service - /usr/bin/tcpdump -i ot-span -n -s 0 -w /var/lib/ot-soc/essais/essai-20261225.pcap...
+2026-12-25T10:02:11+01:00 soc-zeek01 systemd[1]: essai-capture.service: Deactivated successfully.
+2026-12-25T10:02:11+01:00 soc-zeek01 systemd[1]: Stopped essai-capture.service - /usr/bin/tcpdump -i ot-span -n -s 0 -w /var/lib/ot-soc/essais/essai-20261225.pcap.
+
+[soc-zeek01 2026-12-25 10:02:11 CET] $ sudo ls -l --time-style=full-iso /var/lib/ot-soc/essais; sudo sha256sum /var/lib/ot-soc/essais/essai-20261225.pcap
+total 1564
+-rw-r--r-- 1 tcpdump tcpdump 1597426 2026-12-25 10:02:11.719124880 +0100 essai-20261225.pcap
+d98d05fd14bbe772743e153b26b4d687ef6aec70f90c1c9b7a43181eae1d8d73  /var/lib/ot-soc/essais/essai-20261225.pcap
+
+[soc-zeek01 2026-12-25 10:02:12 CET] $ sudo cat /opt/zeek/logs/2026-12-25/modbus_detailed.09* /opt/zeek/logs/current/modbus_detailed.log 2>/dev/null | wc -l; sudo ls /opt/zeek/logs/2026-12-25 | grep modbus
+337
+known_modbus.09:00:00-10:00:00.log.gz
+modbus.08:55:39-09:00:00.log.gz
+modbus.09:00:00-10:00:00.log.gz
+modbus_detailed.08:55:39-09:00:00.log.gz
+modbus_detailed.09:00:00-10:00:00.log.gz
+modbus_mask_write_register.09:44:39-10:00:00.log.gz
+modbus_read_device_identification.09:51:12-10:00:00.log.gz
+modbus_read_write_multiple_registers.09:44:39-10:00:00.log.gz
+
+[soc-zeek01 2026-12-25 10:02:12 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.\"id.orig_h\",.func,.response_values]" | tail -2
+["2026-12-25 10:01:52","10.50.10.20","READ_HOLDING_REGISTERS",[300,800,100,950]]
+["2026-12-25 10:02:02","10.50.10.20","READ_HOLDING_REGISTERS",[300,800,100,950]]
+
+[soc-zeek01 2026-12-25 10:02:12 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==0 and .quantity==5 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.\"id.orig_h\",.response_values]" | tail -4
+["2026-12-25 10:02:08","10.50.10.20",[755,4,21,2,2791]]
+["2026-12-25 10:02:09","10.50.10.20",[751,4,21,2,2792]]
+["2026-12-25 10:02:10","10.50.10.20",[747,4,21,2,2793]]
+["2026-12-25 10:02:11","10.50.10.20",[743,4,21,2,2794]]
+
+[soc-zeek01 2026-12-25 10:02:44 CET] $ sudo sha256sum /var/lib/ot-soc/essais/essai-20261225.pcap; cd ~/rejeu-0c752ba && sha256sum essai.pcap essai.csv essai.jsonl
+d98d05fd14bbe772743e153b26b4d687ef6aec70f90c1c9b7a43181eae1d8d73  /var/lib/ot-soc/essais/essai-20261225.pcap
+d98d05fd14bbe772743e153b26b4d687ef6aec70f90c1c9b7a43181eae1d8d73  essai.pcap
+7f0cf264e13055040ef4688a0e4bfbef2213f8478ef51d15b81f3a21b02e3910  essai.csv
+464c0f310526558c68a965c043db5031d4f5e7edef72d787ff7185107eda0384  essai.jsonl
+
+[soc-zeek01 2026-12-25 10:02:44 CET] $ jq -r "select(.\"id.orig_h\"==\"10.50.10.20\" and .pdu_type==\"REQ\")|.ts" /tmp/tmp.wdMsYaWFk7/modbus.log | awk "{if(t&&\$1-t>m){m=\$1-t}; t=\$1; n++} END{printf \"IHM pendant tout l essai : %d requetes, plus grand ecart %.3f s\n\", n, m}"
+IHM pendant tout l essai : 3152 requetes, plus grand ecart 1.001 s
+
+[soc-zeek01 2026-12-25 10:02:44 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"RESP\")|[(.ts|strflocaltime(\"%F %T\")),.\"id.orig_h\",.func]|join(\" \")" | tail -2; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.response_values]" | tail -1
+2026-12-25 10:02:44 10.50.10.20 READ_COILS
+2026-12-25 10:02:44 10.50.10.20 READ_HOLDING_REGISTERS
+["2026-12-25 10:02:42",[300,800,100,950]]
+
+# Arret de ot-test01
+[ot-test01 2026-12-25 10:02:26 CET] $ ls -l ~; doas poweroff; echo code $?
+total 40
+-rw-r--r--    1 labadmin labadmin     19766 Dec 25 10:00 essai.jsonl
+-rw-r--r--    1 labadmin labadmin      1762 Dec 25 10:00 lancer.txt
+-rwxr-xr-x    1 labadmin labadmin     15484 Dec 25 09:18 run.py
+code 0
+
+[PC Windows 2026-12-25 10:02:46] PS> Add-Type -AssemblyName System.Windows.Forms; $b=[Windows.Forms.SystemInformation]::PowerStatus; "$($b.PowerLineStatus) $([math]::Round($b.BatteryLifePercent*100)) %"
+Online 98 %
+
+[PC Windows 2026-12-25 10:02:46] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+2252
+
+[PC Windows 2026-12-25 10:02:47] PS> & "C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe" list
+Total running VMs: 4
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx

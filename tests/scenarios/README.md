@@ -2,7 +2,9 @@
 
 `run.py` provoque un écart à la fois depuis `ot-test01`, puis compare ce que Zeek a signalé à ce qui était attendu. Python 3 seul suffit : la cellule OT n'a pas Internet.
 
-> **État.** Essayé en entier dans une cellule simulée ([sorties](../../docs/preuves/2026-12-23-scenarios-cellule-simulee.txt)). Pas encore joué sur le vrai lab : `ot-test01` n'est pas installée.
+> **État.** Joués sur le vrai lab le 25/12/2026 : [17 scénarios, 0 écart avec l'attendu](../../docs/preuves/2026-12-25-essai-rejeu.txt), consignes rétablies et IHM jamais interrompue ([déroulé](../../docs/preuves/2026-12-25-essai-lancement.txt)).
+>
+> La détection est prouvée **en rejouant la capture de l'essai**. Les règles ne sont pas encore chargées dans le Zeek en service : l'alerte en direct reste à valider.
 
 ```bash
 python3 run.py lister                                # scénarios et notices attendues
@@ -18,17 +20,21 @@ python3 run.py verifier essai.jsonl notice.log conn.log
 | 2 | Lancement impossible, annulé, ou journal déjà existant |
 | 3 | Consignes non rétablies : lancer `run.py retablir` |
 
-## Installer ot-test01 sans manquer de mémoire
+## La VM ot-test01
 
-Prévu, pas encore fait. Le script n'a besoin que de Python 3 : Alpine Linux suffit, là où Ubuntu Server prendrait 1 Go.
+Alpine Linux 3.25.1 et Python 3, sur 256 Mo de mémoire : le script n'a besoin de rien d'autre, là où Ubuntu Server prendrait 1 Go. [Installation](../../docs/preuves/2026-12-25-ot-test01-installation.txt), [isolement](../../docs/preuves/2026-12-25-ot-test01-isolement.txt).
 
-| Étape | Mémoire de la VM |
-|---|---|
-| Installer Alpine et `python3`, avec une carte NAT temporaire | 512 Mo ([320 Mo exigés](https://wiki.alpinelinux.org/wiki/Requirements)) |
-| Retirer la carte NAT, garder VMnet10 seul, adresse 10.50.10.66/24, sans passerelle | 256 Mo ([128 Mo exigés](https://wiki.alpinelinux.org/wiki/Requirements)) |
-| Allumer la VM pour l'essai, l'éteindre ensuite | 256 Mo pendant 20 minutes |
+- **Installée hors de la cellule OT**, avec une carte NAT seule, remplacée ensuite par VMnet10. Elle n'a jamais relié Internet à l'automate.
+- **Sans passerelle ni DNS** : elle atteint 10.50.10.10, pas Internet. Accès par clé SSH seulement, aucun mot de passe valable.
+- **Éteinte en dehors des essais.** Un snapshot « propre », pris VM éteinte, permet de repartir de zéro.
 
-Le PC garde environ 1 Go libre. Avant d'allumer la VM, vérifier qu'il en reste au moins 600 Mo. Un PC à court de mémoire ralentit l'automate et fausse l'essai.
+Avant un essai :
+
+1. Vérifier que le PC est branché et qu'il reste au moins 600 Mo de mémoire. Un PC à court de mémoire ralentit l'automate et fausse l'essai.
+2. Allumer la VM et attendre 5 minutes : son horloge a 0,7 s de retard au démarrage, 42 ms après 6 minutes.
+3. Vérifier que l'IHM lit toujours l'automate.
+
+Après l'essai : `ssh labadmin@10.50.10.66 doas poweroff`. L'arrêt par `vmrun stop … soft` ne fonctionne pas sur cette VM.
 
 ## Garde-fous
 
@@ -44,7 +50,8 @@ Le PC garde environ 1 Go libre. Avant d'allumer la VM, vérifier qu'il en reste 
 - **Les notices imprévues comptent comme un écart.** Une règle qui se déclenche sur le mauvais comportement trompe l'analyste.
 - **Journal par requête** (heure, port source, transaction, contenu, réponse) : il permet de retrouver chaque requête dans `modbus.log`, puis d'étiqueter les données pour le jalon 4.
 - **`Unauthorized_Master` est vérifiée sur tout l'essai** : `ot-test01` la provoque à chaque échange, mais elle est limitée à une notice toutes les 5 minutes.
+- **`connexions-coupees` et `sessions-vides` ne lèvent aucune notice Zeek.** `run.py verifier` lit leur trace dans `conn.log`. L'alerte devra venir du SIEM (D12).
 
 Cinq types de notice ne peuvent pas venir de `ot-test01` : silence et rythme de l'IHM, heartbeat figé, redémarrage de l'automate, session d'ingénierie. `run.py lister` donne la manipulation à faire. `Engineering_Burst` n'a pas encore de scénario : son seuil est provisoire.
 
-`automate_factice.py`, dans `tests/`, répond en Modbus sans matériel. Ce n'est pas OpenPLC : ses refus sont des hypothèses.
+`automate_factice.py`, dans `tests/`, répond en Modbus sans matériel. Ce n'est pas OpenPLC : ce que l'automate accepte vraiment est dans la [carte Modbus](../../docs/carte-modbus.md#ce-que-lautomate-accepte).

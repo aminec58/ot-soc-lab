@@ -1,0 +1,53 @@
+# Machine : conteneur de développement, image Docker wazuh/wazuh-manager:4.14.1, hors du lab
+# Date : 2026-12-25 09:07 UTC
+# notice.jsonl : les 40 notices OTModbus de l'essai réel du 25/12 (voir 2026-12-25-essai-rejeu.txt).
+# Sortie de wazuh-logtest filtrée par grep.
+
+# Avant : règles du commit af93fb8
+$ wazuh-logtest < notice.jsonl | grep -E "note:|id: .110|level:" | paste - - - | sort | uniq -c
+      1 	note: 'OTModbus::Engineering_Access_Unknown_Host'		id: '110617'		level: '13'
+      1 	note: 'OTModbus::Exception_Scan'		id: '110611'		level: '10'
+      3 	note: 'OTModbus::Invalid_Unit_ID'		id: '110606'		level: '8'
+      1 	note: 'OTModbus::Malformed_Frame'		id: '110621'		level: '11'
+     11 	note: 'OTModbus::Out_Of_Map_Read'		id: '110610'		level: '8'
+      1 	note: 'OTModbus::Read_Scan'		id: '110626'		level: '10'
+      2 	note: 'OTModbus::Recon_Function'		id: '110612'		level: '10'
+      1 	note: 'OTModbus::Request_Flood'		id: '110613'		level: '11'
+      3 	note: 'OTModbus::Unauthorized_Master'		id: '110608'		level: '11'
+      2 	note: 'OTModbus::Unexpected_Read_Function'		id: '110609'		level: '8'
+      1 	note: 'OTModbus::Unit_ID_Scan'		id: '110607'		level: '10'
+      1 	note: 'OTModbus::Unknown_Read_Signature'		id: '110625'		level: '8'
+      1 	note: 'OTModbus::Unsafe_Setpoint'		id: '110604'		level: '15'
+      1 	note: 'OTModbus::Write_Burst'		id: '110624'		level: '12'
+      2 	note: 'OTModbus::Write_Cyclic'		id: '110605'		level: '13'
+      7 	note: 'OTModbus::Write_Setpoint'		id: '110601'		level: '14'
+      1 	note: 'OTModbus::Write_Unmapped'		id: '110623'		level: '12'
+
+# Après : règles de ce commit
+$ wazuh-logtest < notice.jsonl | grep -E "note:|id: .110|level:" | paste - - - | sort | uniq -c
+      1 	note: 'OTModbus::Engineering_Access_Unknown_Host'		id: '110617'		level: '13'
+      1 	note: 'OTModbus::Exception_Scan'		id: '110611'		level: '10'
+      3 	note: 'OTModbus::Invalid_Unit_ID'		id: '110606'		level: '8'
+      1 	note: 'OTModbus::Malformed_Frame'		id: '110621'		level: '12'
+     11 	note: 'OTModbus::Out_Of_Map_Read'		id: '110610'		level: '8'
+      1 	note: 'OTModbus::Read_Scan'		id: '110626'		level: '10'
+      2 	note: 'OTModbus::Recon_Function'		id: '110612'		level: '10'
+      1 	note: 'OTModbus::Request_Flood'		id: '110613'		level: '11'
+      3 	note: 'OTModbus::Unauthorized_Master'		id: '110608'		level: '11'
+      2 	note: 'OTModbus::Unexpected_Read_Function'		id: '110609'		level: '8'
+      1 	note: 'OTModbus::Unit_ID_Scan'		id: '110607'		level: '10'
+      1 	note: 'OTModbus::Unknown_Read_Signature'		id: '110625'		level: '8'
+      1 	note: 'OTModbus::Unsafe_Setpoint'		id: '110604'		level: '15'
+      1 	note: 'OTModbus::Write_Burst'		id: '110624'		level: '12'
+      2 	note: 'OTModbus::Write_Cyclic'		id: '110605'		level: '13'
+      7 	note: 'OTModbus::Write_Setpoint'		id: '110601'		level: '14'
+      1 	note: 'OTModbus::Write_Unmapped'		id: '110623'		level: '12'
+
+$ wazuh-logtest < notice.jsonl | grep "description.*D15"        # après
+	description: 'D15 Trame Modbus illisible, ecriture possible : Trame Modbus illisible entre 10.50.10.66 et 10.50.10.10 : Binpac exception: binpac exception: out_of_bound: WriteMultipleRegistersRequest:registers: 205 > 7'
+
+# Pourquoi : la trame illisible et la réponse d'OpenPLC, dans le journal de l'essai.
+# 04000001c8012c : écriture FC16 à l'adresse 1024, 1 registre, taille annoncée 200 octets (c8) au lieu de 2.
+# 1004000001 : « 1 registre écrit à l'adresse 1024 ». Aucune exception.
+$ grep trame-illisible essai.jsonl | head -1
+{"scenario": "trame-illisible", "ts": 1798189000.1907048, "port": 57561, "tid": 1, "unit": 1, "fc": 16, "donnees": "04000001c8012c", "reponse": "1004000001"}

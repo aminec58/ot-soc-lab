@@ -1,0 +1,270 @@
+# Image Alpine Linux, telechargee depuis https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/
+[PC Windows 2026-12-25 09:21:16] $ cd /c/LAB-OT/iso && ls -l --time-style=long-iso | tail -n +2 | cut -d" " -f5- && cat alpine-virt-3.25.1-x86_64.iso.sha256 && sha256sum -c alpine-virt-3.25.1-x86_64.iso.sha256
+71303168 2026-12-25 09:15 alpine-virt-3.25.1-x86_64.iso
+     870 2026-12-25 09:15 alpine-virt-3.25.1-x86_64.iso.asc
+      96 2026-12-25 09:15 alpine-virt-3.25.1-x86_64.iso.sha256
+898a1dbca84095f8d154feb34c190d2e7d0c158057bf4013b41b666212d57352  alpine-virt-3.25.1-x86_64.iso
+alpine-virt-3.25.1-x86_64.iso: OK
+
+# Cle publique officielle, prise sur https://www.alpinelinux.org/keys/ncopa.asc, dans un trousseau temporaire
+[PC Windows 2026-12-25 09:21:17] $ gpg --verify alpine-virt-3.25.1-x86_64.iso.asc alpine-virt-3.25.1-x86_64.iso; echo code $?
+gpg: Signature made Tue Dec 15 13:26:02 2026
+gpg:                using RSA key 0482D84022F52DF1C4E7CD43293ACD0907D9495A
+gpg: Good signature from "Natanael Copa <ncopa@alpinelinux.org>" [unknown]
+gpg: Signature notation: manu=2,2.5+1.12,2,2
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+Primary key fingerprint: 0482 D840 22F5 2DF1 C4E7  CD43 293A CD09 07D9 495A
+code 0
+
+# Etat avant installation (PC sur secteur, 98 %)
+RAM libre 2257 Mo a 09:12:26, 1250 Mo juste avant le demarrage de ot-test01 a 09:17:21 ; 110,4 Go libres sur C:
+
+# Fichier de reponses de setup-alpine
+KEYMAPOPTS=none
+HOSTNAMEOPTS=ot-test01
+DEVDOPTS=mdev
+INTERFACESOPTS="auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet dhcp
+"
+TIMEZONEOPTS="Europe/Paris"
+PROXYOPTS=none
+NTPOPTS=none
+APKREPOSOPTS="https://dl-cdn.alpinelinux.org/alpine/v3.25/main https://dl-cdn.alpinelinux.org/alpine/v3.25/community"
+USERSSHKEY="$(cat /root/cle.pub)"
+USEROPTS="-a -u labadmin"
+SSHDOPTS=openssh
+DISKOPTS="-m sys -s 256 /dev/sda"
+LBUOPTS=none
+APKCACHEOPTS=none
+
+# Script lance au premier demarrage de l'image
+#!/bin/sh
+# Installation sans surveillance de ot-test01. Journal sur le port serie.
+exec >/dev/ttyS0 2>&1 </dev/null
+fin() { echo "=== FIN code $1 $(date -u '+%F %TZ')"; sync; sleep 1; poweroff; }
+trap 'c=$?; trap - EXIT; fin $c' EXIT
+set -e
+echo "=== DEBUT $(date -u '+%F %TZ') Alpine $(cat /etc/alpine-release)"
+[ -b /dev/sda ] && [ "$(cat /sys/block/sda/size)" = 6291456 ]   # disque vide de 3 Go
+apk add --quiet ca-certificates-bundle
+export ERASE_DISKS=/dev/sda
+setup-alpine -e -f /root/reponses
+echo "=== REGLAGES"
+mount /dev/sda3 /mnt; mount /dev/sda1 /mnt/boot
+for d in dev proc sys; do mount --bind /$d /mnt/$d; done
+cp /etc/resolv.conf /mnt/etc/resolv.conf
+chroot /mnt apk add python3 doas open-vm-tools open-vm-tools-guestinfo open-vm-tools-timesync
+chroot /mnt rc-update add open-vm-tools default
+chroot /mnt rc-update add sshd default
+echo 'permit nopass labadmin' > /mnt/etc/doas.d/10-labadmin.conf
+rm -f /mnt/etc/doas.d/20-wheel.conf
+cat > /mnt/etc/ssh/sshd_config.d/10-lab.conf <<'F'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+AllowUsers labadmin
+F
+sed -i -E 's/^(root|labadmin):[^:]*:/\1:*:/' /mnt/etc/shadow   # aucun mot de passe valable
+cat > /mnt/etc/network/interfaces <<'F'
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet static
+	address 10.50.10.66/24
+F
+: > /mnt/etc/resolv.conf
+printf 'net.ipv6.conf.all.disable_ipv6 = 1\nnet.ipv6.conf.default.disable_ipv6 = 1\n' > /mnt/etc/sysctl.d/10-lab.conf
+install -m 755 /root/run.py /mnt/home/labadmin/run.py
+chroot /mnt chown labadmin:labadmin /home/labadmin/run.py
+echo "=== CONTROLES"
+chroot /mnt sha256sum /home/labadmin/run.py
+chroot /mnt python3 --version
+chroot /mnt ssh-keygen -A
+chroot /mnt ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+chroot /mnt sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractive|authenticationmethods|allowusers)'
+awk -F: '$1=="root"||$1=="labadmin"{print $1, ($2=="*"?"mot de passe verrouille":"A VERIFIER")}' /mnt/etc/shadow
+chroot /mnt apk list --installed 2>/dev/null | grep -E '^(python3|openssh-server|doas|open-vm-tools|linux-virt)-[0-9]'
+chroot /mnt rc-update show | grep -E 'sshd|open-vm|networking|sysctl'
+df -h /mnt | tail -1
+for d in sys proc dev boot; do umount /mnt/$d; done; umount /mnt
+
+# Creation de la VM : 1 vCPU, 512 Mo, disque de 3 Go, une carte en NAT
+Fichier .vmx utilise pour l'installation :
+[PC Windows 2026-12-25 09:21:17] $ grep -E "^(numvcpus|memsize|scsi0:0.fileName|sata0:.\.fileName|ethernet|tools.syncTime|guestOS|firmware)" /c/LAB-OT/ot-test01/ot-test01.vmx.installation
+guestOS = "other6xlinux-64"
+firmware = "bios"
+numvcpus = "1"
+memsize = "512"
+tools.syncTime = "TRUE"
+scsi0:0.fileName = "ot-test01.vmdk"
+sata0:0.fileName = "C:\LAB-OT\iso\alpine-virt-3.25.1-x86_64.iso"
+sata0:1.fileName = "reponses.iso"
+ethernet0.present = "TRUE"
+ethernet0.virtualDev = "vmxnet3"
+ethernet0.connectionType = "nat"
+ethernet0.addressType = "static"
+ethernet0.address = "[masqué]"
+ethernet0.pciSlotNumber = "192"
+
+vmrun -T ws start C:\LAB-OT\ot-test01\ot-test01.vmx nogui, a 09:17:21 : code 0
+
+# Journal d'installation, port serie de la VM (barres de progression retirees)
+ISOLINUX 6.04 6.04-pre1  Copyright (C) 1994-2015 H. Peter Anvin et al
+boot:
+=== DEBUT 2026-12-25 08:17:33Z Alpine 3.25.1
+[syncing disks...]
+ ALPINE LINUX INSTALL
+----------------------
+ Keymap
+--------
+[syncing disks...]
+ Hostname
+----------
+[syncing disks...]
+ Interface
+-----------
+udhcpc: started, v1.38.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting select for [masqué], server [masqué]
+udhcpc: lease of [masqué] obtained from [masqué], lease time 1800
+ Timezone
+----------
+ * Call to flock failed: Resource temporarily unavailable
+ * Seeding random number generator ...
+ * Saving 256 bits of creditable seed for next boot
+ [ ok ]
+ * Starting busybox acpid ...
+ [ ok ]
+ * Starting busybox crond ...
+ [ ok ]
+ Proxy
+-------
+ Network Time Protocol
+-----------------------
+ APK Mirror
+------------
+Updating repository indexes... [fetch https://dl-cdn.alpinelinux.org/alpine...][fetch https://dl-cdn.alpinelinux.org/alpine...]done.
+ User
+------
+(1/1) Installing doas (6.8.2-r8)
+Executing busybox-1.38.0-r9.trigger
+[syncing disks...]OK: 10.7 MiB in 29 packages
+passwd: password for labadmin changed by root
+[syncing disks...] *  service sshd added to runlevel default
+ * Caching service dependencies ...
+ [ ok ]
+ssh-keygen: generating new host keys: RSA ECDSA ED25519 MLDSA44-ED25519
+ * Starting sshd ...
+ [ ok ]
+ Disk & Install
+----------------
+[syncing disks...]Creating file systems...
+Installing system on /dev/sda3:
+/mnt/boot is device /dev/sda1
+[fetch https://dl-cdn.alpinelinux.org/alpine...][fetch https://dl-cdn.alpinelinux.org/alpine...]* creating /boot/initramfs-virt for 7.3.11-0-virt
+* /boot is device /dev/sda1
+Installation is complete. Please reboot.
+=== REGLAGES
+( 1/23) Installing libgcc (15.2.0-r9)
+( 2/23) Installing libffi (3.8.3-r0)
+( 3/23) Installing libintl (1.0-r0)
+( 4/23) Installing libmount (2.42.4-r3)
+( 5/23) Installing pcre2 (10.49-r0)
+( 6/23) Installing glib (2.90.2-r0)
+( 7/23) Installing libtirpc-conf (1.3.5-r1)
+( 8/23) Installing libtirpc-nokrb (1.3.5-r1)
+( 9/23) Installing open-vm-tools (13.0.0-r1)
+Executing open-vm-tools-13.0.0-r1.pre-install
+(10/23) Installing open-vm-tools-openrc (13.0.0-r1)
+(11/23) Installing open-vm-tools-guestinfo (13.0.0-r1)
+(12/23) Installing open-vm-tools-timesync (13.0.0-r1)
+(13/23) Installing libexpat (2.11.0-r0)
+(14/23) Installing libbz2 (1.0.8-r6)
+(15/23) Installing libstdc++ (15.2.0-r9)
+(16/23) Installing mpdecimal (4.0.1-r0)
+(17/23) Installing libpanelw (6.6_p20261114-r0)
+(18/23) Installing readline (8.3.3-r1)
+(19/23) Installing sqlite-libs (3.54.1-r1)
+(20/23) Installing python3 (3.14.11-r0)
+(21/23) Installing python3-pycache-pyc0 (3.14.11-r0)
+(22/23) Installing pyc (3.14.11-r0)
+(23/23) Installing python3-pyc (3.14.11-r0)
+Executing busybox-1.38.0-r13.trigger
+Executing glib-2.90.2-r0.trigger
+[syncing disks...]OK: 122.0 MiB in 83 packages
+ *  service open-vm-tools added to runlevel default
+ *  rc-update: sshd already installed in runlevel `default'; skipping
+=== CONTROLES
+aef9722fdd6543279e7faddab45584106714d42dad08c51b1acdbc250ff0434e  /home/labadmin/run.py
+Python 3.14.11
+256 SHA256:VkxpDQe+jWrmoP98KwESsap3f9qc5zyedL9UGtwZMIM root@ot-test01 (ED25519)
+=== FIN code 1 2026-12-25 08:18:00Z
+
+# Le code 1 final vient du dernier controle : grep cherchait les noms d'options en minuscules,
+# cette version de sshd les ecrit avec des majuscules. L'installation etait terminee. Controle refait ci-dessous.
+
+# Console serie retiree : le port serie n'existe plus apres l'installation
+[ot-test01 2026-12-25 09:20:25 CET] $ grep -n ttyS0 /etc/inittab; doas sed -i "s/^ttyS0/#ttyS0/" /etc/inittab; doas kill -HUP 1; grep -n ttyS0 /etc/inittab; cat /proc/cmdline
+16:#ttyS0::respawn:/sbin/getty -L 115200 ttyS0 vt100
+25:ttyS0::respawn:/sbin/getty -L 0 ttyS0 vt100
+16:#ttyS0::respawn:/sbin/getty -L 115200 ttyS0 vt100
+25:#ttyS0::respawn:/sbin/getty -L 0 ttyS0 vt100
+BOOT_IMAGE=vmlinuz-virt root=UUID=8d236f59-e229-43f7-b3bf-20bf7e0ff976 modules=sd-mod,usb-storage,ext4 quiet rootfstype=ext4 initrd=initramfs-virt
+
+# Systeme installe
+[ot-test01 2026-12-25 09:20:26 CET] $ cat /etc/alpine-release; uname -r; nproc; free -m; df -h / /boot
+3.25.1
+7.3.11-0-virt
+1
+              total        used        free      shared  buff/cache   available
+Mem:            215          85          96           0          33         122
+Swap:           256           0         256
+Filesystem                Size      Used Available Use% Mounted on
+/dev/sda3                 2.3G    114.1M      2.1G   5% /
+/dev/sda1               271.1M     29.2M    222.9M  12% /boot
+
+[ot-test01 2026-12-25 09:20:26 CET] $ apk list --installed 2>/dev/null | grep -E "^(python3|openssh-server|doas|open-vm-tools[a-z-]*|linux-virt)-[0-9]"
+doas-6.8.2-r8 x86_64 {doas} (ISC) [installed]
+linux-virt-7.3.11-r0 x86_64 {linux-lts} (GPL-2.0-only) [installed]
+open-vm-tools-13.0.0-r1 x86_64 {open-vm-tools} (LGPL-2.1-or-later) [installed]
+open-vm-tools-guestinfo-13.0.0-r1 x86_64 {open-vm-tools} (LGPL-2.1-or-later) [installed]
+open-vm-tools-openrc-13.0.0-r1 x86_64 {open-vm-tools} (LGPL-2.1-or-later) [installed]
+open-vm-tools-timesync-13.0.0-r1 x86_64 {open-vm-tools} (LGPL-2.1-or-later) [installed]
+openssh-server-10.6_p2-r0 x86_64 {openssh} (SSH-OpenSSH) [installed]
+python3-3.14.11-r0 x86_64 {python3} (PSF-2.0) [installed]
+
+[ot-test01 2026-12-25 09:20:26 CET] $ sha256sum ~/run.py; python3 --version
+aef9722fdd6543279e7faddab45584106714d42dad08c51b1acdbc250ff0434e  /home/labadmin/run.py
+Python 3.14.11
+
+[ot-test01 2026-12-25 09:20:26 CET] $ doas awk -F: "\$1==\"root\"||\$1==\"labadmin\"{print \$1, (\$2==\"*\"?\"mot de passe verrouille\":\"A VERIFIER\")}" /etc/shadow; doas awk -F: "\$2==\"\"" /etc/shadow | wc -l; wc -l < ~/.ssh/authorized_keys
+root mot de passe verrouille
+labadmin mot de passe verrouille
+0
+1
+
+[ot-test01 2026-12-25 09:20:26 CET] $ doas /usr/sbin/sshd -T | grep -iE "^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|authenticationmethods|allowusers|allowtcpforwarding)"
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowTcpForwarding no
+AllowUsers labadmin
+AuthenticationMethods publickey
+
+[ot-test01 2026-12-25 09:20:26 CET] $ rc-update show | grep -E "sshd|open-vm|networking|sysctl"; rc-status default | grep -E "sshd|open-vm"; doas netstat -lntup
+                 networking | boot
+              open-vm-tools |      default
+                       sshd |      default
+                     sysctl | boot
+ open-vm-tools                                                     [  started  ]
+ sshd                                                              [  started  ]
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      2833/sshd [listener
+tcp        0      0 :::22                   :::*                    LISTEN      2833/sshd [listener

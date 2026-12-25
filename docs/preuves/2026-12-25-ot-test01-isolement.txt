@@ -1,0 +1,272 @@
+# Passage de NAT a VMnet10, VM eteinte : une seule carte, 256 Mo, lecteurs et port serie retires
+# Avant le changement, 10.50.10.66 ne repondait pas au ping et n'avait pas d'adresse MAC connue (etat Incomplete).
+# VM demarree a 09:18:45.
+
+[ot-test01 2026-12-25 09:20:26 CET] $ ip addr
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000
+    link/loopback [masqué] brd [masqué]
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP qlen 1000
+    link/ether [masqué] brd [masqué]
+    inet 10.50.10.66/24 scope global eth0
+       valid_lft forever preferred_lft forever
+
+[ot-test01 2026-12-25 09:20:26 CET] $ ip route; ip -6 addr | wc -l; cat /etc/network/interfaces; grep -c nameserver /etc/resolv.conf; cat /proc/sys/net/ipv6/conf/all/disable_ipv6; ls /sys/class/net
+10.50.10.0/24 dev eth0 scope link  src 10.50.10.66
+0
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet static
+	address 10.50.10.66/24
+0
+1
+eth0
+lo
+
+[ot-test01 2026-12-25 09:20:26 CET] $ ping -c 2 -W 2 1.1.1.1; echo code $?
+PING 1.1.1.1 (1.1.1.1): 56 data bytes
+ping: sendto: Network unreachable
+code 1
+
+[ot-test01 2026-12-25 09:20:26 CET] $ ping -c 4 -W 2 10.50.10.10; echo code $?
+PING 10.50.10.10 (10.50.10.10): 56 data bytes
+64 bytes from 10.50.10.10: seq=0 ttl=42 time=2.246 ms
+64 bytes from 10.50.10.10: seq=1 ttl=42 time=0.711 ms
+64 bytes from 10.50.10.10: seq=2 ttl=42 time=1.030 ms
+64 bytes from 10.50.10.10: seq=3 ttl=42 time=0.693 ms
+
+--- 10.50.10.10 ping statistics ---
+4 packets transmitted, 4 packets received, 0% packet loss
+round-trip min/avg/max = 0.693/1.170/2.246 ms
+code 0
+
+[ot-test01 2026-12-25 09:20:29 CET] $ python3 ~/run.py lister; echo code $?
+ecriture-consigne     D03a  Write_Setpoint
+consigne-dangereuse   D03b  Unsafe_Setpoint, Write_Setpoint
+ecriture-deguisee     D10   Write_Setpoint
+ecriture-coil         D04   Write_Cyclic
+ecriture-hors-carte   D04b  Write_Unmapped
+rafale-ecritures      D04   Write_Burst, Write_Cyclic
+balayage-unit         D05   Invalid_Unit_ID, Unit_ID_Scan
+fonction-de-lecture   D07   Unexpected_Read_Function
+identification        D09   Recon_Function
+forme-inconnue        D08   Unknown_Read_Signature
+balayage-registres    D08   Out_Of_Map_Read, Read_Scan
+rafale-exceptions     D08b  Exception_Scan, Out_Of_Map_Read
+inondation            D11   Request_Flood
+trame-illisible       D15   Malformed_Frame
+acces-api             D13   Engineering_Access_Unknown_Host
+connexions-coupees    D12   conn.log : {'RSTO': 6}
+sessions-vides        D12   conn.log : {'SF': 14}
+
+A provoquer a la main, depuis une autre machine :
+  Polling_Silence     ot-hmi01 : arreter le service hmi-poller 10 s, puis le relancer
+  Polling_Too_Early   ot-hmi01 : lancer un second hmi_poller.py pendant 30 s
+  Heartbeat_Frozen    OpenPLC Editor : arreter le programme de l'automate
+  PLC_Restarted       OpenPLC Editor : relancer ce programme
+  Engineering_Access  EWS : ouvrir une session avec OpenPLC Editor
+code 0
+
+[ot-test01 2026-12-25 09:20:30 CET] $ vmware-toolbox-cmd timesync status; date; free -m
+sh: line 0: vmware-toolbox-cmd: Permission denied
+Fri Dec 25 09:20:30 CET 2026
+              total        used        free      shared  buff/cache   available
+Mem:            215          96          75           0          45         111
+Swap:           256           0         256
+
+# timesync demande les droits d'administration : refait avec doas a 09:25:12, plus bas
+
+# Horloge : ecart mesure depuis le PC, par une session SSH. La VM avait 0,66 s de retard au demarrage.
+2026-12-25 09:21:04 ecart VM - Windows : -462.5 ms (aller-retour 0.8 ms)
+2026-12-25 09:21:31 ecart VM - Windows : -349.6 ms (aller-retour 0.5 ms)
+2026-12-25 09:21:58 ecart VM - Windows : -247.6 ms (aller-retour 1.0 ms)
+2026-12-25 09:22:26 ecart VM - Windows : -190.5 ms (aller-retour 0.4 ms)
+2026-12-25 09:22:53 ecart VM - Windows : -133.4 ms (aller-retour 0.9 ms)
+2026-12-25 09:23:21 ecart VM - Windows : -102.8 ms (aller-retour 0.5 ms)
+2026-12-25 09:23:48 ecart VM - Windows : -73.0 ms (aller-retour 0.5 ms)
+2026-12-25 09:24:15 ecart VM - Windows : -55.7 ms (aller-retour 0.0 ms)
+2026-12-25 09:24:43 ecart VM - Windows : -42.1 ms (aller-retour 0.5 ms)
+Horloge de la sonde, meme mesure :
+2026-12-25 09:25:11 ecart sonde - Windows : -0.1 ms (aller-retour 0.6 ms)
+
+[ot-test01 2026-12-25 09:25:12 CET] $ doas vmware-toolbox-cmd timesync status; uptime; free -m; ip -br addr 2>/dev/null || ip addr | grep "inet "
+Enabled
+ 09:25:12 up 6 min,  0 users,  load average: 0.00, 0.00, 0.00
+              total        used        free      shared  buff/cache   available
+Mem:            215          86          84           0          45         122
+Swap:           256           0         256
+    inet 127.0.0.1/8 scope host lo
+    inet 10.50.10.66/24 scope global eth0
+
+# Vu par la sonde, depuis la reprise de l'automate a 09:15:42
+[soc-zeek01 2026-12-25 09:25:11 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\")|[.\"id.orig_h\",.func,.ts]|join(\" \")" | awk "{k=\$1\" \"\$2; n[k]++; if(\$3-t>m&&t){m=\$3-t}; if(!t)d=\$3; t=\$3} END{for(k in n)print n[k],k; printf \"de %s a %s, plus grand ecart entre deux requetes : %.3f s\n\", strftime(\"%T\",d), strftime(\"%T\",t), m}"
+570 10.50.10.20 READ_COILS
+627 10.50.10.20 READ_HOLDING_REGISTERS
+de 09:15:42 a 09:25:11, plus grand ecart entre deux requetes : 1.011 s
+
+[soc-zeek01 2026-12-25 09:25:11 CET] $ sudo cat /opt/zeek/logs/current/conn.log | jq -r "select(.\"id.orig_h\"==\"10.50.10.66\" or .\"id.resp_h\"==\"10.50.10.66\")|[(.ts|strflocaltime(\"%T\")),.\"id.orig_h\",.\"id.resp_h\",.\"id.resp_p\",.proto]|join(\" \")"; echo "connexions de 10.50.10.66 vers 502 ou 8443 : $(sudo cat /opt/zeek/logs/current/conn.log | jq -r "select(.\"id.orig_h\"==\"10.50.10.66\" and (.\"id.resp_p\"==502 or .\"id.resp_p\"==8443))|.uid" | wc -l)"
+09:19:42 10.50.10.1 10.50.10.66 137 udp
+09:20:08 10.50.10.1 10.50.10.66 22 tcp
+09:20:26 10.50.10.1 10.50.10.66 22 tcp
+09:20:26 10.50.10.1 10.50.10.66 22 tcp
+09:20:27 10.50.10.1 10.50.10.66 22 tcp
+09:20:31 10.50.10.1 10.50.10.66 22 tcp
+09:20:31 10.50.10.1 10.50.10.66 22 tcp
+09:19:42 10.50.10.66 10.50.10.1 3 icmp
+09:20:45 10.50.10.1 10.50.10.66 22 tcp
+09:20:48 10.50.10.1 10.50.10.66 22 tcp
+09:19:41 10.50.10.1 10.50.10.66 0 icmp
+09:21:01 10.50.10.1 10.50.10.66 22 tcp
+09:20:27 10.50.10.66 10.50.10.10 0 icmp
+09:21:28 10.50.10.1 10.50.10.66 22 tcp
+09:21:56 10.50.10.1 10.50.10.66 22 tcp
+09:22:23 10.50.10.1 10.50.10.66 22 tcp
+09:22:50 10.50.10.1 10.50.10.66 22 tcp
+09:23:18 10.50.10.1 10.50.10.66 22 tcp
+09:23:45 10.50.10.1 10.50.10.66 22 tcp
+09:24:12 10.50.10.1 10.50.10.66 22 tcp
+09:24:40 10.50.10.1 10.50.10.66 22 tcp
+connexions de 10.50.10.66 vers 502 ou 8443 : 0
+
+# Arret et snapshot. 1er essai : arret par vmrun refuse, snapshot pris VM allumee, donc remplace ensuite.
+# $v = vmrun.exe, $x = C:\LAB-OT\ot-test01\ot-test01.vmx
+[PC Windows 2026-12-25 09:25:12] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+1374
+
+[PC Windows 2026-12-25 09:25:14] PS> Select-String -Path $x -Pattern "^(memsize|numvcpus|ethernet\d|sata0:?\d?.present|serial0.present|tools.syncTime)" | ForEach-Object { $_.Line }
+numvcpus = "1"
+memsize = "256"
+tools.syncTime = "TRUE"
+sata0.present = "FALSE"
+sata0:0.present = "FALSE"
+sata0:1.present = "FALSE"
+serial0.present = "FALSE"
+ethernet0.present = "TRUE"
+ethernet0.virtualDev = "vmxnet3"
+ethernet0.connectionType = "custom"
+ethernet0.vnet = "VMnet10"
+ethernet0.addressType = "static"
+ethernet0.address = "[masqué]"
+ethernet0.pciSlotNumber = "192"
+
+[PC Windows 2026-12-25 09:25:14] PS> & $v -T ws stop $x soft; "code $LASTEXITCODE"
+Error: The VMware Tools are not running in the virtual machine: C:\LAB-OT\ot-test01\ot-test01.vmx
+code -1
+
+[PC Windows 2026-12-25 09:25:15] PS> & $v list
+Total running VMs: 5
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-test01\ot-test01.vmx
+
+[PC Windows 2026-12-25 09:25:15] PS> & $v -T ws snapshot $x propre; "code $LASTEXITCODE"
+code 0
+
+[PC Windows 2026-12-25 09:25:43] PS> & $v -T ws listSnapshots $x
+Total snapshots: 1
+propre
+
+[PC Windows 2026-12-25 09:25:44] PS> & $v list
+Total running VMs: 5
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-test01\ot-test01.vmx
+
+[PC Windows 2026-12-25 09:25:44] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+1334
+
+# 2e essai : arret par SSH, puis snapshot VM eteinte
+[ot-test01 2026-12-25 09:25:56 CET] $ doas poweroff; echo code $?
+code 0
+
+[PC Windows 2026-12-25 09:26:00] PS> & $v list
+Total running VMs: 4
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+
+[PC Windows 2026-12-25 09:26:01] PS> & $v -T ws deleteSnapshot $x propre; "code $LASTEXITCODE"
+code 0
+
+[PC Windows 2026-12-25 09:26:01] PS> & $v -T ws listSnapshots $x
+Total snapshots: 0
+
+[PC Windows 2026-12-25 09:26:02] PS> & $v -T ws snapshot $x propre; "code $LASTEXITCODE"
+code 0
+
+[PC Windows 2026-12-25 09:26:03] PS> & $v -T ws listSnapshots $x
+Total snapshots: 1
+propre
+
+[PC Windows 2026-12-25 09:26:03] PS> Get-ChildItem C:\LAB-OT\ot-test01 | Select-Object Name,Length | Format-Table -AutoSize
+Name                          Length
+----                          ------
+installation-serie.log         35662
+ot-test01-0.scoreboard          7271
+ot-test01-000001.vmdk         458752
+ot-test01-Snapshot2.vmsn       28189
+ot-test01.nvram                 8684
+ot-test01.scoreboard            7386
+ot-test01.vmdk             162136064
+ot-test01.vmsd                   418
+ot-test01.vmx                   2753
+ot-test01.vmx.installation      2522
+ot-test01.vmxf                   264
+reponses.iso                   59392
+vmware-0.log                  138217
+vmware.log                    126216
+
+[PC Windows 2026-12-25 09:26:03] PS> Select-String -Path C:\LAB-OT\ot-test01\ot-test01.vmsd -Pattern "snapshot0\.(displayName|type|filename)|numSnapshots" | ForEach-Object { $_.Line }
+snapshot0.filename = "ot-test01-Snapshot2.vmsn"
+snapshot0.displayName = "propre"
+snapshot.numSnapshots = "1"
+
+[PC Windows 2026-12-25 09:26:03] PS> & $v list
+Total running VMs: 4
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+
+[PC Windows 2026-12-25 09:26:04] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+1544
+
+# Vu par la sonde apres l'arret
+[soc-zeek01 2026-12-25 09:26:05 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\")|[.\"id.orig_h\",.func,.ts]|join(\" \")" | awk "{k=\$1\" \"\$2; n[k]++; if(\$3-t>m&&t){m=\$3-t}; if(!t)d=\$3; t=\$3} END{for(k in n)print n[k],k; printf \"de %s a %s, plus grand ecart entre deux requetes : %.3f s\n\", strftime(\"%T\",d), strftime(\"%T\",t), m}"
+623 10.50.10.20 READ_COILS
+686 10.50.10.20 READ_HOLDING_REGISTERS
+de 09:15:42 a 09:26:04, plus grand ecart entre deux requetes : 1.011 s
+
+[soc-zeek01 2026-12-25 09:26:05 CET] $ sudo cat /opt/zeek/logs/current/conn.log | jq -r "select(.\"id.orig_h\"==\"10.50.10.66\" or .\"id.resp_h\"==\"10.50.10.66\")|[(.ts|strflocaltime(\"%T\")),.\"id.orig_h\",.\"id.resp_h\",.\"id.resp_p\",.proto]|join(\" \")"; echo "connexions de 10.50.10.66 vers 502 ou 8443 : $(sudo cat /opt/zeek/logs/current/conn.log | jq -r "select(.\"id.orig_h\"==\"10.50.10.66\" and (.\"id.resp_p\"==502 or .\"id.resp_p\"==8443))|.uid" | wc -l)"
+09:19:42 10.50.10.1 10.50.10.66 137 udp
+09:20:08 10.50.10.1 10.50.10.66 22 tcp
+09:20:26 10.50.10.1 10.50.10.66 22 tcp
+09:20:26 10.50.10.1 10.50.10.66 22 tcp
+09:20:27 10.50.10.1 10.50.10.66 22 tcp
+09:20:31 10.50.10.1 10.50.10.66 22 tcp
+09:20:31 10.50.10.1 10.50.10.66 22 tcp
+09:19:42 10.50.10.66 10.50.10.1 3 icmp
+09:20:45 10.50.10.1 10.50.10.66 22 tcp
+09:20:48 10.50.10.1 10.50.10.66 22 tcp
+09:19:41 10.50.10.1 10.50.10.66 0 icmp
+09:21:01 10.50.10.1 10.50.10.66 22 tcp
+09:20:27 10.50.10.66 10.50.10.10 0 icmp
+09:21:28 10.50.10.1 10.50.10.66 22 tcp
+09:21:56 10.50.10.1 10.50.10.66 22 tcp
+09:22:23 10.50.10.1 10.50.10.66 22 tcp
+09:22:50 10.50.10.1 10.50.10.66 22 tcp
+09:23:18 10.50.10.1 10.50.10.66 22 tcp
+09:23:45 10.50.10.1 10.50.10.66 22 tcp
+09:24:12 10.50.10.1 10.50.10.66 22 tcp
+09:24:40 10.50.10.1 10.50.10.66 22 tcp
+09:25:12 10.50.10.1 10.50.10.66 22 tcp
+09:25:56 10.50.10.1 10.50.10.66 22 tcp
+connexions de 10.50.10.66 vers 502 ou 8443 : 0

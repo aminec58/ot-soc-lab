@@ -22,6 +22,20 @@ Mapping par défaut d'OpenPLC (identique v3/v4), unit ID 1.
 - Sous Editor v4, fixer `%QW` à 1024, `%MW` à 4 et `%QX` à 8 dans la configuration du serveur Modbus. Les segments se suivent : c'est la taille de `%QW` qui place `%MW0` à l'adresse 1024.
 - Plages servies : coils 0–7, HR 0–1027. Les HR 5–1023 sont exposés mais inutilisés par la station : l'IHM ne les lit jamais, une lecture y signale une énumération.
 
+## Ce que l'automate accepte
+
+Réponses d'OpenPLC v4 à `ot-test01`, une machine inconnue, [le 25/12/2026](preuves/2026-12-25-essai-rejeu.txt) :
+
+| Requête | Réponse |
+|---|---|
+| Écriture d'une consigne, d'un coil ou du HR 100, qui ne sert à rien | Acceptée |
+| FC22, FC23 (écritures moins courantes), FC43, FC8 | Acceptées |
+| Lecture des HR 100 à 199 | Acceptée |
+| FC2, FC4, ou adresse 5000 | Exception 0x02 |
+| Unit ID 2, 3 ou 4 | Exception 0x0B |
+
+L'automate ne filtre ni la machine ni la fonction : **seule la détection signale une écriture**.
+
 ## Conséquences pour la détection
 
 - **Coils 0–3 et HR 0–4** : sorties réécrites à chaque cycle de 100 ms. Une écriture n'a pas d'effet durable, mais reste anormale (station en lecture seule) : test, erreur de configuration ou reconnaissance.
