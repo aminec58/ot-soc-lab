@@ -2,7 +2,7 @@
 
 Ce que chaque règle détecte, avec quel scénario, et ce qui le prouve. La CI vérifie que les règles Zeek, les règles Wazuh, leurs niveaux et les noms des scénarios sont les mêmes ici et dans le code.
 
-**En bref.** 26 types d'alerte Zeek, plus 2 règles Wazuh sur `conn.log`. Sur les 26, 17 se sont déclenchées sur l'essai du vrai lab, dont 2 en direct, et 1 sur une vraie panne. Il en reste 8 à éprouver. Dans Kibana, sur le lab : `Unauthorized_Master` et `Write_Cyclic` ([capture](../siem/README.md#kibana--la-cellule-en-10-secondes)). Les règles Wazuh, elles, n'ont tourné qu'en conteneur.
+**En bref.** 26 types d'alerte Zeek, plus 2 règles Wazuh sur `conn.log`. Sur les 26, 17 se sont déclenchées sur l'essai du vrai lab, dont 2 en direct, et 2 sur une vraie panne, en direct aussi. Il en reste 7 à éprouver. Dans Kibana, sur le lab : `Unauthorized_Master`, `Write_Cyclic` ([capture](../siem/README.md#kibana--la-cellule-en-10-secondes)), `Polling_Silence` et `PLC_Restarted` ([panne du 25/12](preuves/2026-12-25-veille-et-reprise.txt)). Les règles Wazuh, elles, n'ont tourné qu'en conteneur.
 
 | ID | Alerte Zeek | Règle Wazuh (niveau) | ATT&CK | Scénario | Preuve | Délai |
 |---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Ce que chaque règle détecte, avec quel scénario, et ce qui le prouve. La CI v
 | D01, D04b | `Write_Unmapped` | 110623 (12) | T1692.001 | `ecriture-hors-carte` | Rejeu | 0 s |
 | D04 | `Write_Burst` | 110624 (12) | T0806 | `rafale-ecritures` | Rejeu | 1,8 s |
 | D02 | `Polling_Too_Early` | 110602 (10) | T0830, T0802 | À jouer depuis `ot-hmi01` | Synthétique | — |
-| D02 | `Polling_Silence` | 110603 (10) | T0815 | Mise en veille du PC, le 24/12 | Panne réelle | 5,8 s |
+| D02 | `Polling_Silence` | 110603 (10) | T0815 | Mise en veille du PC, les 24 et 25/12 | **Direct** | 3 s |
 | D02 | `Polling_Too_Slow` | 110630 (8) | T0815 | À jouer depuis `ot-hmi01` | Synthétique | — |
 | D05a | `Invalid_Unit_ID` | 110606 (8) | T0846 | `balayage-unit` | Rejeu | 0 s |
 | D05b | `Unit_ID_Scan` | 110607 (10) | T0846 | `balayage-unit` | Rejeu | 0,02 s |
@@ -28,7 +28,7 @@ Ce que chaque règle détecte, avec quel scénario, et ce qui le prouve. La CI v
 | D13 | `Engineering_Access_Unknown_Host` | 110617 (13) | T0886, T0843 | `acces-api` | Rejeu | 0,03 s |
 | D13 | `Engineering_Burst` | 110627 (10) | T0886 | Aucun | Synthétique | — |
 | D14a | `Heartbeat_Frozen` | 110618 (12) | T0858, T0816 | À jouer avec OpenPLC Editor | Synthétique | — |
-| D14b | `PLC_Restarted` | 110628 (12) | T0816, T0843 | À jouer avec OpenPLC Editor | Synthétique | — |
+| D14b | `PLC_Restarted` | 110628 (12) | T0816, T0843 | Redémarrage de l'automate, le 25/12 | **Direct** | Moins de 1 s |
 | D15 | `Malformed_Frame` | 110621 (12) | T0866 | `trame-illisible` | Rejeu | 0 s |
 | D17 | `Pump_Short_Cycling` | 110629 (12) | T0831 | À jouer avec OpenPLC Editor | Synthétique | — |
 | D18 | `Level_Frozen` | 110631 (12) | T0832 | À jouer avec OpenPLC Editor | Synthétique | — |
@@ -41,8 +41,7 @@ Techniques de MITRE ATT&CK for ICS v20.1. Le « pourquoi » de chaque règle est
 
 | Mot | Sens |
 |---|---|
-| **Direct** | Alerte écrite par le Zeek en service, sur le vrai lab : [sortie](preuves/2026-12-25-alerte-en-direct.txt) |
-| Panne réelle | Rejeu d'une capture où la panne a vraiment eu lieu : [sortie](preuves/2026-12-24-capture-24h-veille.txt) |
+| **Direct** | Alerte écrite par le Zeek en service, sur le vrai lab : [écriture](preuves/2026-12-25-alerte-en-direct.txt), [panne](preuves/2026-12-25-veille-et-reprise.txt) |
 | Rejeu | Écart joué sur le vrai lab, capture jugée après coup : [sortie](preuves/2026-12-25-essai-rejeu.txt) |
 | Conteneur | Vraies connexions de l'essai, lues par un Wazuh en conteneur : [sortie](preuves/2026-12-25-wazuh-d12-conn-reel.txt) |
 | Cellule simulée | Vraie session TLS, mais entre deux conteneurs : [sortie](preuves/2026-12-23-zeek-en-direct.txt) |
