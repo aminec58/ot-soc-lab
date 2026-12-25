@@ -62,7 +62,9 @@ export {
 		## D14a : le compteur de vie de l'automate n'avance plus.
 		Heartbeat_Frozen,
 		## D14b : le compteur de vie est reparti en arrière.
-		PLC_Restarted
+		PLC_Restarted,
+		## D17 : la pompe redémarre plus vite que le procédé ne le permet.
+		Pump_Short_Cycling
 	};
 
 	## Une lecture attendue : code fonction, adresse de départ, quantité.
@@ -89,6 +91,7 @@ export {
 	option setpoint_first: count = 1024;
 	option setpoint_value_max: count = 1000;
 	option heartbeat_reg: count = 4;
+	option pump_starts_reg: count = 2;
 	## Le compteur repasse à 0 après cette valeur.
 	option heartbeat_max_value: count = 9999;
 
@@ -100,6 +103,8 @@ export {
 	## Ne pas descendre sous 3 s : un saut d'horloge du PC hôte a déjà donné 2,74 s.
 	option silence_max: interval = 3sec;
 	option heartbeat_max: interval = 5sec;
+	## Écart le plus court mesuré entre deux démarrages : 118 s, sur 25 min de trafic réel.
+	option pump_cycle_min: interval = 90sec;
 
 	option burst_writes: count = 10;
 	option burst_window: interval = 10sec;
@@ -132,6 +137,14 @@ type Heartbeat: record {
 	since: time;
 };
 
+## Démarrages de la pompe, comptés par l'automate.
+type PumpStarts: record {
+	value: count;
+	last_read: time;
+	## Heure du dernier démarrage. Absente tant qu'aucun n'a été vu en direct.
+	since: time &optional;
+};
+
 ## Événements récents d'une source, pour une règle de comptage : clé -> dernière heure.
 type Window: record {
 	seen: table[string] of time;
@@ -148,6 +161,7 @@ redef record connection += {
 global polling: table[addr, addr] of Polling;
 # Dernières valeurs lues, par automate.
 global heartbeats: table[addr] of Heartbeat &read_expire=1day;
+global pump_starts: table[addr] of PumpStarts &read_expire=1day;
 global setpoints: table[addr, count] of count &read_expire=1day;
 
 global windows: table[Notice::Type, addr] of Window &read_expire=5min;
@@ -552,6 +566,48 @@ function check_restart(c: connection, plc: addr, value: count)
 	        $sub="T0816,T0843", $identifier=cat(plc), $suppress_for=10sec]);
 	}
 
+# --- D17 : cadence de la pompe --------------------------------------------------------
+#
+# Pourquoi : la cuve met environ deux minutes à se vider puis se remplir. Des
+# démarrages plus rapprochés veulent dire que la régulation a changé : consignes trop
+# proches ou programme remplacé. Ce signal vient du procédé : il reste visible si la
+# modification est passée par l'API chiffrée, sans aucune écriture Modbus.
+
+function check_pump_starts(c: connection, plc: addr, value: count)
+	{
+	local now = network_time();
+	if ( plc !in pump_starts )
+		{
+		pump_starts[plc] = PumpStarts($value=value, $last_read=now);
+		return;
+		}
+
+	local p = pump_starts[plc];
+	local blind = now - p$last_read >= silence_max;
+	p$last_read = now;
+	if ( value == p$value )
+		return;
+
+	# Un compteur qui recule vient d'un redémarrage de l'automate ou du rebouclage. Après
+	# un trou de lecture, l'heure du démarrage est inconnue : on attend le suivant.
+	local usable = value > p$value && ! blind;
+	local starts = usable ? value - p$value : 0;
+	p$value = value;
+	if ( ! usable )
+		{
+		delete p$since;
+		return;
+		}
+
+	if ( p?$since && now - p$since < starts * pump_cycle_min )
+		NOTICE([$note=Pump_Short_Cycling, $conn=c,
+		        $msg=fmt("Pompe de %s : %d demarrage(s) en %.0f s, minimum attendu %.0f s", plc,
+		                 starts, interval_to_double(now - p$since),
+		                 interval_to_double(starts * pump_cycle_min)),
+		        $sub="T0831", $identifier=cat(plc), $suppress_for=5min]);
+	p$since = now;
+	}
+
 event modbus_read_holding_registers_response(c: connection, headers: ModbusHeaders,
                                              registers: ModbusRegisters)
 	{
@@ -569,6 +625,8 @@ event modbus_read_holding_registers_response(c: connection, headers: ModbusHeade
 		local reg = start + i;
 		if ( is_setpoint(reg) )
 			setpoints[plc, reg] = v;
+		if ( reg == pump_starts_reg )
+			check_pump_starts(c, plc, v);
 
 		if ( reg != heartbeat_reg )
 			next;

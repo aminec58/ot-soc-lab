@@ -1,0 +1,19 @@
+# D12 sur les connexions du vrai essai. Date : 2026-12-25 09:18 UTC
+# Machine : conteneur de développement, image wazuh/wazuh-manager:4.14.1, hors du lab.
+# conn.jsonl : les 40 connexions vers 10.50.10.10 de conn.log (essai du 25/12), journal non publié.
+# Limite : wazuh-logtest lit les lignes à la suite. Il prouve le choix de la règle, pas le délai réel.
+
+$ jq -r 'select(."id.resp_p"==502)|select(.conn_state=="RSTO" or .orig_bytes==0)|[."id.orig_h",.conn_state,.orig_bytes]|@tsv' conn.jsonl | sort | uniq -c
+      6 10.50.10.66	RSTO	0
+     15 10.50.10.66	SF	0
+
+$ wazuh-logtest < conn.jsonl | grep -E "id: .110|level:" | paste - - | sort | uniq -c
+      1 	id: '110614'		level: '10'
+      1 	id: '110615'		level: '11'
+     18 	id: '110650'		level: '0'
+      6 	id: '110651'		level: '3'
+     14 	id: '110652'		level: '3'
+
+$ wazuh-logtest < conn.jsonl | grep "description.*D12"
+	description: 'D12 Balayage TCP de l'automate depuis 10.50.10.66'
+	description: 'D12 Saturation des sessions Modbus depuis 10.50.10.66'

@@ -50,7 +50,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 |---|---|---|
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [23 h de trafic mesurées](docs/preuves/2026-12-24-periodicite-24h.txt), 0 écriture ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | — |
 | **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; [tableau de bord](siem/README.md) prêt, essayé sur des données simulées |
-| **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts joués sur le vrai lab](docs/preuves/2026-12-25-essai-rejeu.txt) : 15 signalés par Zeek, 2 visibles seulement dans `conn.log` ; [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-seuils-50ms.txt), le tout en rejeu | Alertes en direct, puis dans le SIEM, dont une règle pour ces 2 écarts |
+| **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts joués sur le vrai lab](docs/preuves/2026-12-25-essai-rejeu.txt) : 15 signalés par Zeek, 2 visibles seulement dans `conn.log` ; [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-seuils-50ms.txt), le tout en rejeu | Alertes en direct, puis dans le SIEM. Pour ces 2 écarts, la règle Wazuh est [essayée en conteneur](docs/preuves/2026-12-25-wazuh-d12-conn-reel.txt) |
 | **4. Bonus IA** | Modèle [entraîné sur 23 h réelles](ml/README.md) : il manque [les écarts joués sur le vrai lab](docs/preuves/2026-12-25-ia-ecarts-reels.txt), les règles les voient | Confirmer sur un second essai |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
@@ -182,7 +182,7 @@ ot-soc-lab/
 │   ├── baseline.md         trafic de référence attendu, vérifications
 │   ├── glossaire.md        chaque sigle en mots simples
 │   ├── schema-logs.md      champs réels des journaux de la sonde
-│   ├── dossier-detection-v4.md  règles D01 à D16 : pourquoi, état, limites (brouillon)
+│   ├── dossier-detection-v4.md  règles D01 à D17 : pourquoi, état, limites (brouillon)
 │   ├── incidents-et-iec62443.md  cinq incidents réels face aux règles du lab
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── scripts/

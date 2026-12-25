@@ -41,12 +41,13 @@ class Trafic:
     """Polling de l'IHM, avec de vraies valeurs de registres."""
 
     def __init__(self, cycles=60, silence=None, retard=None, fige_a=None, trou=0,
-                 accelere=None, vie=lambda n: n):
+                 accelere=None, vie=lambda n: n, demarrages=lambda n: 3):
         self.c = Capture()
         self.ihm = Client(self.c, T0)
         self.a_faire = []  # echanges en plus : (instant, client, arguments)
         self.cycles, self.silence, self.retard = cycles, silence, retard
         self.trou, self.accelere = trou, accelere
+        self.demarrages = demarrages
         self.vie = vie if fige_a is None else lambda n: min(n, fige_a)
 
     def ajout(self, ts, *args, client=None, **kw):
@@ -70,7 +71,8 @@ class Trafic:
             evenements += [
                 (ts, self.ihm, (lecture(1, 0, 4), b"\x01\x01\x01"), {}),
                 (ts + 0.005, self.ihm,
-                 (lecture(3, 0, 5), reponse_fc3(500 + n, 20, 3, 1, self.vie(n))), {}),
+                 (lecture(3, 0, 5),
+                  reponse_fc3(500 + n % 400, 20, self.demarrages(n), 1, self.vie(n))), {}),
             ]
             if n % 10 == 0:
                 evenements.append((ts + 0.01, self.ihm,
@@ -226,6 +228,17 @@ SCENARIOS = {
     "rebouclage-pendant-silence": (
         lambda: Trafic(silence=30, trou=30, vie=lambda n: (9955 + n + 30 * (n >= 30)) % 10000),
         {"Polling_Silence": 1}),
+    # Cadence de la pompe (D17) : compteur de demarrages, 3 au depart.
+    "pompe-normale": (lambda: Trafic(cycles=300, demarrages=lambda n: 3 + n // 118), {}),
+    "pompe-trop-rapide": (lambda: Trafic(cycles=300, demarrages=lambda n: 3 + n // 60),
+                          {"Pump_Short_Cycling": 1}),
+    # Un demarrage a eu lieu pendant la coupure de l'IHM : son heure est inconnue.
+    "pompe-apres-coupure": (
+        lambda: Trafic(cycles=200, silence=60, trou=60, vie=lambda n: n + 60 * (n >= 60),
+                       demarrages=lambda n: 3 + (n >= 20) + (n >= 60) + (n >= 110)),
+        {"Polling_Silence": 1}),
+    "pompe-compteur-reboucle": (
+        lambda: Trafic(cycles=200, demarrages=lambda n: 9999 if n < 100 else 0), {}),
     # Plan d'ingenierie (D13)
     "api-machine-inconnue": (lambda: connexions_api(INTRUS, 1),
                              {"Engineering_Access_Unknown_Host": 1}),
