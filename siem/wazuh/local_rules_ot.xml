@@ -5,7 +5,7 @@
   produites par du trafic synthétique. Reste à valider sur le manager du lab.
 
   Source attendue : notice.log de la sonde, en JSON (log_format json dans ossec.conf). Les
-  règles 110614 et 110615 ont besoin en plus de conn.log.
+  règles 110614 et 110615 ont besoin en plus de conn.log, la 110641 de score.log (ml/).
 
   Identifiants 110600 à 110652. Non repris du dossier d'origine, voir docs/dossier-detection-v4.md :
   110619 et 110620 (agent sur l'automate, exclu), 110622 (artefacts de la sonde).
@@ -267,6 +267,22 @@
     <same_field>id.orig_h</same_field>
     <description>D12 Saturation des sessions Modbus depuis $(id.orig_h)</description>
     <group>ot_debit,T0814,</group>
+  </rule>
+
+  <!-- Le score de chaque minute reste au niveau 0 : seule l'anomalie interesse l'analyste. -->
+  <rule id="110640" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="type">^score$|^anomalie$</field>
+    <field name="seuil">\.+</field>
+    <description>Score du trafic Modbus</description>
+  </rule>
+
+  <!-- Niveau 7 : dit « inhabituel » sans nommer la cause. Jamais critique a lui seul. -->
+  <rule id="110641" level="7">
+    <if_sid>110640</if_sid>
+    <field name="type">^anomalie$</field>
+    <description>IA : $(message)</description>
+    <group>ot_anomalie,</group>
   </rule>
 
 </group>

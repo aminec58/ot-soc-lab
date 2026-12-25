@@ -10,6 +10,7 @@ Ce qu'il faut pour amener les journaux de la sonde dans le SIEM. **Elastic est e
 | [elastic/pipeline-ot-modbus.json](elastic/pipeline-ot-modbus.json) | Ingest pipeline `ot-modbus` | Elasticsearch 9.5.8 |
 | [elastic/modele-ot-modbus.json](elastic/modele-ot-modbus.json) | Index template `ot-modbus` | Elasticsearch 9.5.8 |
 | [elastic/pipeline-zeek-notice.json](elastic/pipeline-zeek-notice.json), [elastic/modele-zeek-notice.json](elastic/modele-zeek-notice.json) | Les mêmes, pour les alertes `notice.log` | Elasticsearch 9.5.8 |
+| [elastic/pipeline-ot-score.json](elastic/pipeline-ot-score.json), [elastic/modele-ot-score.json](elastic/modele-ot-score.json) | Les mêmes, pour le [score en continu](../ml/README.md#en-continu-sur-la-sonde), pas encore dans le lab | Elasticsearch 9.5.8 |
 | [elastic/tableau-de-bord-ot.ndjson](elastic/tableau-de-bord-ot.ndjson) | Kibana, « Saved objects », « Import » | Kibana 9.5.8 |
 
 L'agent Wazuh s'installe sur la sonde, **jamais sur l'automate** : il faudrait une route de la cellule OT vers le SOC.

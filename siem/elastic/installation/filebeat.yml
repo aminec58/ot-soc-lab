@@ -1,4 +1,4 @@
-# Sur la sonde soc-zeek01. Envoie deux journaux de Zeek vers Elasticsearch, rien d'autre.
+# Sur la sonde soc-zeek01. Envoie deux journaux de Zeek et le score du trafic vers Elasticsearch.
 #
 # Le SIEM n'est allume qu'a la demande. Zeek, lui, compresse ses journaux toutes les heures
 # dans logs/AAAA-MM-JJ/ : Filebeat lit donc aussi ces archives, pour rattraper son retard.
@@ -34,6 +34,18 @@ filebeat.inputs:
     ignore_older: 168h
     prospector.scanner:
       check_interval: 2s
+      fingerprint: {enabled: true, offset: 0, length: 64}
+    backoff.max: 2s
+
+  # Ecrit par ml/score_stream.py. Sans ce programme, le fichier manque et rien n'est envoye.
+  - type: filestream
+    id: ot-score
+    paths: [/var/log/ot-score/score.log*]
+    index: logs-ot.score-default
+    compression: auto
+    ignore_older: 168h
+    prospector.scanner:
+      check_interval: 5s
       fingerprint: {enabled: true, offset: 0, length: 64}
     backoff.max: 2s
 

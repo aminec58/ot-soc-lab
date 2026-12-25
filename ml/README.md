@@ -46,6 +46,32 @@ Un saut d'horloge du PC a touché 4 fenêtres. Elles sont retirées avec `--excl
 
 Comparaison complète avec les règles, délais et écarts jamais vus : [évaluation](../docs/ia-evaluation.md).
 
+## En continu, sur la sonde
+
+`score_stream.py` note le trafic au fil de l'eau avec la référence simple, la seule des deux méthodes qui voit les écarts. Quand le trafic devient inhabituel, il écrit une ligne avec les 3 variables les plus atypiques :
+
+> Trafic inhabituel vers 10.50.10.10 : ecritures 2 (normal 0), fonctions 4 (normal 2), signatures_inconnues 2 (normal 0)
+
+- **Zeek n'est pas ralenti.** Le programme lit son journal, rien de plus : priorité la plus basse, un dixième de processeur et 64 Mo au plus. Il n'a pas accès au réseau.
+- **Rien à installer** : Python seul. `profil-normal.json` contient les moyennes apprises sur les 23 h, écrites par `entrainer.py -o`.
+- **Pas d'alerte critique** : niveau 7 dans Wazuh, « signal » dans Kibana. Il dit « inhabituel », les règles disent pourquoi.
+- **Un score par minute, même sans anomalie.** Sinon, un programme arrêté ressemblerait à un trafic normal.
+
+[Essai hors du lab](../docs/preuves/2026-12-25-score-continu.txt), avec les journaux de l'essai du 25/12 rejoués en temps réel. **Pas encore installé sur la sonde.**
+
+```bash
+# Sur soc-elastic01 : l'index, et le droit d'y écrire
+sudo siem/elastic/installation/ajouter-score.sh
+# Sur soc-zeek01
+sudo install -D -m 644 -t /opt/ot-score ml/score_stream.py ml/fenetres.py ml/profil-normal.json
+sudo install -m 644 ml/service/ot-score.service /etc/systemd/system/
+sudo install -m 644 ml/service/ot-score.logrotate /etc/logrotate.d/ot-score
+sudo install -m 600 siem/elastic/installation/filebeat.yml /etc/filebeat/filebeat.yml
+sudo systemctl daemon-reload && sudo systemctl enable --now ot-score && sudo systemctl restart filebeat
+```
+
+Dans Kibana, Discover : `FROM logs-ot.score-default | WHERE event.kind == "signal"`.
+
 ## Ce que le modèle ne verra pas
 
 - Les connexions sans échange Modbus (D12) et l'accès à l'API 8443 (D13) : ils ne sont pas dans `modbus_detailed.log`.

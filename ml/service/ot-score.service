@@ -1,0 +1,41 @@
+# Sur la sonde soc-zeek01. Note le trafic Modbus en continu : ml/score_stream.py.
+#
+# Il ne fait que lire le journal de Zeek. Priorite la plus basse, un dixieme de processeur
+# et 64 Mo au plus : en cas de manque, c'est lui qui s'arrete, jamais Zeek.
+[Unit]
+Description=Score des anomalies Modbus (lab OT-SOC)
+After=zeek.service
+
+[Service]
+ExecStart=/usr/bin/python3 -B /opt/ot-score/score_stream.py /opt/ot-score/profil-normal.json \
+  /opt/zeek/logs/current/modbus_detailed.log \
+  --sortie /var/log/ot-score/score.log --etat /var/lib/ot-score/etat.json
+Restart=on-failure
+RestartSec=10
+
+# Utilisateur dedie, cree par systemd ; le groupe zeek donne la lecture des journaux.
+DynamicUser=yes
+User=ot-score
+SupplementaryGroups=zeek
+StateDirectory=ot-score
+LogsDirectory=ot-score
+
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=10%
+MemoryMax=64M
+MemorySwapMax=0
+OOMScoreAdjust=1000
+
+# Aucun acces au reseau : la cellule OT reste hors de portee.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

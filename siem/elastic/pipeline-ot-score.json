@@ -1,0 +1,23 @@
+{
+  "description": "Score du trafic Modbus, ecrit sur la sonde par ml/score_stream.py",
+  "processors": [
+    { "rename": { "field": "message", "target_field": "event.original", "ignore_missing": true,
+                  "if": "ctx.event?.original == null" } },
+    { "fingerprint": { "description": "Une fenetre renotee apres un redemarrage ne compte pas deux fois",
+                       "fields": ["event.original"], "target_field": "_id" } },
+    { "json": { "field": "event.original", "target_field": "ot.score" } },
+    { "date": { "field": "ot.score.ts", "target_field": "@timestamp", "formats": ["UNIX"] } },
+    { "set": { "field": "event.ingested", "value": "{{{_ingest.timestamp}}}" } },
+    { "rename": { "field": "ot.score.automate", "target_field": "destination.ip" } },
+    { "rename": { "field": "ot.score.score", "target_field": "ot.score.valeur" } },
+    { "rename": { "field": "ot.score.message", "target_field": "message", "ignore_missing": true } },
+    { "set": { "field": "event.kind", "value": "metric" } },
+    { "set": { "field": "event.kind", "value": "signal", "if": "ctx.ot.score.type == 'anomalie'" } },
+    { "remove": { "field": "ot.score.ts" } }
+  ],
+  "on_failure": [
+    { "set": { "field": "event.kind", "value": "pipeline_error" } },
+    { "append": { "field": "error.message",
+                  "value": "{{{ _ingest.on_failure_processor_type }}} : {{{ _ingest.on_failure_message }}}" } }
+  ]
+}
