@@ -45,6 +45,14 @@ Chaque indicateur affiche sa valeur attendue. Vert : conforme. Rouge : à expliq
 
 *Une seule écriture envoyée par `ot-test01` à 10 h 34. Zeek l'a signalée en direct ; Kibana, installé l'après-midi, l'a reprise dans les journaux.*
 
+**Une alerte arrive dans Kibana en 2 à 3 secondes.** Mesuré sur une vraie panne : le PC sort de veille à 15 h 22, l'automate ne répond plus, Zeek signale le silence et Kibana reçoit l'alerte 2,3 s plus tard.
+
+![Quatre alertes dans Kibana, avec l'heure de Zeek, l'heure d'arrivée et le délai](../docs/images/kibana-delai-alertes.jpg)
+
+*Les 430 s de la deuxième ligne sont la veille du PC : tout le lab dormait.*
+
+Les échanges Modbus suivent le même rythme : 2,5 s en médiane, 9,6 s au plus, sur 1 512 échanges en 12 minutes ([capture](../docs/images/kibana-delai-echanges.jpg)).
+
 | Panneau | Question | Un écart veut dire |
 |---|---|---|
 | Maîtres actifs | Qui parle à l'automate ? | 2 : un intrus. 0 : l'IHM ou la sonde est arrêtée |
@@ -58,6 +66,6 @@ Chaque indicateur affiche sa valeur attendue. Vert : conforme. Rouge : à expliq
 
 ## Reste à faire
 
-Mesurer le délai entre une alerte en direct et son arrivée dans Kibana. Puis Wazuh et TheHive.
+Retrouver dans Kibana les autres écarts, en direct. Puis Wazuh et TheHive.
 
 [Retour à la documentation](../docs/README.md)
