@@ -39,14 +39,14 @@ Le schéma (machines, adresses, sens des flux, état d'avancement) est dans le [
 
 ## Sonde Zeek (jalon 2)
 
-En service depuis le 23/12/2026, sauf l'export et les règles. Fichiers de configuration : [zeek/sonde](../zeek/sonde/README.md).
+En service depuis le 23/12/2026, règles et export depuis le 25/12. Fichiers de configuration : [zeek/sonde](../zeek/sonde/README.md).
 
 - VM `soc-zeek01` : Ubuntu Server 24.04, 2 vCPU, 1 Go RAM, 40 Go ; `mgmt0` pour la gestion, `ot-span` sur VMnet10 sans IP (promisc, `arp off`, GRO/LRO désactivés).
 - Zeek 9.0 LTS (paquet OBS `zeek-9.0`, préfixe `/opt/zeek`), zeekctl en standalone sur `ot-span`, `networks.cfg` = 10.50.10.0/24.
 - `local.zeek` : `policy/tuning/json-logs` (lu par Filebeat), `policy/protocols/modbus/known-masters-slaves` (known_modbus.log). `policy/protocols/modbus/track-memmap` reste désactivé : bruyant et inadapté à la détection d'écriture, voir [analyse des dossiers](analyse-dossiers.md).
 - ICSNPP-Modbus (CISA) via `zkg install icsnpp-modbus` : modbus_detailed.log (adresses, quantités, valeurs) + logs mask_write / read_write_multiple / read_device_identification.
 - Script de détection maison (jalon 3) → notice.log, paramétré par la baseline de l'IHM de référence.
-- Export : Filebeat envoie `modbus_detailed.log` et `notice.log` à Elasticsearch ([configuration](../siem/elastic/installation/README.md)), pas encore en service. Plus tard : agent Wazuh de la sonde lisant `notice.log`, règles locales, puis TheHive.
+- Export : Filebeat envoie `modbus_detailed.log` et `notice.log` à Elasticsearch ([configuration](../siem/elastic/installation/README.md)), en service depuis le 25/12/2026. Plus tard : agent Wazuh de la sonde lisant `notice.log`, règles locales, puis TheHive.
 - Horloge : synchro VMware Tools sur toutes les VMs (la cellule OT n'a pas de NTP). Écart mesuré entre les trois VMs : moins de 15 ms en régime établi, mais jusqu'à 134 ms après un démarrage. Attendre 5 minutes avant de mesurer ([mesures](preuves/2026-12-23-horloge-vms.txt)).
 - Baseline : 24 h de pcap sur `ot-span` (en cours, lancée le 23/12/2026), rejouée avec `zeek -Cr` pendant le développement des règles.
 

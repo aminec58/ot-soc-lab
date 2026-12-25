@@ -6,7 +6,7 @@
 
 ![La cellule industrielle à gauche : IHM, réseau, automate, cuve et pompe. À droite, la sonde Zeek reçoit une copie du trafic et la transmet au SIEM.](docs/illustrations/lab.png)
 
-*Le lab, de la station de pompage (à gauche) à la surveillance (à droite). Illustration simplifiée : tout tourne en machines virtuelles, et le raccordement au SIEM reste à faire.*
+*Le lab, de la station de pompage (à gauche) à la surveillance (à droite). Illustration simplifiée : tout tourne en machines virtuelles.*
 
 > **Cadre.** Projet personnel et **défensif**, 100 % isolé et simulé, sans aucune infrastructure réelle.
 > Le seul trafic anormal généré sert à valider les détections.
@@ -85,13 +85,13 @@ flowchart TB
     end
 
     OT -->|"copie passive<br/>sens unique"| ZEEK
-    ZEEK -.->|"modbus, conn, notice<br/>(Filebeat)"| ELASTIC
+    ZEEK -->|"modbus_detailed, notice<br/>(Filebeat)"| ELASTIC
     ZEEK -.->|"notice.log<br/>(agent de la sonde)"| WAZUH
 
     classDef service fill:#d1f0dc,stroke:#1a7f37,stroke-width:2px,color:#0b3d1c
     classDef prevu fill:#eaeef2,stroke:#6e7781,stroke-width:1px,stroke-dasharray:5 4,color:#24292f
-    class EWS,PLC,HMI,ZEEK service
-    class ELASTIC,WAZUH,HIVE,TEST prevu
+    class EWS,PLC,HMI,ZEEK,ELASTIC service
+    class WAZUH,HIVE,TEST prevu
     style OT fill:none,stroke:#1a7f37,stroke-width:2px
     style SOC fill:none,stroke:#6e7781,stroke-width:2px,stroke-dasharray:5 4
 ```

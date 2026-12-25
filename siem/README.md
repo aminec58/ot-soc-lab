@@ -1,8 +1,8 @@
 # SIEM : Wazuh et Elastic
 
-Ce qu'il faut pour amener les journaux de la sonde dans le SIEM. **Rien n'est encore déployé** : tout a été essayé dans des conteneurs, hors du lab. Première étape, Elastic : [installation](elastic/installation/README.md). Wazuh suivra, faute de mémoire sur le PC.
+Ce qu'il faut pour amener les journaux de la sonde dans le SIEM. **Elastic est en service** depuis le 25/12/2026, sur une VM allumée à la demande : [procédure](elastic/installation/README.md), [installation réelle](../docs/preuves/2026-12-25-siem-installation.txt). **Wazuh n'est pas déployé** : le PC n'a pas la mémoire pour les deux, ses règles n'ont tourné qu'en conteneur.
 
-| Fichier | Où il va | Essayé avec |
+| Fichier | Où il va | Version |
 |---|---|---|
 | [wazuh/agent-sonde.conf](wazuh/agent-sonde.conf) | `ossec.conf` de l'agent, sur la sonde | Wazuh 4.14.1 |
 | [wazuh/wazuh-agent-sonde.conf](wazuh/wazuh-agent-sonde.conf) | Complément systemd de l'agent, sur la sonde | Création du fichier vide seulement, pas le service |

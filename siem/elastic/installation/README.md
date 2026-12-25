@@ -61,6 +61,6 @@ sudo systemctl daemon-reload && sudo systemctl enable --now filebeat
 - **Clé de la sonde** : elle peut ajouter des lignes, ni les lire ni les effacer. Une sonde compromise ne peut donc pas nettoyer ses traces dans le SIEM.
 - **Kibana en HTTP, lecture sans mot de passe** : acceptable parce que ce réseau n'existe que dans le PC. À ne pas reproduire ailleurs.
 
-Essai complet hors du lab, avec les vrais journaux du 25/12 : [sortie](../../../docs/preuves/2026-12-25-siem-essai-installation.txt).
+Installation réelle dans le lab : [sortie](../../../docs/preuves/2026-12-25-siem-installation.txt). Essai préalable hors du lab : [sortie](../../../docs/preuves/2026-12-25-siem-essai-installation.txt).
 
 [Retour au SIEM](../../README.md)
