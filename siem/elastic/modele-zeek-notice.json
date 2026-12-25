@@ -1,0 +1,27 @@
+{
+  "index_patterns": ["logs-zeek.notice-*"],
+  "data_stream": {},
+  "priority": 500,
+  "template": {
+    "settings": { "index.default_pipeline": "zeek-notice", "index.number_of_replicas": 0 },
+    "lifecycle": { "data_retention": "365d" },
+    "mappings": {
+      "dynamic_templates": [
+        { "textes": { "match_mapping_type": "string",
+                      "mapping": { "type": "keyword", "ignore_above": 1024 } } }
+      ],
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "message": { "type": "text" },
+        "event": { "properties": {
+          "kind": { "type": "keyword" },
+          "ingested": { "type": "date" },
+          "original": { "type": "keyword", "index": false, "doc_values": false }
+        } },
+        "source": { "properties": { "ip": { "type": "ip" }, "port": { "type": "long" } } },
+        "destination": { "properties": { "ip": { "type": "ip" }, "port": { "type": "long" } } },
+        "error": { "properties": { "message": { "type": "text" } } }
+      }
+    }
+  }
+}

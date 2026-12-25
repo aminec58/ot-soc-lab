@@ -1,0 +1,57 @@
+# Sur la sonde soc-zeek01. Envoie deux journaux de Zeek vers Elasticsearch, rien d'autre.
+#
+# Le SIEM n'est allume qu'a la demande. Zeek, lui, compresse ses journaux toutes les heures
+# dans logs/AAAA-MM-JJ/ : Filebeat lit donc aussi ces archives, pour rattraper son retard.
+# Un fichier deja lu puis compresse garde la meme empreinte (ses 64 premiers octets
+# decompresses, ou figure l'heure a la microseconde) : il n'est pas relu.
+filebeat.inputs:
+  - type: filestream
+    id: zeek-modbus
+    paths:
+      - /opt/zeek/logs/current/modbus_detailed.log
+      - /opt/zeek/logs/20*/modbus_detailed.*.log.gz
+    index: logs-ot.modbus-default
+    compression: auto
+    harvester_limit: 2
+    ignore_older: 168h
+    close.reader.on_eof: false
+    prospector.scanner: &scanner
+      check_interval: 2s
+      fingerprint: {enabled: true, offset: 0, length: 64}
+    backoff.max: 2s
+
+  - type: filestream
+    id: zeek-notice
+    paths:
+      - /opt/zeek/logs/current/notice.log
+      - /opt/zeek/logs/20*/notice.*.log.gz
+    index: logs-zeek.notice-default
+    compression: auto
+    ignore_older: 168h
+    prospector.scanner: *scanner
+    backoff.max: 2s
+
+processors:
+  - drop_fields:
+      fields: [agent, ecs, host, input, log]
+      ignore_missing: true
+
+setup.ilm.enabled: false
+setup.template.enabled: false
+
+# Petite file d'attente : la sonde n'a que 1 Go de memoire.
+queue.mem:
+  events: 1024
+  flush: {min_events: 256, timeout: 1s}
+
+output.elasticsearch:
+  hosts: ["https://10.50.20.10:9200"]
+  ssl.certificate_authorities: [/etc/filebeat/http.crt]
+  api_key: "${ES_API_KEY}"  # keystore de Filebeat ; droit d'ajouter, ni lire ni effacer
+  preset: custom
+  bulk_max_size: 256
+  worker: 1
+  backoff.max: 30s
+
+logging.level: info
+logging.metrics.enabled: false

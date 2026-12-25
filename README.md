@@ -85,7 +85,7 @@ flowchart TB
     end
 
     OT -->|"copie passive<br/>sens unique"| ZEEK
-    ZEEK -.->|"modbus, conn, notice<br/>(Elastic Agent)"| ELASTIC
+    ZEEK -.->|"modbus, conn, notice<br/>(Filebeat)"| ELASTIC
     ZEEK -.->|"notice.log<br/>(agent de la sonde)"| WAZUH
 
     classDef service fill:#d1f0dc,stroke:#1a7f37,stroke-width:2px,color:#0b3d1c

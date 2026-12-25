@@ -17,7 +17,8 @@ Démarche, dans cet ordre : **baseline → règle Zeek → test → alerte véri
 | ot-test01 | 10.50.10.66 | Générateur d'écarts, hors whitelist |
 | EWS (PC hôte Windows) | 10.50.10.1 | OpenPLC Editor v4, connecté seulement en session d'ingénierie |
 | soc-zeek01 | 10.50.20.30 (gestion, `mgmt0`, VMnet11) | Sonde Zeek ; écoute passive de la cellule OT sur `ot-span`, sans IP |
-| Elastic / Wazuh / TheHive | 10.50.20.10 / .11 / .12 | SIEM existant, plage réelle à valider |
+| soc-elastic01 | 10.50.20.10 | Elasticsearch et Kibana 9.5.8, allumée à la demande |
+| Wazuh / TheHive | 10.50.20.11 / .12 | Prévus, pas installés |
 
 Cellule OT : 10.50.10.0/24 (VMnet10, sans passerelle ni DHCP). Zone SOC : 10.50.20.0/24. Schéma et choix : [docs/architecture.md](docs/architecture.md).
 

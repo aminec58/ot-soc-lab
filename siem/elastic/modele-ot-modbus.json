@@ -3,7 +3,8 @@
   "data_stream": {},
   "priority": 500,
   "template": {
-    "settings": { "index.default_pipeline": "ot-modbus" },
+    "settings": { "index.default_pipeline": "ot-modbus", "index.number_of_replicas": 0 },
+    "lifecycle": { "data_retention": "30d" },
     "mappings": {
       "dynamic_templates": [
         { "textes": { "match_mapping_type": "string",
@@ -14,6 +15,7 @@
         "event": { "properties": {
           "kind": { "type": "keyword" },
           "category": { "type": "keyword" },
+          "ingested": { "type": "date" },
           "original": { "type": "keyword", "index": false, "doc_values": false }
         } },
         "source": { "properties": { "ip": { "type": "ip" }, "port": { "type": "long" } } },
