@@ -2,7 +2,7 @@
 
 `run.py` provoque un écart à la fois depuis `ot-test01`, puis compare ce que Zeek a signalé à ce qui était attendu. Python 3 seul suffit : la cellule OT n'a pas Internet.
 
-> **État.** Essayé en entier dans une cellule simulée ([sorties](../../docs/preuves/2026-12-23-scenarios-cellule-simulee.txt)). Pas encore joué sur le vrai lab : `ot-test01` n'est pas installée.
+> **État.** Essayé en entier dans une cellule simulée ([sorties](../../docs/preuves/2026-12-23-scenarios-cellule-simulee.txt)). Pas encore joué sur le vrai lab : `ot-test01` est installée depuis le 25/12/2026, les essais restent à faire.
 
 ```bash
 python3 run.py lister                                # scénarios et notices attendues
@@ -18,17 +18,21 @@ python3 run.py verifier essai.jsonl notice.log conn.log
 | 2 | Lancement impossible, annulé, ou journal déjà existant |
 | 3 | Consignes non rétablies : lancer `run.py retablir` |
 
-## Installer ot-test01 sans manquer de mémoire
+## La VM ot-test01
 
-Prévu, pas encore fait. Le script n'a besoin que de Python 3 : Alpine Linux suffit, là où Ubuntu Server prendrait 1 Go.
+Alpine Linux 3.25.1 et Python 3, sur 256 Mo de mémoire : le script n'a besoin de rien d'autre, là où Ubuntu Server prendrait 1 Go. [Installation](../../docs/preuves/2026-12-25-ot-test01-installation.txt), [isolement](../../docs/preuves/2026-12-25-ot-test01-isolement.txt).
 
-| Étape | Mémoire de la VM |
-|---|---|
-| Installer Alpine et `python3`, avec une carte NAT temporaire | 512 Mo ([320 Mo exigés](https://wiki.alpinelinux.org/wiki/Requirements)) |
-| Retirer la carte NAT, garder VMnet10 seul, adresse 10.50.10.66/24, sans passerelle | 256 Mo ([128 Mo exigés](https://wiki.alpinelinux.org/wiki/Requirements)) |
-| Allumer la VM pour l'essai, l'éteindre ensuite | 256 Mo pendant 20 minutes |
+- **Installée hors de la cellule OT**, avec une carte NAT seule, remplacée ensuite par VMnet10. Elle n'a jamais relié Internet à l'automate.
+- **Sans passerelle ni DNS** : elle atteint 10.50.10.10, pas Internet. Accès par clé SSH seulement, aucun mot de passe valable.
+- **Éteinte en dehors des essais.** Un snapshot « propre », pris VM éteinte, permet de repartir de zéro.
 
-Le PC garde environ 1 Go libre. Avant d'allumer la VM, vérifier qu'il en reste au moins 600 Mo. Un PC à court de mémoire ralentit l'automate et fausse l'essai.
+Avant un essai :
+
+1. Vérifier que le PC est branché et qu'il reste au moins 600 Mo de mémoire. Un PC à court de mémoire ralentit l'automate et fausse l'essai.
+2. Allumer la VM et attendre 5 minutes : son horloge a 0,7 s de retard au démarrage, 42 ms après 6 minutes.
+3. Vérifier que l'IHM lit toujours l'automate.
+
+Après l'essai : `ssh labadmin@10.50.10.66 doas poweroff`. L'arrêt par `vmrun stop … soft` ne fonctionne pas sur cette VM.
 
 ## Garde-fous
 

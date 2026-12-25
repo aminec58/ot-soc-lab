@@ -68,7 +68,7 @@ flowchart TB
         EWS["<b>EWS</b> (hôte Windows)<br/>10.50.10.1<br/>OpenPLC Editor v4"]
         PLC["<b>ot-plc01</b> (automate)<br/>10.50.10.10<br/>OpenPLC Runtime v4"]
         HMI["<b>ot-hmi01</b> (IHM)<br/>10.50.10.20<br/>seul maître Modbus"]
-        TEST["<b>ot-test01</b> (prévu)<br/>10.50.10.66<br/>générateur d'écarts"]
+        TEST["<b>ot-test01</b><br/>10.50.10.66<br/>générateur d'écarts"]
         HMI -->|"Modbus/TCP 502<br/>lecture seule, FC1 et FC3"| PLC
         EWS -->|"HTTPS 8443<br/>session d'ingénierie"| PLC
         TEST -.->|"Modbus/TCP 502<br/>écarts de test"| PLC
