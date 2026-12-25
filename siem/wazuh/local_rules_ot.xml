@@ -203,6 +203,14 @@
     <group>ot_disponibilite,T0816,T0843,</group>
   </rule>
 
+  <!-- Niveau 12 : la regulation a change, peut-etre sans aucune ecriture Modbus visible. -->
+  <rule id="110629" level="12">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Pump_Short_Cycling$</field>
+    <description>D17 Cadence anormale de la pompe : $(msg)</description>
+    <group>ot_disponibilite,T0831,</group>
+  </rule>
+
   <!--
     D12 : connexions TCP sans échange Modbus, invisibles dans notice.log. L'événement parent
     est de niveau 0 : une connexion isolée ne crée pas d'alerte. conn.log n'est écrit qu'à la

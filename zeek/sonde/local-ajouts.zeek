@@ -5,3 +5,5 @@
 @load policy/protocols/modbus/known-masters-slaves
 # Paquets zkg : ICSNPP-Modbus (modbus_detailed.log)
 @load packages
+# Regles de detection du lab : zeek/ot-modbus-*.zeek, copies dans site/ot-soc/
+@load ./ot-soc/ot-modbus-lab

@@ -1,0 +1,255 @@
+# Regle D17 Pump_Short_Cycling, non fusionnee : depot ot-soc-lab, branche feat/cadence-pompe, commit a317cd65fda3873ce5824c3696d9922eb5274c1a
+# Rejeu hors ligne : copie de local.zeek sans les regles de main, Zeek en service inchange
+[soc-zeek01 2026-12-25 10:42:48 CET] $ sha256sum scripts/replay.sh zeek/*.zeek; sudo diff /opt/zeek/share/zeek/site/local.zeek site-rejeu/local.zeek; stat -c "%a %n" site-rejeu/local.zeek
+f0a0a77fff0d6925de9ee372d5622b860b97d2be04308b9a57a94a8c142a6c05  scripts/replay.sh
+8dab8518c509e5a0a7533dfdf217ce30d348f6ff98cb191afa4079e02535e766  zeek/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  zeek/ot-modbus-lab.zeek
+127d126
+< @load ./ot-soc/ot-modbus-lab
+600 site-rejeu/local.zeek
+
+# 1. Trafic normal de 23 h
+[soc-zeek01 2026-12-25 10:37:05 CET] $ cd ~/rejeu-a317cd6 && ZEEKPATH=/home/labadmin/rejeu-a317cd6/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g ~/rejeu-49ea634/propre-23h.pcap; echo code retour $?
+Capture   : propre-23h.pcap
+SHA-256   : 9171722b9fff467aebaf9bdb8cede93b55c31864b7726e6b85569a03512ce357
+Zeek      : 9.0.2
+Periode   : 2026-12-23T18:00:18Z a 2026-12-24T17:00:54Z
+
+Codes fonction (modbus.log)
+  91118 REQ READ_HOLDING_REGISTERS
+  91118 RESP READ_HOLDING_REGISTERS
+  82835 REQ READ_COILS
+  82835 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  82835 1 READ_COILS 0 4
+  82835 1 READ_HOLDING_REGISTERS 0 5
+   8283 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 6.07 ms, maximum 2.742 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     93 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.W0cF72V5Ct
+code retour 0
+fin 2026-12-25 10:38:11
+
+# 2. Essai des 17 scenarios
+[soc-zeek01 2026-12-25 10:37:03 CET] $ cd ~/rejeu-a317cd6 && ZEEKPATH=/home/labadmin/rejeu-a317cd6/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g ~/rejeu-0c752ba/essai.pcap; echo code retour $?
+Capture   : essai.pcap
+SHA-256   : d98d05fd14bbe772743e153b26b4d687ef6aec70f90c1c9b7a43181eae1d8d73
+Zeek      : 9.0.2
+Periode   : 2026-12-25T08:37:10Z a 2026-12-25T09:02:10Z
+
+Codes fonction (modbus.log)
+   1737 REQ READ_HOLDING_REGISTERS
+   1728 RESP READ_HOLDING_REGISTERS
+   1501 REQ READ_COILS
+   1501 RESP READ_COILS
+     13 REQ WRITE_SINGLE_COIL
+     13 RESP WRITE_SINGLE_COIL
+      9 RESP READ_HOLDING_REGISTERS_EXCEPTION
+      4 REQ WRITE_MULTIPLE_REGISTERS
+      4 RESP WRITE_MULTIPLE_REGISTERS
+      3 REQ WRITE_SINGLE_REGISTER
+      3 RESP WRITE_SINGLE_REGISTER
+      1 REQ DIAGNOSTICS
+      1 REQ ENCAP_INTERFACE_TRANSPORT
+      1 REQ MASK_WRITE_REGISTER
+      1 REQ READ_DISCRETE_INPUTS
+      1 REQ READ_INPUT_REGISTERS
+      1 REQ READ_WRITE_MULTIPLE_REGISTERS
+      1 RESP DIAGNOSTICS
+      1 RESP ENCAP_INTERFACE_TRANSPORT
+      1 RESP MASK_WRITE_REGISTER
+      1 RESP READ_DISCRETE_INPUTS_EXCEPTION
+      1 RESP READ_INPUT_REGISTERS_EXCEPTION
+      1 RESP READ_WRITE_MULTIPLE_REGISTERS
+
+Exceptions (modbus.log)
+      8 ILLEGAL_DATA_ADDRESS
+      3 GATEWAY_TARGET_DEVICE_FAILED_TO_RESPOND
+  total : 11
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+   1561 1 READ_HOLDING_REGISTERS 0 5
+   1501 1 READ_COILS 0 4
+    156 1 READ_HOLDING_REGISTERS 1024 4
+     13 1 WRITE_SINGLE_COIL 0 1
+      6 1 READ_HOLDING_REGISTERS 5000 1
+      3 1 WRITE_MULTIPLE_REGISTERS 1024 4
+      2 1 WRITE_SINGLE_REGISTER 1024 1
+      1 1 DIAGNOSTICS - -
+      1 1 ENCAP_INTERFACE_TRANSPORT - -
+      1 1 MASK_WRITE_REGISTER 1024 -
+      1 1 READ_DISCRETE_INPUTS 0 4
+      1 1 READ_HOLDING_REGISTERS 0 2
+      1 1 READ_HOLDING_REGISTERS 100 10
+      1 1 READ_HOLDING_REGISTERS 110 10
+      1 1 READ_HOLDING_REGISTERS 120 10
+      1 1 READ_HOLDING_REGISTERS 130 10
+      1 1 READ_HOLDING_REGISTERS 140 10
+      1 1 READ_HOLDING_REGISTERS 150 10
+      1 1 READ_HOLDING_REGISTERS 160 10
+      1 1 READ_HOLDING_REGISTERS 170 10
+      1 1 READ_HOLDING_REGISTERS 180 10
+      1 1 READ_HOLDING_REGISTERS 190 10
+      1 1 READ_INPUT_REGISTERS 0 1
+      1 1 READ_WRITE_MULTIPLE_REGISTERS - -
+      1 1 WRITE_MULTIPLE_REGISTERS 1024 1
+      1 1 WRITE_SINGLE_REGISTER 100 1
+      1 2 READ_HOLDING_REGISTERS 0 5
+      1 3 READ_HOLDING_REGISTERS 0 5
+      1 4 READ_HOLDING_REGISTERS 0 5
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.38 ms, maximum 1.002 s
+
+Anomalies de protocole (weird.log)
+      1 modbus_diag_unknown_request_subfunction
+
+Notices des regles OT (notice.log)
+     11 OTModbus::Out_Of_Map_Read
+      7 OTModbus::Write_Setpoint
+      3 OTModbus::Invalid_Unit_ID
+      3 OTModbus::Unauthorized_Master
+      2 OTModbus::Recon_Function
+      2 OTModbus::Unexpected_Read_Function
+      2 OTModbus::Write_Cyclic
+      1 OTModbus::Engineering_Access_Unknown_Host
+      1 OTModbus::Exception_Scan
+      1 OTModbus::Malformed_Frame
+      1 OTModbus::Read_Scan
+      1 OTModbus::Request_Flood
+      1 OTModbus::Unit_ID_Scan
+      1 OTModbus::Unknown_Read_Signature
+      1 OTModbus::Unsafe_Setpoint
+      1 OTModbus::Write_Burst
+      1 OTModbus::Write_Unmapped
+
+Autres notices de Zeek, sans effet sur le code retour
+      1 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.KONVN6NySE
+code retour 1
+fin 2026-12-25 10:37:05
+
+# Regles chargees dans les deux rejeux, notices comparees au rejeu du commit 0c752ba, cadence de la pompe, Zeek en service
+[soc-zeek01 2026-12-25 10:38:35 CET] $ jq -r .name /tmp/tmp.W0cF72V5Ct/loaded_scripts.log | grep -nE "ot-modbus|local.zeek|ot-soc"; echo ---; jq -r .name /tmp/tmp.KONVN6NySE/loaded_scripts.log | grep -nE "ot-modbus|local.zeek|ot-soc"
+535:/home/labadmin/rejeu-a317cd6/site-rejeu/local.zeek
+566:/home/labadmin/rejeu-a317cd6/zeek/ot-modbus-lab.zeek
+567:  /home/labadmin/rejeu-a317cd6/zeek/ot-modbus-detect.zeek
+---
+535:/home/labadmin/rejeu-a317cd6/site-rejeu/local.zeek
+566:/home/labadmin/rejeu-a317cd6/zeek/ot-modbus-lab.zeek
+567:  /home/labadmin/rejeu-a317cd6/zeek/ot-modbus-detect.zeek
+
+[soc-zeek01 2026-12-25 10:38:35 CET] $ for d in /tmp/tmp.wdMsYaWFk7 /tmp/tmp.KONVN6NySE; do jq -c "select(.note|startswith(\"OTModbus::\"))|[.ts,.note,.msg]" $d/notice.log | sort > /tmp/n-$(basename $d); done; wc -l /tmp/n-*; diff /tmp/n-tmp.wdMsYaWFk7 /tmp/n-tmp.KONVN6NySE && echo "40 notices identiques (heure, type, message)"; rm /tmp/n-*
+   40 /tmp/n-tmp.KONVN6NySE
+   40 /tmp/n-tmp.wdMsYaWFk7
+   80 total
+40 notices identiques (heure, type, message)
+
+[soc-zeek01 2026-12-25 10:38:35 CET] $ cd ~/rejeu-a317cd6 && sha256sum cadence.py && nice python3 cadence.py /tmp/tmp.W0cF72V5Ct/modbus_detailed.log
+b6cd5b830b4b856051cc4038e80b054a06bbdff156b3550ecf44ed46b39807bf  cadence.py
+82835 lectures, de 2026-12-23 19:00:18 a 2026-12-24 18:00:54, compteur 3 -> 623
+demarrages vus : 620, dont 0 hausse(s) de plus de 1 entre deux lectures
+reculs du compteur : 0
+lectures dans le desordre : 0
+trous de lecture de plus de 1,5 s : 2026-12-23 21:23:49 (2.742 s)
+619 ecarts entre demarrages (precision : environ 1 s) : plus court 121.0 s, median 123.0 s, plus long 189.0 s
+5 plus courts
+    121.0 s  2026-12-24 05:47:30 (n° 294) -> 2026-12-24 05:49:31 (n° 295)
+    121.0 s  2026-12-24 04:31:18 (n° 260) -> 2026-12-24 04:33:19 (n° 261)
+    121.0 s  2026-12-24 07:56:00 (n° 352) -> 2026-12-24 07:58:01 (n° 353)
+    121.0 s  2026-12-24 11:52:43 (n° 458) -> 2026-12-24 11:54:44 (n° 459)
+    121.0 s  2026-12-24 05:53:35 (n° 297) -> 2026-12-24 05:55:36 (n° 298)
+3 plus longs
+    188.0 s  2026-12-23 19:53:56 (n° 28) -> 2026-12-23 19:57:04 (n° 29)
+    188.0 s  2026-12-24 00:56:58 (n° 164) -> 2026-12-24 01:00:06 (n° 165)
+    189.0 s  2026-12-23 23:56:46 (n° 137) -> 2026-12-23 23:59:55 (n° 138)
+sous 90 s : 0  sous 100 s : 0  sous 110 s : 0
+ecart qui contient le saut d'horloge du 23/12 21:23:52
+    123.7 s  2026-12-23 21:23:49 (n° 68) -> 2026-12-23 21:25:53 (n° 69)
+
+[soc-zeek01 2026-12-25 10:38:35 CET] $ sudo cat /opt/zeek/logs/current/stats.log | jq -c "select(.ts>1798191400)|[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped,.pkts_link]"; sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\")|.ts" | awk "{if(t&&\$1-t>m)m=\$1-t; t=\$1} END{printf \"Zeek en service, plus grand ecart entre deux requetes : %.3f s\n\", m}"; sudo /opt/zeek/bin/zeekctl status; sudo sha256sum /opt/zeek/share/zeek/site/local.zeek; sudo cat /opt/zeek/logs/current/notice.log | grep -c OTModbus::
+["10:37:36",2170,0,2170]
+Zeek en service, plus grand ecart entre deux requetes : 1.008 s
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   73170  25 Dec 10:17:33
+8703a37b02315660a9c22a435ec2bac14645090b65bb6ffbcd2379109ff08b0e  /opt/zeek/share/zeek/site/local.zeek
+2
+
+# Zeek en service apres le rejeu
+[soc-zeek01 2026-12-25 10:42:47 CET] $ sudo cat /opt/zeek/logs/current/stats.log | jq -c "select(.ts>1798191100)|[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped,.pkts_link]"; sudo dmesg | grep -ci "out of memory"; free -m
+["10:32:36",1874,0,1872]
+["10:37:36",2170,0,2170]
+["10:42:36",1989,0,1989]
+0
+               total        used        free      shared  buff/cache   available
+Mem:             960         462         380           0         257         497
+Swap:           2047         133        1914
+
+[soc-zeek01 2026-12-25 10:42:47 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\" and .func==\"READ_COILS\" and .\"id.orig_h\"==\"10.50.10.20\" and .ts>1798191390)|.ts" | awk "{n++; if(t&&\$1-t>m)m=\$1-t; if(!d)d=\$1; t=\$1} END{printf \"FC1 de l IHM : %d de %s a %s (%.0f s), plus grand ecart %.3f s\n\", n, strftime(\"%T\",d), strftime(\"%T\",t), t-d, m}"; sudo cat /opt/zeek/logs/current/notice.log | jq -r .note | sort | uniq -c
+FC1 de l IHM : 377 de 10:36:30 a 10:42:46 (376 s), plus grand ecart 1.009 s
+      2 CaptureLoss::Too_Little_Traffic
+      1 OTModbus::Unauthorized_Master
+      1 OTModbus::Write_Cyclic
+
+# Memoire de la sonde pendant les rejeux
+10:37:03 RAM disponible 388 Mo, swap 39 Mo
+10:37:18 RAM disponible 309 Mo, swap 39 Mo
+10:37:33 RAM disponible 317 Mo, swap 39 Mo
+10:37:48 RAM disponible 26 Mo, swap 177 Mo
+10:38:03 RAM disponible 533 Mo, swap 136 Mo
+
+# Script d'analyse cadence.py
+"""Demarrages de pompe (HR 2) lus par l'IHM : FC3 adresse 0 quantite 5, reponses appariees."""
+import json, statistics, sys, time
+
+h = lambda t: time.strftime("%F %T", time.localtime(t))
+L, neg = [], []
+for l in open(sys.argv[1]):
+    if '"quantity":5' not in l:
+        continue
+    d = json.loads(l)
+    if (d["id.orig_h"], d.get("func"), d.get("address"), d.get("quantity")) != (
+        "10.50.10.20", "READ_HOLDING_REGISTERS", 0, 5) or not d.get("matched"):
+        continue
+    L.append((d["ts"], d["response_values"][2]))
+brut = L[:]
+neg = [(a, b) for a, b in zip(brut, brut[1:]) if b[0] < a[0]]
+L.sort()
+trous = [(a[0], b[0] - a[0]) for a, b in zip(L, L[1:]) if b[0] - a[0] > 1.5]
+reculs = [(a, b) for a, b in zip(L, L[1:]) if b[1] < a[1]]
+sauts = [(a, b) for a, b in zip(L, L[1:]) if b[1] > a[1] + 1]
+D = [(b[0], b[1]) for a, b in zip(L, L[1:]) if b[1] > a[1]]
+E = [(b[0] - a[0], a[0], b[0], a[1], b[1]) for a, b in zip(D, D[1:])]
+print(f"{len(L)} lectures, de {h(L[0][0])} a {h(L[-1][0])}, compteur {L[0][1]} -> {L[-1][1]}")
+print(f"demarrages vus : {len(D)}, dont {len(sauts)} hausse(s) de plus de 1 entre deux lectures")
+print(f"reculs du compteur : {len(reculs)}", *[f"  {h(b[0])} {a[1]} -> {b[1]}" for a, b in reculs])
+print(f"lectures dans le desordre : {len(neg)}")
+print("trous de lecture de plus de 1,5 s :", *([f"{h(t)} ({e:.3f} s)" for t, e in trous] or ["aucun"]))
+S = sorted(e[0] for e in E)
+print(f"{len(E)} ecarts entre demarrages (precision : environ 1 s) : plus court {S[0]:.1f} s, median {statistics.median(S):.1f} s, plus long {S[-1]:.1f} s")
+for nom, liste in (("5 plus courts", sorted(E)[:5]), ("3 plus longs", sorted(E)[-3:])):
+    print(nom)
+    for e, a, b, x, y in liste:
+        print(f"  {e:7.1f} s  {h(a)} (n° {x}) -> {h(b)} (n° {y})")
+print("sous 90 s :", sum(e < 90 for e in S), " sous 100 s :", sum(e < 100 for e in S), " sous 110 s :", sum(e < 110 for e in S))
+t = time.mktime(time.strptime("2026-12-23 21:23:52", "%Y-%m-%d %H:%M:%S"))
+print("ecart qui contient le saut d'horloge du 23/12 21:23:52")
+for e, a, b, x, y in E:
+    if a <= t + 1 and b >= t - 1:
+        print(f"  {e:7.1f} s  {h(a)} (n° {x}) -> {h(b)} (n° {y})")

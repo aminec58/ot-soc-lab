@@ -280,6 +280,7 @@ A provoquer a la main, depuis une autre machine :
   Polling_Too_Early   ot-hmi01 : lancer un second hmi_poller.py pendant 30 s
   Heartbeat_Frozen    OpenPLC Editor : arreter le programme de l'automate
   PLC_Restarted       OpenPLC Editor : relancer ce programme
+  Pump_Short_Cycling  OpenPLC Editor : rapprocher sp_bas de sp_haut, puis remettre 300
   Engineering_Access  EWS : ouvrir une session avec OpenPLC Editor"""
 
 

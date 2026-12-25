@@ -1,10 +1,10 @@
 # Dossier de détection OpenPLC v4
 
-Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, et l'état de chacune.
+Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, une ajoutée (D17), et l'état de chacune.
 
 > **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 23 h de trafic réel](preuves/2026-12-24-rejeu-regles-24h.txt), ni sur les [600 cycles de référence](preuves/2026-12-24-rejeu-regles-600-cycles.txt). Sur la suite de la capture, `Polling_Silence` signale la vraie panne causée par la mise en veille du PC. L'alerte ne se répète pas pendant les 2 h de panne. Même résultat [avec la tolérance de D02 resserrée](preuves/2026-12-24-rejeu-seuils-50ms.txt) (voir [Seuils](#seuils)).
 >
-> **Écarts joués sur le vrai lab le 25/12/2026** depuis `ot-test01` : [17 scénarios, 0 écart avec l'attendu](preuves/2026-12-25-essai-rejeu.txt). Quinze lèvent une notice ; les deux de D12 ne se voient que dans `conn.log`. La détection est prouvée en rejouant la capture, pas encore en direct. Les règles Wazuh sont testées avec un Wazuh 4.14.1 en conteneur, pas sur le manager du lab.
+> **Écarts joués sur le vrai lab le 25/12/2026** depuis `ot-test01` : [17 scénarios, 0 écart avec l'attendu](preuves/2026-12-25-essai-rejeu.txt). Quinze lèvent une notice ; les deux de D12 ne se voient que dans `conn.log`. Ces résultats viennent du rejeu de la capture. **En direct**, une écriture sur un coil est [signalée 0,35 s plus tard](preuves/2026-12-25-alerte-en-direct.txt), après [11 minutes de trafic normal sans alerte](preuves/2026-12-25-regles-en-direct.txt). Les règles Wazuh sont testées avec un Wazuh 4.14.1 en conteneur, pas sur le manager du lab.
 
 | Fichier | Rôle |
 |---|---|
@@ -45,6 +45,7 @@ Techniques vérifiées dans MITRE ATT&CK for ICS v20.1.
 | D14a | Heartbeat figé | L'automate répond, mais son programme n'avance plus | `Heartbeat_Frozen` | T0858, T0816 | 12 |
 | D14b | Heartbeat qui recule, hors rebouclage 9999 → 0 | Le programme a redémarré : arrêt, ou programme remplacé | `PLC_Restarted` | T0816, T0843 | 12 |
 | D15 | Trame Modbus illisible | Exploit, ou tentative d'aveugler la sonde. L'automate peut accepter une écriture que Zeek ne sait pas lire | `Malformed_Frame` | T0866 | 12 |
+| D17 | Pompe qui redémarre trop vite | La cuve met environ deux minutes à se vider puis se remplir. Plus vite, la régulation a changé, même sans écriture Modbus visible | `Pump_Short_Cycling` | T0831 | 12 |
 
 ## Ce qui a été corrigé
 
@@ -89,6 +90,7 @@ Mesures : [23 h de trafic normal](preuves/2026-12-24-periodicite-24h.txt), 82 83
 |---|---|---|
 | Requête trop tôt | 50 ms avant l'heure (150 ms auparavant) | L'intervalle le plus court mesuré est de 0,983 s : la limite de 0,950 s laisse une marge. Un logiciel qui remplace l'IHM et lit toutes les 0,93 s [est maintenant vu](preuves/2026-12-24-seuils-periodicite.txt) |
 | Silence | 3 s, inchangé | Un saut d'horloge du PC hôte a donné 2,74 s sans requête perdue. Plus bas, il lèverait une fausse alerte |
+| Cadence de la pompe (D17) | 90 s entre deux démarrages | Écart le plus court : [121 s sur 23 h de trafic normal](preuves/2026-12-25-rejeu-d17.txt), sans aucune notice. Pendant l'essai, [118 s](preuves/2026-12-25-cadence-pompe.txt) : une consigne modifiée avait avancé un démarrage. Le déclenchement n'est vérifié que sur du trafic synthétique |
 | Rafales, balayages, inondation | Inchangés | Aucune notice en 23 h. [Franchis comme prévu](preuves/2026-12-25-essai-rejeu.txt) pendant l'essai, dont les scénarios visent juste au-dessus du seuil |
 
 ## Limites connues
@@ -98,8 +100,8 @@ Mesures : [23 h de trafic normal](preuves/2026-12-24-periodicite-24h.txt), 82 83
 - **Contenu de 8443 illisible** : la sonde voit la session TLS, pas l'envoi d'un programme.
 - **IHM usurpée** : D06 ne voit rien si l'attaquant prend l'adresse de l'IHM. D01, D02 et D08 restent actives.
 - **IHM absente dès le départ** : la règle de silence a besoin d'avoir vu au moins une requête FC1.
-- **Remplacement d'une consigne par l'API 8443** : aucune requête Modbus, donc aucune notice d'écriture.
-- **D12** : il faut transmettre `conn.log` à Wazuh en plus de `notice.log`.
+- **Remplacement d'une consigne par l'API 8443** : aucune requête Modbus, donc aucune notice d'écriture. D17 le voit si la pompe s'emballe, pas si la modification est plus discrète.
+- **D12** : il faut transmettre `conn.log` à Wazuh en plus de `notice.log`. Les deux règles [se déclenchent sur les connexions du vrai essai](preuves/2026-12-25-wazuh-d12-conn-reel.txt), dans un Wazuh en conteneur.
 
 ## Contrôler la baseline avec `jq`
 
@@ -118,7 +120,7 @@ jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | 
 
 ## Reste à valider
 
-1. L'alerte en direct : règles chargées dans le Zeek en service. L'essai du 25/12/2026 a été jugé en rejeu. Restent aussi les cinq notices qu'`ot-test01` ne peut pas provoquer, comme le silence de l'IHM ([scénarios](../tests/scenarios/README.md)).
+1. Les autres écarts en direct : seul `ecriture-coil` l'a été. D17 n'est pas encore chargée dans le Zeek en service. Restent aussi les six notices qu'`ot-test01` ne peut pas provoquer, comme le silence de l'IHM ([scénarios](../tests/scenarios/README.md)).
 2. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
 3. Nombre de connexions 8443 ouvertes par l'Editor pendant une intervention normale. Le seuil de `Engineering_Burst`, 20 en 60 s, est provisoire : si l'Editor en ouvre davantage, il faudra le relever.
 4. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.

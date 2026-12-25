@@ -1,0 +1,33 @@
+# Pourquoi 90 s, puis la règle D17 essayée. Date : 2026-12-25 09:18 UTC
+# Machine : conteneur de développement, hors du lab.
+
+# 1. Mesure : trafic réel de l'essai du 25/12, 25 min, journal ICSNPP de la sonde (non publié).
+$ jq -r 'select(."id.orig_h"=="10.50.10.20" and .address==0 and .quantity==5 and .matched)|[.ts,.response_values[2]]|@tsv' modbus_detailed.log | awk 'p!=""&&$2!=p{if(t)printf "%d demarrage(s), %.0f s apres le precedent\n",$2-p,$1-t;t=$1}{p=$2}'
+1 demarrage(s), 128 s apres le precedent
+1 demarrage(s), 118 s apres le precedent
+1 demarrage(s), 122 s apres le precedent
+1 demarrage(s), 122 s apres le precedent
+1 demarrage(s), 121 s apres le precedent
+1 demarrage(s), 122 s apres le precedent
+1 demarrage(s), 122 s apres le precedent
+1 demarrage(s), 122 s apres le precedent
+1 demarrage(s), 125 s apres le precedent
+1 demarrage(s), 147 s apres le precedent
+
+# 2. Règles sur du trafic synthétique, Zeek 9.0.2 en conteneur. Extrait : lignes « pompe ».
+#    pompe-trop-rapide : un démarrage toutes les 60 s ; pompe-normale : toutes les 118 s.
+$ python3 -m unittest tests/test_zeek_detect.py | grep pompe
+  pompe-normale                  aucune notice
+  pompe-trop-rapide              {'Pump_Short_Cycling': 1}
+  pompe-apres-coupure            {'Polling_Silence': 1}
+  pompe-compteur-reboucle        aucune notice
+Ran 3 tests in 6.518s
+
+OK
+
+$ jq -r .msg notice.log        # pompe-trop-rapide
+Pompe de 10.50.10.10 : 1 demarrage(s) en 60 s, minimum attendu 90 s
+
+# 3. wazuh-logtest 4.14.1 en conteneur, échantillon de siem/wazuh/samples/notice.jsonl
+$ wazuh-logtest < notice.jsonl | grep -E "note:|id: .110|level:" | paste - - - | grep Pump
+	note: 'OTModbus::Pump_Short_Cycling'		id: '110629'		level: '12'

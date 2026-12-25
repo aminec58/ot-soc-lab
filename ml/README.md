@@ -17,6 +17,7 @@ python3 ml/entrainer.py normal.csv --test test.csv --exclure 1798057432 -o model
 2. Chaque fenêtre est décrite par 11 variables lisibles par un analyste : nombre de maîtres, d'écritures, d'exceptions, rythme FC1, etc. La liste, avec l'intérêt de chacune, est en tête de `fenetres.py`. Ni adresse IP ni heure : le modèle apprendrait le lab par cœur.
 3. Deux détecteurs apprennent le trafic normal : une **référence** (écart à la moyenne, en écarts-types) et une **Isolation Forest**.
 4. Le seuil vient d'un budget de fausses alertes par jour, fixé avant de regarder les scénarios.
+5. Chaque détecteur est entraîné deux fois : le script s'arrête si les scores diffèrent ([sortie](../docs/preuves/2026-12-25-ia-reproductible.txt)).
 
 **Étiquettes.** Chaque requête du journal de [run.py](../tests/scenarios/README.md) est retrouvée dans les journaux par port source, transaction et heure. On n'étiquette donc pas une plage horaire au hasard.
 

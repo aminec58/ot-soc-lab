@@ -1,0 +1,108 @@
+# Alerte en direct : un scenario, ecriture-coil, joue une fois depuis ot-test01
+# 5. Demarrage de ot-test01, horloges et lancement
+[PC Windows 2026-12-25 10:28:48] $ vmrun -T ws start ot-test01.vmx nogui
+code 0
+
+2026-12-25 10:34:31 ecart VM - Windows : -24.5 ms (aller-retour 1.1 ms)
+2026-12-25 10:34:34 ecart sonde - Windows : -0.1 ms (aller-retour 1.1 ms)
+
+[ot-test01 2026-12-25 10:34:34 CET] $ uptime; sha256sum ~/run.py; ls ~; python3 run.py lancer --help; python3 run.py lister | grep -E "ecriture-coil"; ip -o -4 addr show
+ 10:34:34 up 5 min,  0 users,  load average: 0.00, 0.00, 0.00
+aef9722fdd6543279e7faddab45584106714d42dad08c51b1acdbc250ff0434e  /home/labadmin/run.py
+essai.jsonl
+lancer.txt
+run.py
+usage: run.py lancer [-h] --journal JOURNAL [--pause PAUSE] [scenario ...]
+
+positional arguments:
+  scenario           tous par defaut
+
+options:
+  -h, --help         show this help message and exit
+  --journal JOURNAL  fichier a creer (JSONL)
+  --pause PAUSE      secondes entre deux scenarios
+ecriture-coil         D04   Write_Cyclic
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+2: eth0    inet 10.50.10.66/24 scope global eth0\       valid_lft forever preferred_lft forever
+
+[soc-zeek01 2026-12-25 10:34:35 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.response_values]" | tail -1; echo "notices OTModbus : $(sudo cat /opt/zeek/logs/current/notice.log | grep -c OTModbus::)"
+["2026-12-25 10:34:32",[300,800,100,950]]
+notices OTModbus : 0
+
+[ot-test01 2026-12-25 10:34:48 CET] $ echo oui | python3 run.py lancer --journal essai-direct.jsonl ecriture-coil; echo code $?; cat essai-direct.jsonl
+1 scenario(s) vers 10.50.10.10 : ecriture-coil
+Certains ecrivent dans l'automate. Ne pas lancer pendant une capture de baseline.
+Taper « oui » pour lancer : 09:34:49Z  ecriture-coil (D04)
+code 0
+{"scenario": "ecriture-coil", "ts": 1798191289.510594, "port": 50749, "tid": 1, "unit": 1, "fc": 5, "donnees": "0000ff00", "reponse": "050000ff00"}
+{"scenario": "ecriture-coil", "debut": 1798191289.5093071, "erreur": null, "fin": 1798191289.5126812}
+
+# 6. Alerte lue en direct par la sonde. delai = heure de lecture dans notice.log - heure du paquet vu par Zeek
+[soc-zeek01 2026-12-25 10:34:36 CET] $ sudo timeout 45 tail -n0 -s 0.1 -F /opt/zeek/logs/current/notice.log | python3 /tmp/guet-ot.py
+10:34:49.531 OTModbus::Unauthorized_Master | lue dans notice.log a 10:34:49.885 | delai 0.354 s
+10:34:49.531 OTModbus::Write_Cyclic | lue dans notice.log a 10:34:49.885 | delai 0.354 s
+
+# Releve apres l'essai
+[soc-zeek01 2026-12-25 10:35:32 CET] $ sudo cat /opt/zeek/logs/current/notice.log | jq -c "[(.ts|strflocaltime(\"%F %T\")),.note,.msg]"
+["2026-12-25 10:18:36","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1."]
+["2026-12-25 10:33:36","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1."]
+["2026-12-25 10:34:49","OTModbus::Unauthorized_Master","Maitre Modbus non autorise : 10.50.10.66 vers 10.50.10.10 (premier code vu : FC5)"]
+["2026-12-25 10:34:49","OTModbus::Write_Cyclic","Ecriture FC5 de 10.50.10.66 vers 10.50.10.10 : coil 0..0 = 1, zone cyclique"]
+
+[soc-zeek01 2026-12-25 10:35:32 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -c "select(.\"id.orig_h\"==\"10.50.10.66\")|[.ts,.func,.pdu_type,.exception]"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.\"id.orig_h\"==\"10.50.10.66\")|[.ts,.func,.address,.request_values,.response_values]"
+[1798191289.531224,"WRITE_SINGLE_COIL","REQ",null]
+[1798191289.532326,"WRITE_SINGLE_COIL","RESP",null]
+[1798191289.531224,"WRITE_SINGLE_COIL",0,[1],[1]]
+
+[soc-zeek01 2026-12-25 10:35:33 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.func==\"READ_COILS\" and .matched and .ts>1798191286 and .ts<1798191295)|[(.ts|strflocaltime(\"%T\")),.\"id.orig_h\",.func,.response_values]"
+["10:34:46","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:47","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:48","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:49","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:50","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:51","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:52","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:53","10.50.10.20","READ_COILS",[1,1,0,0]]
+["10:34:54","10.50.10.20","READ_COILS",[1,1,0,0]]
+
+[soc-zeek01 2026-12-25 10:35:33 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\" and .\"id.orig_h\"==\"10.50.10.20\")|.ts" | awk "{n++; if(t&&\$1-t>m)m=\$1-t; if(!d)d=\$1; t=\$1} END{printf \"IHM : %d requetes de %s a %s, plus grand ecart %.3f s\n\", n, strftime(\"%T\",d), strftime(\"%T\",t), m}"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select((.address==1024 or .quantity==5) and .matched)|[(.ts|strflocaltime(\"%F %T\")),.address,.response_values]" | tail -12 | grep -E ",1024,|:[0-9]0\"|:[0-9]5\""
+IHM : 2262 requetes de 10:17:36 a 10:35:32, plus grand ecart 1.000 s
+["2026-12-25 10:35:22",1024,[300,800,100,950]]
+["2026-12-25 10:35:25",0,[541,9,36,2,4788]]
+["2026-12-25 10:35:30",0,[496,9,36,2,4793]]
+["2026-12-25 10:35:32",1024,[300,800,100,950]]
+
+[soc-zeek01 2026-12-25 10:35:33 CET] $ sudo ls /opt/zeek/logs/current | grep -E "reporter|weird"; sudo cat /opt/zeek/logs/current/capture_loss.log | jq -c "[(.ts|strflocaltime(\"%F %T\")),.gaps,.acks,.percent_lost]"; sudo /opt/zeek/bin/zeekctl status; free -m | head -2
+["2026-12-25 10:18:36",0,0,0.0]
+["2026-12-25 10:33:36",0,0,0.0]
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   73170  25 Dec 10:17:33
+               total        used        free      shared  buff/cache   available
+Mem:             960         576          79           0         461         384
+
+[soc-zeek01 2026-12-25 10:35:50 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -r "select(.func==\"READ_COILS\" and .matched and .ts>1798191100)|[(.ts|strflocaltime(\"%T\")),.response_values[0]]|join(\" \")" | awk "\$2!=p{print \$1, \"coil 0 =\", \$2; p=\$2}"
+10:31:49 coil 0 = 1
+10:32:55 coil 0 = 0
+10:33:50 coil 0 = 1
+10:34:57 coil 0 = 0
+
+# 7. Arret de ot-test01
+[ot-test01 2026-12-25 10:35:34 CET] $ sha256sum essai-direct.jsonl; doas poweroff; echo code $?
+d43c59ff3fcf15bbaefa8ec0d998314fc5a8f2055945d8dbdc47abb55e1294c8  essai-direct.jsonl
+code 0
+
+[PC Windows 2026-12-25 10:36:28] PS> Add-Type -AssemblyName System.Windows.Forms; $b=[Windows.Forms.SystemInformation]::PowerStatus; "$($b.PowerLineStatus) $([math]::Round($b.BatteryLifePercent*100)) %"
+Online 98 %
+
+[PC Windows 2026-12-25 10:36:28] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+2155
+
+[PC Windows 2026-12-25 10:36:31] PS> & "C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe" list
+Total running VMs: 4
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+
+# Retour arriere, NON execute, sur soc-zeek01
+# sudo cp -p /root/avant-regles-ot/local.zeek /opt/zeek/share/zeek/site/local.zeek && sudo /opt/zeek/bin/zeekctl check && sudo /opt/zeek/bin/zeekctl deploy
