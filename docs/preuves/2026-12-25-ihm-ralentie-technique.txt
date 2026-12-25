@@ -1,0 +1,18 @@
+# Machine : conteneur de développement, hors du lab. Date : 2026-12-25 11:11 UTC
+# Le relais rapide ne change pas le rythme de l'IHM : l'échéance est fixe, pas calculée après la réponse.
+
+$ grep -n "echeance" hmi/hmi_poller.py
+76:    echeance = time.monotonic()
+85:                echeance = time.monotonic()
+100:            echeance = time.monotonic()
+120:        echeance += a.periode
+121:        reste = echeance - time.monotonic()
+125:            echeance = time.monotonic()  # en retard : on se recale, pas de rafale
+
+$ python3 -m unittest discover -s tests | grep -E "ihm-lente|baseline |^Ran|^OK|FAILED"
+..................  baseline                       aucune notice
+  ihm-lente-5%                   {'Polling_Too_Slow': 1}
+  ihm-lente-2%                   {'Polling_Too_Slow': 1}
+  ihm-lente-29-intervalles       aucune notice
+Ran 65 tests in 13.184s
+OK

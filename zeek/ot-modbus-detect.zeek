@@ -548,8 +548,9 @@ event modbus_read_coils_request(c: connection, headers: ModbusHeaders,
 			        $sub="T0830,T0802", $identifier=cat(src, dst), $suppress_for=10sec]);
 
 		# Pourquoi compter des intervalles de suite : un retard isolé ou un saut d'horloge
-		# n'en allonge qu'un. Une IHM surchargée, ou un relais placé entre elle et
-		# l'automate, les allonge tous.
+		# n'en allonge qu'un. Une IHM surchargée, ou un cycle de plus d'une seconde, les
+		# allonge tous. Un relais rapide ne se voit pas ici : l'échéance de l'IHM est fixe,
+		# quelques millisecondes de plus par échange ne changent pas son rythme.
 		p$slow = gap > fc1_period + slow_margin && gap < silence_max ? p$slow + 1 : 0;
 		if ( p$slow >= slow_count )
 			{
@@ -558,7 +559,7 @@ event modbus_read_coils_request(c: connection, headers: ModbusHeaders,
 			        $msg=fmt("IHM %s ralentie : %d intervalles FC1 de suite au-dessus de %.3f s, le dernier de %.3f s",
 			                 src, slow_count, interval_to_double(fc1_period + slow_margin),
 			                 interval_to_double(gap)),
-			        $sub="T0830", $identifier=cat(src, dst), $suppress_for=10min]);
+			        $sub="T0815", $identifier=cat(src, dst), $suppress_for=10min]);
 			}
 
 		p$previous_gap = gap;

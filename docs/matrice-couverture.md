@@ -13,7 +13,7 @@ Ce que chaque règle détecte, avec quel scénario, et ce qui le prouve. La CI v
 | D04 | `Write_Burst` | 110624 (12) | T0806 | `rafale-ecritures` | Rejeu | 1,8 s |
 | D02 | `Polling_Too_Early` | 110602 (10) | T0830, T0802 | À jouer depuis `ot-hmi01` | Synthétique | — |
 | D02 | `Polling_Silence` | 110603 (10) | T0815 | Mise en veille du PC, le 24/12 | Panne réelle | 5,8 s |
-| D02 | `Polling_Too_Slow` | 110630 (8) | T0830 | À jouer depuis `ot-hmi01` | Synthétique | — |
+| D02 | `Polling_Too_Slow` | 110630 (8) | T0815 | À jouer depuis `ot-hmi01` | Synthétique | — |
 | D05a | `Invalid_Unit_ID` | 110606 (8) | T0846 | `balayage-unit` | Rejeu | 0 s |
 | D05b | `Unit_ID_Scan` | 110607 (10) | T0846 | `balayage-unit` | Rejeu | 0,02 s |
 | D06 | `Unauthorized_Master` | 110608 (11) | T0848 | Tous | **Direct** | 0,35 s |
@@ -52,6 +52,7 @@ Techniques de MITRE ATT&CK for ICS v20.1. Le « pourquoi » de chaque règle est
 
 ## Ce que je ne détecte pas
 
+- **Relais rapide entre l'IHM et l'automate.** L'IHM garde une échéance fixe : quelques millisecondes de plus par échange ne changent pas son rythme. Piste non essayée : suivre le délai de réponse ou l'adresse MAC.
 - **IHM usurpée et bien synchronisée.** Avec l'adresse de l'IHM, le bon rythme et les trois bonnes lectures, rien ne la distingue. Elle est vue dès qu'elle écrit.
 - **Contenu du port 8443.** Le trafic est chiffré : un nouveau programme se voit par la session, puis par le redémarrage, pas par son contenu.
 - **Consigne changée discrètement par l'API.** Aucune écriture Modbus. D17 ne la voit que si la pompe démarre trop souvent.

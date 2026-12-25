@@ -27,7 +27,7 @@ Fabriqués en déformant le trafic réel de l'IHM, sans rien rejouer sur le lab.
 | IHM plus lente de 2 % ou 5 % | Rien | **Toutes les fenêtres** | Rien |
 | Niveau de cuve figé, programme en marche | Rien | Rien | Rien |
 
-Une IHM ralentie peut annoncer une machine surchargée ou un relais placé entre l'IHM et l'automate. **La comparaison a donc servi à compléter les règles** : `Polling_Too_Slow` et `Level_Frozen` voient maintenant ces deux écarts, en disant pourquoi ([essais](preuves/2026-12-25-angles-morts.txt)). Le tableau montre l'état d'avant.
+Une IHM ralentie annonce une machine surchargée : l'opérateur voit la station en retard. **La comparaison a donc servi à compléter les règles** : `Polling_Too_Slow` et `Level_Frozen` voient maintenant ces deux écarts, en disant pourquoi ([essais](preuves/2026-12-25-angles-morts.txt)). Le tableau montre l'état d'avant.
 
 ## Ce qu'il faut en retenir
 

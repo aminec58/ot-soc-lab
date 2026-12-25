@@ -216,7 +216,7 @@
     <if_sid>110600</if_sid>
     <field name="note">^OTModbus::Polling_Too_Slow$</field>
     <description>D02 IHM ralentie : $(msg)</description>
-    <group>ot_disponibilite,T0830,</group>
+    <group>ot_disponibilite,T0815,</group>
   </rule>
 
   <!-- Niveau 12 : l'operateur voit une mesure fausse, ou la station est bloquee. -->

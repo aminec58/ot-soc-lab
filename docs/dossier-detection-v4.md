@@ -28,7 +28,7 @@ Techniques vérifiées dans MITRE ATT&CK for ICS v20.1.
 | — | Rafale d'écritures | Répéter est nécessaire pour tenir un actionneur | `Write_Burst` | T0806 | 12 |
 | D02 | Requête FC1 trop tôt | L'IHM lit toutes les 1,000 s : une requête de plus vient d'un autre logiciel | `Polling_Too_Early` | T0830, T0802 | 10 |
 | D02 | Silence de l'IHM | L'opérateur ne voit plus le procédé | `Polling_Silence` | T0815 | 10 |
-| D02 | IHM ralentie | 30 intervalles de suite trop longs : machine surchargée, ou relais entre l'IHM et l'automate | `Polling_Too_Slow` | T0830 | 8 |
+| D02 | IHM ralentie | 30 intervalles de suite trop longs : machine surchargée, l'opérateur voit la station en retard | `Polling_Too_Slow` | T0815 | 8 |
 | D05a | Unit ID différent de 1 | L'automate ne sert que l'unit 1 | `Invalid_Unit_ID` | T0846 | 8 |
 | D05b | Balayage d'unit ID | Recherche d'équipements | `Unit_ID_Scan` | T0846 | 10 |
 | D06 | Maître non autorisé | Un seul client légitime, connu | `Unauthorized_Master` | T0848 | 11 |
