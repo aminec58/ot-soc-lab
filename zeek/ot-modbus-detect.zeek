@@ -103,7 +103,7 @@ export {
 	## Ne pas descendre sous 3 s : un saut d'horloge du PC hôte a déjà donné 2,74 s.
 	option silence_max: interval = 3sec;
 	option heartbeat_max: interval = 5sec;
-	## Écart le plus court mesuré entre deux démarrages : 118 s, sur 25 min de trafic réel.
+	## Écart le plus court entre deux démarrages : 121 s, sur 23 h de trafic normal.
 	option pump_cycle_min: interval = 90sec;
 
 	option burst_writes: count = 10;

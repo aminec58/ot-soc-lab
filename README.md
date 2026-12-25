@@ -112,7 +112,7 @@ Raisons de ces choix et plan d'adressage : [docs/architecture.md](docs/architect
 
 ![À gauche, seule l'IHM lit l'automate et la cuve garde un niveau normal. À droite, un intrus écrit une consigne et la cuve se vide.](docs/illustrations/normal-anormal.png)
 
-*À droite, un intrus met à 0 la consigne de démarrage de la pompe : la cuve descend jusqu'à l'alarme basse et la distribution se coupe. Cet effet est vérifié par un [test du programme](docs/preuves/2026-12-23-ci-automate-8-tests.txt), pas encore par une attaque simulée sur le réseau.*
+*À droite, un intrus met à 0 la consigne de démarrage de la pompe : la cuve descend jusqu'à l'alarme basse et la distribution se coupe. Cet effet est vérifié par un [test du programme](docs/preuves/2026-12-23-ci-automate-8-tests.txt), pas encore par une attaque simulée sur le réseau. Un effet proche l'est : une consigne modifiée depuis `ot-test01` a [démarré la pompe trop tôt](docs/preuves/2026-12-25-consigne-effet-pompe.txt).*
 
 ### Le trafic normal, mesuré
 

@@ -90,7 +90,7 @@ Mesures : [23 h de trafic normal](preuves/2026-12-24-periodicite-24h.txt), 82 83
 |---|---|---|
 | Requête trop tôt | 50 ms avant l'heure (150 ms auparavant) | L'intervalle le plus court mesuré est de 0,983 s : la limite de 0,950 s laisse une marge. Un logiciel qui remplace l'IHM et lit toutes les 0,93 s [est maintenant vu](preuves/2026-12-24-seuils-periodicite.txt) |
 | Silence | 3 s, inchangé | Un saut d'horloge du PC hôte a donné 2,74 s sans requête perdue. Plus bas, il lèverait une fausse alerte |
-| Cadence de la pompe (D17) | 90 s entre deux démarrages | Écart le plus court : [118 s sur 25 minutes réelles](preuves/2026-12-25-cadence-pompe.txt) |
+| Cadence de la pompe (D17) | 90 s entre deux démarrages | Écart le plus court : [121 s sur 23 h de trafic normal](preuves/2026-12-25-rejeu-d17.txt), sans aucune notice. Pendant l'essai, [118 s](preuves/2026-12-25-cadence-pompe.txt) : une consigne modifiée avait avancé un démarrage. Le déclenchement n'est vérifié que sur du trafic synthétique |
 | Rafales, balayages, inondation | Inchangés | Aucune notice en 23 h. [Franchis comme prévu](preuves/2026-12-25-essai-rejeu.txt) pendant l'essai, dont les scénarios visent juste au-dessus du seuil |
 
 ## Limites connues

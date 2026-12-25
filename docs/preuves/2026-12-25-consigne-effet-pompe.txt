@@ -1,0 +1,33 @@
+# Une consigne écrite sans autorisation démarre la pompe : essai réel du 25/12, scénario consigne-dangereuse.
+# Source : modbus_detailed.log de la sonde (non publié), lu dans le conteneur de développement. Heures UTC.
+# Date de l'extraction : 2026-12-25 09:43 UTC
+# Lecture à l'adresse 0 : [niveau, débit, démarrages, état, heartbeat]. Coils : [pompe, vanne, HH, LL].
+
+# ot-test01 (10.50.10.66) écrit sp_bas = 850. La pompe démarre à la lecture suivante, niveau 334, sans attendre 300.
+$ jq -c 'select(.ts>1798188212.5 and .ts<1798188217 and .matched)|[(.ts|strftime("%T")),."id.orig_h",.func,.address,.request_values,.response_values]' modbus_detailed.log
+["08:43:33","10.50.10.20","READ_COILS",0,null,[0,1,0,0]]
+["08:43:33","10.50.10.20","READ_HOLDING_REGISTERS",0,null,[334,9,12,2,1676]]
+["08:43:33","10.50.10.66","READ_HOLDING_REGISTERS",1024,null,[300,800,100,950]]
+["08:43:33","10.50.10.66","WRITE_SINGLE_REGISTER",1024,[850],[850]]
+["08:43:34","10.50.10.20","READ_COILS",0,null,[1,1,0,0]]
+["08:43:34","10.50.10.20","READ_HOLDING_REGISTERS",0,null,[334,9,13,1,1677]]
+["08:43:34","10.50.10.66","WRITE_MULTIPLE_REGISTERS",1024,[300,800,100,950],null]
+["08:43:34","10.50.10.66","READ_HOLDING_REGISTERS",1024,null,[300,800,100,950]]
+["08:43:35","10.50.10.20","READ_COILS",0,null,[1,1,0,0]]
+["08:43:35","10.50.10.20","READ_HOLDING_REGISTERS",0,null,[337,9,13,1,1678]]
+["08:43:36","10.50.10.20","READ_COILS",0,null,[1,1,0,0]]
+["08:43:36","10.50.10.20","READ_HOLDING_REGISTERS",0,null,[340,9,13,1,1679]]
+
+# Tous les démarrages de la capture : le niveau est de 300 à 307, sauf celui-là.
+$ jq -r 'select(."id.orig_h"=="10.50.10.20" and .address==0 and .quantity==5 and .matched)|[.ts,.response_values[2],.response_values[0]]|@tsv' modbus_detailed.log | awk 'p!=""&&$2!=p{print strftime("%T",$1),"demarrage, niveau",$3}{p=$2}'
+08:39:28 demarrage, niveau 302
+08:41:36 demarrage, niveau 303
+08:43:34 demarrage, niveau 334
+08:45:36 demarrage, niveau 302
+08:47:38 demarrage, niveau 302
+08:49:39 demarrage, niveau 300
+08:51:41 demarrage, niveau 301
+08:53:43 demarrage, niveau 302
+08:55:45 demarrage, niveau 307
+08:57:50 demarrage, niveau 307
+09:00:17 demarrage, niveau 303

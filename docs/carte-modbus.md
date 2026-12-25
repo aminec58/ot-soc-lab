@@ -39,5 +39,5 @@ L'automate ne filtre ni la machine ni la fonction : **seule la détection signal
 ## Conséquences pour la détection
 
 - **Coils 0–3 et HR 0–4** : sorties réécrites à chaque cycle de 100 ms. Une écriture n'a pas d'effet durable, mais reste anormale (station en lecture seule) : test, erreur de configuration ou reconnaissance.
-- **HR 1024–1027** : consignes réellement prises en compte par la commande. Une écriture change le comportement de la station : criticité la plus haute.
+- **HR 1024–1027** : consignes réellement prises en compte par la commande. Une écriture change le comportement de la station : criticité la plus haute. Vérifié sur le lab : `sp_bas` à 850 pendant une seconde [démarre la pompe au niveau 334](preuves/2026-12-25-consigne-effet-pompe.txt), au lieu de 300, et elle reste en marche une fois la consigne rétablie.
 - **Unit ID ≠ 1** : réponse d'exception 0x0B, signature typique d'une énumération.
