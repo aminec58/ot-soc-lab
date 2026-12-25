@@ -57,7 +57,11 @@ Comparaison complète avec les règles, délais et écarts jamais vus : [évalua
 - **Pas d'alerte critique** : niveau 7 dans Wazuh, « signal » dans Kibana. Il dit « inhabituel », les règles disent pourquoi.
 - **Un score par minute, même sans anomalie.** Sinon, un programme arrêté ressemblerait à un trafic normal.
 
-[Essai hors du lab](../docs/preuves/2026-12-25-score-continu.txt), avec les journaux de l'essai du 25/12 rejoués en temps réel. **Pas encore installé sur la sonde.**
+**Sur la sonde depuis le 25/12/2026.** Une écriture envoyée par `ot-test01` à 16 h 32 apparaît dans Kibana 7 secondes plus tard, avec sa cause : « ecritures 1, maitres 2, fonctions 3 ». Le programme occupe 9 Mo, Zeek n'a perdu aucun paquet ([mesures](../docs/preuves/2026-12-25-score-en-service.txt), [essai préalable](../docs/preuves/2026-12-25-score-continu.txt)).
+
+![Deux anomalies dans Kibana : le redémarrage de Zeek à 16 h 21, puis l'écriture à 16 h 32](../docs/images/kibana-score.png)
+
+**4 fausses alertes en environ 5 h de trafic normal**, alors que le seuil en visait une par jour. Chaque fois, une seule requête de l'IHM est vue 29 à 190 ms trop tard.
 
 ```bash
 # Sur soc-elastic01 : l'index, et le droit d'y écrire
