@@ -1,0 +1,28 @@
+# Machine : conteneur de développement, hors du lab. Date : 2026-12-25 09:18 UTC
+# normal-23h.csv : trafic réel de référence. essai.csv : essai réel du 25/12.
+# Le script entraîne chaque détecteur deux fois et s'arrête si les scores diffèrent.
+# Budget : 1 fausse alerte par jour. La validation dure 6,9 h : aucune n'y est donc admise.
+
+$ python3 ml/entrainer.py normal-23h.csv --test essai.csv --exclure 1798057432 -o modele.joblib
+exclusion a 1798057432 : 4 fenetres retirees
+apprentissage 11592 fenetres, validation 4964 (6.9 h)
+variables constantes dans le trafic normal : maitres, fonctions, signatures_inconnues, units, ecritures, exceptions
+reference  seuil 14.422, 0 fausse(s) alerte(s) en validation, soit 0.0 par jour ; deux entrainements, memes scores
+foret      seuil 0.833, 0 fausse(s) alerte(s) en validation, soit 0.0 par jour ; deux entrainements, memes scores
+
+fenetres en alerte           reference       foret
+balayage-registres                 4/4         0/4
+balayage-unit                      4/4         0/4
+consigne-dangereuse                4/4         0/4
+ecriture-coil                      4/4         0/4
+ecriture-consigne                  4/4         0/4
+ecriture-deguisee                  4/4         0/4
+ecriture-hors-carte                4/4         0/4
+fonction-de-lecture                4/4         0/4
+forme-inconnue                     4/4         0/4
+identification                     4/4         0/4
+inondation                         4/4         0/4
+rafale-ecritures                   5/5         0/5
+rafale-exceptions                  4/4         0/4
+trame-illisible                    4/4         0/4
+trafic normal (faux)             0/240       0/240

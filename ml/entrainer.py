@@ -100,9 +100,14 @@ def main(argv=None):
     detecteurs = {}
     for nom, classe in (("reference", Reference), ("foret", Foret)):
         d = classe().fit(apprentissage)
-        assert np.array_equal(d.score(validation), classe().fit(apprentissage).score(validation))
-        detecteurs[nom] = (d, seuil(d.score(validation), a.budget))
-        print(f"{nom:10} seuil {detecteurs[nom][1]:.3f}")
+        scores = d.score(validation)
+        # Second entrainement : sans resultat reproductible, le seuil ne voudrait rien dire.
+        assert np.array_equal(scores, classe().fit(apprentissage).score(validation))
+        detecteurs[nom] = (d, seuil(scores, a.budget))
+        fausses = int((scores > detecteurs[nom][1]).sum())
+        par_jour = fausses / (len(validation) * PAS / 86400)
+        print(f"{nom:10} seuil {detecteurs[nom][1]:.3f}, {fausses} fausse(s) alerte(s) en "
+              f"validation, soit {par_jour:.1f} par jour ; deux entrainements, memes scores")
 
     if a.modele:
         joblib.dump({nom: {"detecteur": vars(d), "seuil": s}
