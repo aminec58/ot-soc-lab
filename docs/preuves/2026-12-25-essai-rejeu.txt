@@ -1,0 +1,204 @@
+# Rejeu hors ligne : depot ot-soc-lab, commit 0c752ba5d0bce2154b01ab805ac7b3f34fb18863
+[soc-zeek01 2026-12-25 10:02:13 CET] $ cd ~/rejeu-0c752ba && sudo install -m 640 -o labadmin -g labadmin /var/lib/ot-soc/essais/essai-20261225.pcap essai.pcap && nice scripts/replay.sh -g essai.pcap; echo code retour $?
+Capture   : essai.pcap
+SHA-256   : d98d05fd14bbe772743e153b26b4d687ef6aec70f90c1c9b7a43181eae1d8d73
+Zeek      : 9.0.2
+Periode   : 2026-12-25T08:37:10Z a 2026-12-25T09:02:10Z
+
+Codes fonction (modbus.log)
+   1737 REQ READ_HOLDING_REGISTERS
+   1728 RESP READ_HOLDING_REGISTERS
+   1501 REQ READ_COILS
+   1501 RESP READ_COILS
+     13 REQ WRITE_SINGLE_COIL
+     13 RESP WRITE_SINGLE_COIL
+      9 RESP READ_HOLDING_REGISTERS_EXCEPTION
+      4 REQ WRITE_MULTIPLE_REGISTERS
+      4 RESP WRITE_MULTIPLE_REGISTERS
+      3 REQ WRITE_SINGLE_REGISTER
+      3 RESP WRITE_SINGLE_REGISTER
+      1 REQ DIAGNOSTICS
+      1 REQ ENCAP_INTERFACE_TRANSPORT
+      1 REQ MASK_WRITE_REGISTER
+      1 REQ READ_DISCRETE_INPUTS
+      1 REQ READ_INPUT_REGISTERS
+      1 REQ READ_WRITE_MULTIPLE_REGISTERS
+      1 RESP DIAGNOSTICS
+      1 RESP ENCAP_INTERFACE_TRANSPORT
+      1 RESP MASK_WRITE_REGISTER
+      1 RESP READ_DISCRETE_INPUTS_EXCEPTION
+      1 RESP READ_INPUT_REGISTERS_EXCEPTION
+      1 RESP READ_WRITE_MULTIPLE_REGISTERS
+
+Exceptions (modbus.log)
+      8 ILLEGAL_DATA_ADDRESS
+      3 GATEWAY_TARGET_DEVICE_FAILED_TO_RESPOND
+  total : 11
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+   1561 1 READ_HOLDING_REGISTERS 0 5
+   1501 1 READ_COILS 0 4
+    156 1 READ_HOLDING_REGISTERS 1024 4
+     13 1 WRITE_SINGLE_COIL 0 1
+      6 1 READ_HOLDING_REGISTERS 5000 1
+      3 1 WRITE_MULTIPLE_REGISTERS 1024 4
+      2 1 WRITE_SINGLE_REGISTER 1024 1
+      1 1 DIAGNOSTICS - -
+      1 1 ENCAP_INTERFACE_TRANSPORT - -
+      1 1 MASK_WRITE_REGISTER 1024 -
+      1 1 READ_DISCRETE_INPUTS 0 4
+      1 1 READ_HOLDING_REGISTERS 0 2
+      1 1 READ_HOLDING_REGISTERS 100 10
+      1 1 READ_HOLDING_REGISTERS 110 10
+      1 1 READ_HOLDING_REGISTERS 120 10
+      1 1 READ_HOLDING_REGISTERS 130 10
+      1 1 READ_HOLDING_REGISTERS 140 10
+      1 1 READ_HOLDING_REGISTERS 150 10
+      1 1 READ_HOLDING_REGISTERS 160 10
+      1 1 READ_HOLDING_REGISTERS 170 10
+      1 1 READ_HOLDING_REGISTERS 180 10
+      1 1 READ_HOLDING_REGISTERS 190 10
+      1 1 READ_INPUT_REGISTERS 0 1
+      1 1 READ_WRITE_MULTIPLE_REGISTERS - -
+      1 1 WRITE_MULTIPLE_REGISTERS 1024 1
+      1 1 WRITE_SINGLE_REGISTER 100 1
+      1 2 READ_HOLDING_REGISTERS 0 5
+      1 3 READ_HOLDING_REGISTERS 0 5
+      1 4 READ_HOLDING_REGISTERS 0 5
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.38 ms, maximum 1.002 s
+
+Anomalies de protocole (weird.log)
+      1 modbus_diag_unknown_request_subfunction
+
+Notices des regles OT (notice.log)
+     11 OTModbus::Out_Of_Map_Read
+      7 OTModbus::Write_Setpoint
+      3 OTModbus::Invalid_Unit_ID
+      3 OTModbus::Unauthorized_Master
+      2 OTModbus::Recon_Function
+      2 OTModbus::Unexpected_Read_Function
+      2 OTModbus::Write_Cyclic
+      1 OTModbus::Engineering_Access_Unknown_Host
+      1 OTModbus::Exception_Scan
+      1 OTModbus::Malformed_Frame
+      1 OTModbus::Read_Scan
+      1 OTModbus::Request_Flood
+      1 OTModbus::Unit_ID_Scan
+      1 OTModbus::Unknown_Read_Signature
+      1 OTModbus::Unsafe_Setpoint
+      1 OTModbus::Write_Burst
+      1 OTModbus::Write_Unmapped
+
+Autres notices de Zeek, sans effet sur le code retour
+      1 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.wdMsYaWFk7
+code retour 1
+
+# Notices, comparaison a l'attendu, puis donnees pour le modele
+[soc-zeek01 2026-12-25 10:02:26 CET] $ jq -r "select(.note|startswith(\"OTModbus::\"))|[(.ts|strflocaltime(\"%F %T\")),.note,.msg]|join(\"  \")" /tmp/tmp.wdMsYaWFk7/notice.log
+2026-12-25 09:42:27  OTModbus::Unauthorized_Master  Maitre Modbus non autorise : 10.50.10.66 vers 10.50.10.10 (premier code vu : FC3)
+2026-12-25 09:42:27  OTModbus::Write_Setpoint  Ecriture FC6 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1024 = 310, zone consignes
+2026-12-25 09:42:28  OTModbus::Write_Setpoint  Ecriture FC16 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1027 = 300,800,100,950, zone consignes
+2026-12-25 09:43:33  OTModbus::Write_Setpoint  Ecriture FC6 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1024 = 850, zone consignes
+2026-12-25 09:43:33  OTModbus::Unsafe_Setpoint  Consigne dangereuse (FC6) : sp_bas 850 >= sp_haut 800
+2026-12-25 09:43:34  OTModbus::Write_Setpoint  Ecriture FC16 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1027 = 300,800,100,950, zone consignes
+2026-12-25 09:44:39  OTModbus::Write_Setpoint  Ecriture FC22 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1024 = 300, zone consignes
+2026-12-25 09:44:39  OTModbus::Write_Setpoint  Ecriture FC23 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1024 = 300, zone consignes
+2026-12-25 09:44:39  OTModbus::Write_Setpoint  Ecriture FC16 de 10.50.10.66 vers 10.50.10.10 : HR 1024..1027 = 300,800,100,950, zone consignes
+2026-12-25 09:45:44  OTModbus::Write_Cyclic  Ecriture FC5 de 10.50.10.66 vers 10.50.10.10 : coil 0..0 = 1, zone cyclique
+2026-12-25 09:46:49  OTModbus::Write_Unmapped  Ecriture FC6 de 10.50.10.66 vers 10.50.10.10 : HR 100..100 = 0, zone hors carte
+2026-12-25 09:47:54  OTModbus::Unauthorized_Master  Maitre Modbus non autorise : 10.50.10.66 vers 10.50.10.10 (premier code vu : FC5)
+2026-12-25 09:47:54  OTModbus::Write_Cyclic  Ecriture FC5 de 10.50.10.66 vers 10.50.10.10 : coil 0..0 = 1, zone cyclique
+2026-12-25 09:47:56  OTModbus::Write_Burst  Rafale d'ecritures Modbus par 10.50.10.66 : au moins 10 en moins de 10 s
+2026-12-25 09:49:01  OTModbus::Invalid_Unit_ID  Unit ID 2 demande par 10.50.10.66, attendu 1
+2026-12-25 09:49:01  OTModbus::Invalid_Unit_ID  Unit ID 3 demande par 10.50.10.66, attendu 1
+2026-12-25 09:49:01  OTModbus::Invalid_Unit_ID  Unit ID 4 demande par 10.50.10.66, attendu 1
+2026-12-25 09:49:01  OTModbus::Unit_ID_Scan  Unit ID differents essayes par 10.50.10.66 : au moins 3 en moins de 60 s
+2026-12-25 09:50:06  OTModbus::Unexpected_Read_Function  Lecture FC2 par 10.50.10.66 : fonction jamais utilisee ici
+2026-12-25 09:50:06  OTModbus::Unexpected_Read_Function  Lecture FC4 par 10.50.10.66 : fonction jamais utilisee ici
+2026-12-25 09:51:12  OTModbus::Recon_Function  Code fonction 43 (ENCAP_INTERFACE_TRANSPORT) envoye par 10.50.10.66
+2026-12-25 09:51:12  OTModbus::Recon_Function  Code fonction 8 (DIAGNOSTICS) envoye par 10.50.10.66
+2026-12-25 09:52:17  OTModbus::Unknown_Read_Signature  Lecture FC3 adresse 0 quantite 2 par 10.50.10.66 : forme inconnue de la baseline
+2026-12-25 09:53:22  OTModbus::Unauthorized_Master  Maitre Modbus non autorise : 10.50.10.66 vers 10.50.10.10 (premier code vu : FC3)
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 100 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 110 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 120 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 130 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 140 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 150 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 160 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Read_Scan  Lectures differentes par 10.50.10.66 : au moins 8 en moins de 60 s
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 170 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 180 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:53:22  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 190 quantite 10 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:54:27  OTModbus::Out_Of_Map_Read  Lecture FC3 adresse 5000 quantite 1 par 10.50.10.66 : hors de la carte utilisee
+2026-12-25 09:54:27  OTModbus::Exception_Scan  Exceptions Modbus provoquees par 10.50.10.66 : au moins 5 en moins de 30 s
+2026-12-25 09:55:34  OTModbus::Request_Flood  Requetes Modbus par 10.50.10.66 : au moins 50 en moins de 5 s
+2026-12-25 09:56:40  OTModbus::Malformed_Frame  Trame Modbus illisible entre 10.50.10.66 et 10.50.10.10 : Binpac exception: binpac exception: out_of_bound: WriteMultipleRegistersRequest:registers: 205 > 7
+2026-12-25 09:57:45  OTModbus::Engineering_Access_Unknown_Host  Connexion de 10.50.10.66 vers l'API de l'automate 10.50.10.10 : machine inconnue du plan d'ingenierie
+
+[soc-zeek01 2026-12-25 10:02:26 CET] $ cd ~/rejeu-0c752ba && python3 tests/scenarios/run.py verifier essai.jsonl /tmp/tmp.wdMsYaWFk7/notice.log /tmp/tmp.wdMsYaWFk7/conn.log; echo code retour $?
+OK    ecriture-consigne     D03a  Write_Setpoint
+OK    consigne-dangereuse   D03b  Unsafe_Setpoint, Write_Setpoint
+OK    ecriture-deguisee     D10   Write_Setpoint
+OK    ecriture-coil         D04   Write_Cyclic
+OK    ecriture-hors-carte   D04b  Write_Unmapped
+OK    rafale-ecritures      D04   Write_Burst, Write_Cyclic
+OK    balayage-unit         D05   Invalid_Unit_ID, Unit_ID_Scan
+OK    fonction-de-lecture   D07   Unexpected_Read_Function
+OK    identification        D09   Recon_Function
+OK    forme-inconnue        D08   Unknown_Read_Signature
+OK    balayage-registres    D08   Out_Of_Map_Read, Read_Scan
+OK    rafale-exceptions     D08b  Exception_Scan, Out_Of_Map_Read
+OK    inondation            D11   Request_Flood
+OK    trame-illisible       D15   Malformed_Frame
+OK    acces-api             D13   Engineering_Access_Unknown_Host
+OK    connexions-coupees    D12   {'RSTO': 6}
+OK    sessions-vides        D12   {'SF': 14}
+17 scenarios, 0 ecart(s) avec l'attendu
+code retour 0
+
+[soc-zeek01 2026-12-25 10:02:26 CET] $ jq -c "select(.name)|[(.ts|strflocaltime(\"%F %T\")),.name,.\"id.orig_h\",.addl]" /tmp/tmp.wdMsYaWFk7/weird.log
+["2026-12-25 09:51:12","modbus_diag_unknown_request_subfunction",null,"0"]
+
+[soc-zeek01 2026-12-25 10:02:26 CET] $ cd ~/rejeu-0c752ba && nice python3 ml/fenetres.py /tmp/tmp.wdMsYaWFk7/modbus_detailed.log --journal essai.jsonl -o essai.csv; echo code retour $?; stat -c "%s octets" essai.csv; sha256sum essai.csv; head -3 essai.csv; cut -d, -f2 essai.csv | tail -n +2 | sort | uniq -c
+3264 evenements, 0 trou(s) de plus de 3 s, 1 sans reponse
+112 requetes du journal retrouvees sur 112
+297 fenetres : 240 normales, 57 avec un scenario
+code retour 0
+29551 octets
+7f0cf264e13055040ef4688a0e4bfbef2213f8478ef51d15b81f3a21b02e3910  essai.csv
+debut,scenario,requetes,maitres,fonctions,signatures_inconnues,units,ecritures,exceptions,fc1_intervalle_max,fc1_intervalle_min,fc1_ecart_type,niveau_amplitude
+1798187830.278,,43,1,2,0,1,0,0,1.000554084777832,0.9992408752441406,0.00032867809238308095,57
+1798187835.278,,42,1,2,0,1,0,0,1.001227855682373,0.9988391399383545,0.0005302062544746235,57
+    240
+      4 balayage-registres
+      4 balayage-unit
+      4 consigne-dangereuse
+      4 ecriture-coil
+      4 ecriture-consigne
+      4 ecriture-deguisee
+      4 ecriture-hors-carte
+      4 fonction-de-lecture
+      4 forme-inconnue
+      4 identification
+      4 inondation
+      5 rafale-ecritures
+      4 rafale-exceptions
+      4 trame-illisible
+
+[soc-zeek01 2026-12-25 10:02:26 CET] $ jq -r "select(.\"id.orig_h\"==\"10.50.10.66\" and .\"id.resp_h\"==\"10.50.10.10\")|[.\"id.resp_p\",.conn_state]|join(\" \")" /tmp/tmp.wdMsYaWFk7/conn.log | sort | uniq -c; jq -r "select(.\"id.resp_p\"==502 or .\"id.resp_p\"==8443)|.\"id.orig_h\"" /tmp/tmp.wdMsYaWFk7/conn.log | sort | uniq -c
+      6 502 RSTO
+     32 502 SF
+      1 8443 RSTO
+      1 10.50.10.20
+     39 10.50.10.66
+
+# Copie sur le PC
+d98d05fd14bbe772743e153b26b4d687ef6aec70f90c1c9b7a43181eae1d8d73 essai-20261225/essai-20261225.pcap
+7f0cf264e13055040ef4688a0e4bfbef2213f8478ef51d15b81f3a21b02e3910 jalon-4/essai.csv
+464c0f310526558c68a965c043db5031d4f5e7edef72d787ff7185107eda0384 jalon-4/essai.jsonl
+464c0f310526558c68a965c043db5031d4f5e7edef72d787ff7185107eda0384 jalon-3/preuves/2026-12-25-essai.jsonl

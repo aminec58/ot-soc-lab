@@ -2,7 +2,9 @@
 
 `run.py` provoque un écart à la fois depuis `ot-test01`, puis compare ce que Zeek a signalé à ce qui était attendu. Python 3 seul suffit : la cellule OT n'a pas Internet.
 
-> **État.** Essayé en entier dans une cellule simulée ([sorties](../../docs/preuves/2026-12-23-scenarios-cellule-simulee.txt)). Pas encore joué sur le vrai lab : `ot-test01` est installée depuis le 25/12/2026, les essais restent à faire.
+> **État.** Joués sur le vrai lab le 25/12/2026 : [17 scénarios, 0 écart avec l'attendu](../../docs/preuves/2026-12-25-essai-rejeu.txt), consignes rétablies et IHM jamais interrompue ([déroulé](../../docs/preuves/2026-12-25-essai-lancement.txt)).
+>
+> La détection est prouvée **en rejouant la capture de l'essai**. Les règles ne sont pas encore chargées dans le Zeek en service : l'alerte en direct reste à valider.
 
 ```bash
 python3 run.py lister                                # scénarios et notices attendues
@@ -48,7 +50,8 @@ Après l'essai : `ssh labadmin@10.50.10.66 doas poweroff`. L'arrêt par `vmrun s
 - **Les notices imprévues comptent comme un écart.** Une règle qui se déclenche sur le mauvais comportement trompe l'analyste.
 - **Journal par requête** (heure, port source, transaction, contenu, réponse) : il permet de retrouver chaque requête dans `modbus.log`, puis d'étiqueter les données pour le jalon 4.
 - **`Unauthorized_Master` est vérifiée sur tout l'essai** : `ot-test01` la provoque à chaque échange, mais elle est limitée à une notice toutes les 5 minutes.
+- **`connexions-coupees` et `sessions-vides` ne lèvent aucune notice Zeek.** `run.py verifier` lit leur trace dans `conn.log`. L'alerte devra venir du SIEM (D12).
 
 Cinq types de notice ne peuvent pas venir de `ot-test01` : silence et rythme de l'IHM, heartbeat figé, redémarrage de l'automate, session d'ingénierie. `run.py lister` donne la manipulation à faire. `Engineering_Burst` n'a pas encore de scénario : son seuil est provisoire.
 
-`automate_factice.py`, dans `tests/`, répond en Modbus sans matériel. Ce n'est pas OpenPLC : ses refus sont des hypothèses.
+`automate_factice.py`, dans `tests/`, répond en Modbus sans matériel. Ce n'est pas OpenPLC : ce que l'automate accepte vraiment est dans la [carte Modbus](../../docs/carte-modbus.md#ce-que-lautomate-accepte).

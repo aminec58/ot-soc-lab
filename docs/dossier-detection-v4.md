@@ -2,7 +2,9 @@
 
 Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, et l'état de chacune.
 
-> **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 23 h de trafic réel](preuves/2026-12-24-rejeu-regles-24h.txt), ni sur les [600 cycles de référence](preuves/2026-12-24-rejeu-regles-600-cycles.txt). Sur la suite de la capture, `Polling_Silence` signale la vraie panne causée par la mise en veille du PC. L'alerte ne se répète pas pendant les 2 h de panne. Même résultat [avec la tolérance de D02 resserrée](preuves/2026-12-24-rejeu-seuils-50ms.txt) (voir [Seuils](#seuils)). **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
+> **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 23 h de trafic réel](preuves/2026-12-24-rejeu-regles-24h.txt), ni sur les [600 cycles de référence](preuves/2026-12-24-rejeu-regles-600-cycles.txt). Sur la suite de la capture, `Polling_Silence` signale la vraie panne causée par la mise en veille du PC. L'alerte ne se répète pas pendant les 2 h de panne. Même résultat [avec la tolérance de D02 resserrée](preuves/2026-12-24-rejeu-seuils-50ms.txt) (voir [Seuils](#seuils)).
+>
+> **Écarts joués sur le vrai lab le 25/12/2026** depuis `ot-test01` : [17 scénarios, 0 écart avec l'attendu](preuves/2026-12-25-essai-rejeu.txt). Quinze lèvent une notice ; les deux de D12 ne se voient que dans `conn.log`. La détection est prouvée en rejouant la capture, pas encore en direct. Les règles Wazuh sont testées avec un Wazuh 4.14.1 en conteneur, pas sur le manager du lab.
 
 | Fichier | Rôle |
 |---|---|
@@ -87,7 +89,7 @@ Mesures : [23 h de trafic normal](preuves/2026-12-24-periodicite-24h.txt), 82 83
 |---|---|---|
 | Requête trop tôt | 50 ms avant l'heure (150 ms auparavant) | L'intervalle le plus court mesuré est de 0,983 s : la limite de 0,950 s laisse une marge. Un logiciel qui remplace l'IHM et lit toutes les 0,93 s [est maintenant vu](preuves/2026-12-24-seuils-periodicite.txt) |
 | Silence | 3 s, inchangé | Un saut d'horloge du PC hôte a donné 2,74 s sans requête perdue. Plus bas, il lèverait une fausse alerte |
-| Rafales, balayages, inondation | Inchangés | Aucune notice en 23 h. Ces seuils ne sont pas encore éprouvés par de vrais écarts |
+| Rafales, balayages, inondation | Inchangés | Aucune notice en 23 h. [Franchis comme prévu](preuves/2026-12-25-essai-rejeu.txt) pendant l'essai, dont les scénarios visent juste au-dessus du seuil |
 
 ## Limites connues
 
@@ -116,7 +118,7 @@ jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | 
 
 ## Reste à valider
 
-1. Chaque écart provoqué sur le vrai lab, depuis ot-test01.
+1. L'alerte en direct : règles chargées dans le Zeek en service. L'essai du 25/12/2026 a été jugé en rejeu. Restent aussi les cinq notices qu'`ot-test01` ne peut pas provoquer, comme le silence de l'IHM ([scénarios](../tests/scenarios/README.md)).
 2. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
 3. Nombre de connexions 8443 ouvertes par l'Editor pendant une intervention normale. Le seuil de `Engineering_Burst`, 20 en 60 s, est provisoire : si l'Editor en ouvre davantage, il faudra le relever.
 4. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.
