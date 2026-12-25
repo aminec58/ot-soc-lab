@@ -2,7 +2,7 @@
 
 Ce que chaque règle détecte, avec quel scénario, et ce qui le prouve. La CI vérifie que les règles Zeek, les règles Wazuh, leurs niveaux et les noms des scénarios sont les mêmes ici et dans le code.
 
-**En bref.** 26 types d'alerte Zeek, plus 2 règles Wazuh sur `conn.log`. Sur les 26, 17 se sont déclenchées sur l'essai du vrai lab, dont 2 en direct, et 1 sur une vraie panne. Il en reste 8 à éprouver. Aucune alerte n'a encore atteint le SIEM du lab.
+**En bref.** 26 types d'alerte Zeek, plus 2 règles Wazuh sur `conn.log`. Sur les 26, 17 se sont déclenchées sur l'essai du vrai lab, dont 2 en direct, et 1 sur une vraie panne. Il en reste 8 à éprouver. Dans Kibana, sur le lab : `Unauthorized_Master` et `Write_Cyclic` ([capture](../siem/README.md#kibana--la-cellule-en-10-secondes)). Les règles Wazuh, elles, n'ont tourné qu'en conteneur.
 
 | ID | Alerte Zeek | Règle Wazuh (niveau) | ATT&CK | Scénario | Preuve | Délai |
 |---|---|---|---|---|---|---|

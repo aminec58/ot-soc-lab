@@ -35,7 +35,15 @@ Essai sur 2 031 lignes : [sorties](../docs/preuves/2026-12-23-elastic-pipeline-o
 
 ## Kibana : la cellule en 10 secondes
 
-Chaque indicateur affiche sa valeur attendue. Vert : conforme. Rouge : à expliquer.
+Chaque indicateur affiche sa valeur attendue. Vert : conforme. Rouge : à expliquer. Captures prises sur le lab le 25/12/2026.
+
+![Tableau de bord du lab de 12 h à 14 h : quatre indicateurs verts, 126 requêtes par minute, niveau de cuve entre 300 et 800](../docs/images/kibana-trafic-normal.png)
+
+*Deux heures de trafic normal : un seul maître, aucune écriture, aucune alerte.*
+
+![Tableau de bord du lab de 10 h 20 à 10 h 50 : deux maîtres, une écriture, deux alertes venant de 10.50.10.66](../docs/images/kibana-alerte.png)
+
+*Une seule écriture envoyée par `ot-test01` à 10 h 34. Zeek l'a signalée en direct ; Kibana, installé l'après-midi, l'a reprise dans les journaux.*
 
 | Panneau | Question | Un écart veut dire |
 |---|---|---|
@@ -46,10 +54,10 @@ Chaque indicateur affiche sa valeur attendue. Vert : conforme. Rouge : à expliq
 | Niveau et consignes | Que fait la cuve ? | Une ligne de consigne qui bouge : quelqu'un l'a changée |
 | Règles déclenchées | Par où commencer ? | La règle, sa source et le nombre d'alertes |
 
-Les captures viendront du lab, une fois la sonde branchée. Essai avec les vrais journaux du 25/12 : [sortie](../docs/preuves/2026-12-25-siem-essai-installation.txt).
+**Rien ne se perd entre la sonde et Kibana.** 252 346 échanges dans les journaux de la sonde, 252 346 dans Elasticsearch, heure par heure, y compris après une coupure du SIEM de 11 minutes : [comptes](../docs/preuves/2026-12-25-siem-donnees.txt).
 
 ## Reste à faire
 
-Installation dans le lab, délai d'arrivée d'une alerte, captures du tableau de bord. Puis Wazuh et TheHive.
+Mesurer le délai entre une alerte en direct et son arrivée dans Kibana. Puis Wazuh et TheHive.
 
 [Retour à la documentation](../docs/README.md)

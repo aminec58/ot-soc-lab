@@ -30,8 +30,8 @@ Ces règles **contribuent à** ces exigences. Elles ne rendent pas le lab confor
 |---|---|---|
 | SR 3.1 Communication integrity | Signale une trame illisible (D15) et un rythme de requêtes anormal (D02) | Modbus/TCP n'authentifie ni ne protège les messages |
 | SR 3.5 Input validation | Signale une consigne hors limites ou incohérente (D03b) | L'automate l'accepte quand même : ses consignes ne sont pas bornées, choix volontaire pour les tests |
-| SR 6.1 Audit log accessibility | Journaux Zeek en JSON, hors de la cellule OT | Export vers Elastic et Wazuh, droits de lecture |
-| SR 6.2 Continuous monitoring | Écoute passive permanente, 26 types d'alerte | Alertes suivies dans un SIEM |
+| SR 6.1 Audit log accessibility | Journaux Zeek en JSON, hors de la cellule OT | Durées de conservation à justifier ; export vers Wazuh |
+| SR 6.2 Continuous monitoring | Écoute passive permanente, 26 types d'alerte | SIEM allumé à la demande, donc pas de suivi permanent des alertes |
 | SR 7.1 Denial of service protection | Signale une inondation (D11) et la perte de l'IHM (D02) | Aucune limitation du débit |
 
 Détail des règles : [dossier de détection](dossier-detection-v4.md).
