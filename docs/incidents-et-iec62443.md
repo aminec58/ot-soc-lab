@@ -2,7 +2,7 @@
 
 À quoi serviraient les règles de ce lab face à de vraies attaques, et ce qu'elles ne verraient pas.
 
-> **Lecture honnête.** Un seul de ces incidents, FrostyGoop, utilisait Modbus. Pour les autres, la dernière colonne est une **transposition** : le même geste, refait dans ce lab. Les règles sont testées sur du trafic synthétique et une cellule simulée, pas encore sur l'automate du lab. Les faits sont reformulés d'après les pages liées, lues le 23/12/2026 : rouvrir le lien avant d'en citer un. La [preuve de ce document](preuves/2026-12-23-incidents-regles-citees.txt) porte sur la partie lab : chaque règle citée existe et a été déclenchée.
+> **Lecture honnête.** Un seul de ces incidents, FrostyGoop, utilisait Modbus. Pour les autres, la dernière colonne est une **transposition** : le même geste, refait dans ce lab. Les règles ont été éprouvées sur le vrai lab pour les écritures, les balayages, le maître inconnu et l'accès à l'API ; le redémarrage du programme (D14b) ne l'a été que sur du trafic synthétique ([matrice](matrice-couverture.md)). Les faits sont reformulés d'après les pages liées, lues le 23/12/2026 : rouvrir le lien avant d'en citer un. La [preuve de ce document](preuves/2026-12-25-incidents-regles-citees.txt) porte sur la partie lab : chaque règle citée existe et a été déclenchée.
 
 ## Les incidents
 
@@ -31,7 +31,7 @@ Ces règles **contribuent à** ces exigences. Elles ne rendent pas le lab confor
 | SR 3.1 Communication integrity | Signale une trame illisible (D15) et un rythme de requêtes anormal (D02) | Modbus/TCP n'authentifie ni ne protège les messages |
 | SR 3.5 Input validation | Signale une consigne hors limites ou incohérente (D03b) | L'automate l'accepte quand même : ses consignes ne sont pas bornées, choix volontaire pour les tests |
 | SR 6.1 Audit log accessibility | Journaux Zeek en JSON, hors de la cellule OT | Export vers Elastic et Wazuh, droits de lecture |
-| SR 6.2 Continuous monitoring | Écoute passive permanente, 23 types d'alerte | Alertes suivies dans un SIEM |
+| SR 6.2 Continuous monitoring | Écoute passive permanente, 26 types d'alerte | Alertes suivies dans un SIEM |
 | SR 7.1 Denial of service protection | Signale une inondation (D11) et la perte de l'IHM (D02) | Aucune limitation du débit |
 
 Détail des règles : [dossier de détection](dossier-detection-v4.md).
