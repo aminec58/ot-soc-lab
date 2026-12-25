@@ -43,7 +43,7 @@ Sorties réelles : [carte d'écoute](../../docs/preuves/2026-12-23-sonde-carte-e
 
 ## À savoir
 
-- **Version des règles en service : commit `9347644`**, depuis le 25/12/2026. D17, ajoutée ensuite, n'y est pas encore.
+- **Version des règles en service : commit `9347644`**, depuis le 25/12/2026. D17, D18 et `Polling_Too_Slow`, ajoutées ensuite, n'y sont pas encore.
 - **Rejouer une capture sur la sonde : `REGLES= scripts/replay.sh capture.pcap`.** `local.zeek` charge déjà les règles ; sans `REGLES=` vide, elles seraient chargées deux fois.
 - `capture_loss.log` affiche 0 %, mais sans avoir compté un seul accusé TCP : il ne prouve pas l'absence de perte.
 - `policy/protocols/modbus/track-memmap` n'est pas chargé : bruyant, et inadapté à la détection d'écriture.

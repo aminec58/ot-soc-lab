@@ -278,9 +278,11 @@ MANUELS = """
 A provoquer a la main, depuis une autre machine :
   Polling_Silence     ot-hmi01 : arreter le service hmi-poller 10 s, puis le relancer
   Polling_Too_Early   ot-hmi01 : lancer un second hmi_poller.py pendant 30 s
+  Polling_Too_Slow    ot-hmi01 : lancer hmi_poller.py avec une periode de 1,05 s, 1 min
   Heartbeat_Frozen    OpenPLC Editor : arreter le programme de l'automate
   PLC_Restarted       OpenPLC Editor : relancer ce programme
   Pump_Short_Cycling  OpenPLC Editor : rapprocher sp_bas de sp_haut, puis remettre 300
+  Level_Frozen        OpenPLC Editor : forcer sp_bas a 0, attendre l'alarme LL, remettre 300
   Engineering_Access  EWS : ouvrir une session avec OpenPLC Editor"""
 
 

@@ -186,7 +186,7 @@ ot-soc-lab/
 │   ├── baseline.md         trafic de référence attendu, vérifications
 │   ├── glossaire.md        chaque sigle en mots simples
 │   ├── schema-logs.md      champs réels des journaux de la sonde
-│   ├── dossier-detection-v4.md  règles D01 à D17 : pourquoi, état, limites (brouillon)
+│   ├── dossier-detection-v4.md  règles D01 à D18 : pourquoi, état, limites (brouillon)
 │   ├── matrice-couverture.md  règle, scénario, preuve, technique ATT&CK, angles morts
 │   ├── ia-evaluation.md    l'IA comparée aux règles
 │   ├── incidents-et-iec62443.md  cinq incidents réels face aux règles du lab

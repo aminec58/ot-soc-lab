@@ -1,6 +1,6 @@
 # L'IA fait-elle mieux que les règles ?
 
-**Non.** Sur les 17 écarts joués sur le vrai lab, les règles en signalent 15, une simple moyenne en voit 14, et l'Isolation Forest aucun. La moyenne apporte quand même une chose : elle voit une IHM qui ralentit, ce qu'aucune règle ne cherche.
+**Non.** Sur les 17 écarts joués sur le vrai lab, les règles en signalent 15, une simple moyenne en voit 14, et l'Isolation Forest aucun. La moyenne apporte quand même une chose : elle a vu une IHM qui ralentit, ce qu'aucune règle ne cherchait. Une règle a été écrite depuis.
 
 ## Les trois méthodes face au même essai
 
@@ -27,7 +27,7 @@ Fabriqués en déformant le trafic réel de l'IHM, sans rien rejouer sur le lab.
 | IHM plus lente de 2 % ou 5 % | Rien | **Toutes les fenêtres** | Rien |
 | Niveau de cuve figé, programme en marche | Rien | Rien | Rien |
 
-Une IHM ralentie peut annoncer une machine surchargée ou un relais placé entre l'IHM et l'automate. Une règle sur le rythme moyen ferait le même travail, en disant pourquoi.
+Une IHM ralentie peut annoncer une machine surchargée ou un relais placé entre l'IHM et l'automate. **La comparaison a donc servi à compléter les règles** : `Polling_Too_Slow` et `Level_Frozen` voient maintenant ces deux écarts, en disant pourquoi ([essais](preuves/2026-12-25-angles-morts.txt)). Le tableau montre l'état d'avant.
 
 ## Ce qu'il faut en retenir
 

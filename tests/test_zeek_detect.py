@@ -240,9 +240,16 @@ SCENARIOS = {
         {"Polling_Silence": 1}),
     "pompe-compteur-reboucle": (
         lambda: Trafic(cycles=200, demarrages=lambda n: 9999 if n < 100 else 0), {}),
-    # Angles morts connus : aucune regle ne vise ces ecarts (docs/ia-evaluation.md).
-    "angle-mort-ihm-lente": (lambda: Trafic(cycles=120, periode=1.05), {}),
-    "angle-mort-niveau-fige": (lambda: Trafic(cycles=120, niveau=lambda n: 500), {}),
+    # IHM ralentie (D02) et niveau fige (D18) : trouves en comparant regles et IA.
+    "ihm-lente-5%": (lambda: Trafic(cycles=120, periode=1.05), {"Polling_Too_Slow": 1}),
+    "ihm-lente-2%": (lambda: Trafic(cycles=120, periode=1.02), {"Polling_Too_Slow": 1}),
+    "ihm-lente-29-intervalles": (lambda: Trafic(cycles=30, periode=1.05), {}),
+    "niveau-fige": (lambda: Trafic(cycles=120, niveau=lambda n: 500), {"Level_Frozen": 1}),
+    "niveau-fige-20-s": (
+        lambda: Trafic(cycles=120, niveau=lambda n: 500 if 40 <= n < 60 else 501 + n), {}),
+    # Programme arrete : une seule alerte, celle du heartbeat.
+    "tout-fige": (lambda: Trafic(cycles=60, fige_a=20, niveau=lambda n: 500 + min(n, 20)),
+                  {"Heartbeat_Frozen": 1}),
     # Plan d'ingenierie (D13)
     "api-machine-inconnue": (lambda: connexions_api(INTRUS, 1),
                              {"Engineering_Access_Unknown_Host": 1}),

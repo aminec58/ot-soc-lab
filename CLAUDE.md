@@ -85,7 +85,7 @@ scripts/replay.sh <capture.pcap>
 - [README.md](README.md) : présentation, avancement par jalon, schéma, détections visées
 - [docs/README.md](docs/README.md) : sommaire de la documentation ; [docs/glossaire.md](docs/glossaire.md) : sigles
 - [docs/analyse-dossiers.md](docs/analyse-dossiers.md) : ce qui est gardé, corrigé ou écarté des dossiers de référence
-- [docs/dossier-detection-v4.md](docs/dossier-detection-v4.md) : règles D01 à D17, état et limites (brouillon, à valider sur le trafic réel)
+- [docs/dossier-detection-v4.md](docs/dossier-detection-v4.md) : règles D01 à D18, état et limites (brouillon, à valider sur le trafic réel)
 - [docs/schema-logs.md](docs/schema-logs.md) : champs réels des journaux Zeek, à lire avant d'écrire une règle ou un filtre
 - [docs/preuves/README.md](docs/preuves/README.md) : preuve de chaque commit et format à suivre
 - [plc/README.md](plc/README.md) et [hmi/README.md](hmi/README.md) : déploiement de l'automate et de l'IHM

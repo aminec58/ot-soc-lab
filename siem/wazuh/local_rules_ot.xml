@@ -211,6 +211,22 @@
     <group>ot_disponibilite,T0831,</group>
   </rule>
 
+  <!-- Niveau 8 : signe faible, une machine surchargee suffit a l'expliquer. -->
+  <rule id="110630" level="8">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Polling_Too_Slow$</field>
+    <description>D02 IHM ralentie : $(msg)</description>
+    <group>ot_disponibilite,T0830,</group>
+  </rule>
+
+  <!-- Niveau 12 : l'operateur voit une mesure fausse, ou la station est bloquee. -->
+  <rule id="110631" level="12">
+    <if_sid>110600</if_sid>
+    <field name="note">^OTModbus::Level_Frozen$</field>
+    <description>D18 Niveau de cuve fige : $(msg)</description>
+    <group>ot_disponibilite,T0832,</group>
+  </rule>
+
   <!--
     D12 : connexions TCP sans échange Modbus, invisibles dans notice.log. L'événement parent
     est de niveau 0 : une connexion isolée ne crée pas d'alerte. conn.log n'est écrit qu'à la
