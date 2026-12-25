@@ -43,12 +43,11 @@ Une IHM ralentie peut annoncer une machine surchargée ou un relais placé entre
 
 ## Refaire les chiffres
 
-Les journaux ne sont pas publiés. Avec les vôtres :
+Les journaux ne sont pas publiés. Avec les vôtres, une commande refait tous les chiffres, sauf la colonne « Règles » du second tableau, qui vient des [tests Zeek](../tests/test_zeek_detect.py) ([essai](preuves/2026-12-25-ia-une-commande.txt)) :
 
 ```bash
-python3 ml/fenetres.py normal/modbus_detailed.log -o normal.csv
-python3 ml/entrainer.py normal.csv -o modele.joblib
-python3 ml/evaluer.py modele.joblib essai/modbus_detailed.log essai.jsonl essai/notice.log
+python3 ml/fenetres.py normal/modbus_detailed.log -o normal.csv   # une seule fois
+ml/evaluer.sh normal.csv essai/
 ```
 
 [Retour au sommaire](README.md)
