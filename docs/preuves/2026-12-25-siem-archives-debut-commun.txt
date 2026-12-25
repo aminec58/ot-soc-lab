@@ -1,0 +1,17 @@
+# Machine : conteneurs, hors du lab ; Filebeat et Elasticsearch 9.5.8. Date : 2026-12-25 13:31 UTC
+# Données : vrai modbus_detailed.log de l'essai du 25/12, redécoupé en archives qui commencent par les mêmes
+# vieilles requêtes sans réponse (1 à 60 lignes), comme ICSNPP le fait sur la sonde. Deux archives font moins
+# de 64 Ko. Le journal en cours ne contient d'abord que ces requêtes, puis grandit, puis est compressé.
+# Colonnes : index, lignes reçues, lignes en erreur, dernière heure. « attendu » : échanges distincts, alertes.
+
+# 1. Avant : filebeat.yml du commit 49ad140, empreinte de 64 octets
+attendu 3264 5 taille des lignes repetees [220, 220, 232, 232, 232, 232]
+["logs-ot.modbus-default",268,0,"2026-12-25T09:02:10.279Z"]
+["logs-zeek.notice-default",5,0,"2026-12-25T08:43:33.517Z"]
+    147 avertissements de Filebeat, comme celui-ci :
+    "/opt/zeek/logs/2026-12-25/modbus_detailed.20:00:00-21:00:00.log.gz" points to an already known ingest target "/opt/zeek/logs/2026-12-25/modbus_detailed.10:00:00-11:00:00.log.gz". Skipping
+
+# 2. Après : empreinte progressive jusqu'à 65536 octets
+attendu 3264 5 taille des lignes repetees [220, 220, 232, 232, 232, 232]
+["logs-ot.modbus-default",3264,0,"2026-12-25T09:02:10.279Z"]
+["logs-zeek.notice-default",5,0,"2026-12-25T08:43:33.517Z"]

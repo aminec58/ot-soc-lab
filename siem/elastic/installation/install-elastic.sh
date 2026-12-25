@@ -96,8 +96,16 @@ for _ in $(seq 90); do
 done
 
 echo "6. Tableau de bord"
-curl -sS --fail-with-body -K /root/elastic-secrets -H 'kbn-xsrf: 1' \
-  "http://$IP:5601/api/saved_objects/_import?overwrite=true" \
-  --form "file=@$ici/../tableau-de-bord-ot.ndjson"
-echo
+importer() {
+  curl -sS --fail-with-body -K /root/elastic-secrets -H 'kbn-xsrf: 1' \
+    "http://$IP:5601/api/saved_objects/_import?overwrite=true" \
+    --form "file=@$ici/../tableau-de-bord-ot.ndjson" && echo
+}
+# Kibana se dit pret avant d'avoir lu sa licence : l'import repond alors 503.
+essai=1
+until importer; do
+  [ "$essai" -lt 12 ] || { echo "import du tableau de bord impossible" >&2; exit 1; }
+  essai=$((essai + 1))
+  sleep 5
+done
 echo "Pret : http://$IP:5601/app/dashboards?auth_provider_hint=lecture#/view/ot-cellule"

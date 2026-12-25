@@ -2,8 +2,12 @@
 #
 # Le SIEM n'est allume qu'a la demande. Zeek, lui, compresse ses journaux toutes les heures
 # dans logs/AAAA-MM-JJ/ : Filebeat lit donc aussi ces archives, pour rattraper son retard.
-# Un fichier deja lu puis compresse garde la meme empreinte (ses 64 premiers octets
-# decompresses, ou figure l'heure a la microseconde) : il n'est pas relu.
+# Un fichier deja lu puis compresse garde la meme empreinte (son debut, decompresse) :
+# il n'est pas relu.
+#
+# Empreinte de 64 Ko pour modbus_detailed.log : ICSNPP recopie de vieilles requetes sans
+# reponse en tete de plusieurs journaux. Trop courte, elle confond ces archives et des
+# heures entieres manquent. growing : lire aussi les fichiers plus petits que l'empreinte.
 filebeat.inputs:
   - type: filestream
     id: zeek-modbus
@@ -14,10 +18,10 @@ filebeat.inputs:
     compression: auto
     harvester_limit: 2
     ignore_older: 168h
-    close.reader.on_eof: false
-    prospector.scanner: &scanner
-      check_interval: 2s
-      fingerprint: {enabled: true, offset: 0, length: 64}
+    file_identity.fingerprint: {growing: true}
+    prospector.scanner:
+      check_interval: 10s
+      fingerprint: {enabled: true, offset: 0, length: 65536}
     backoff.max: 2s
 
   - type: filestream
@@ -28,7 +32,9 @@ filebeat.inputs:
     index: logs-zeek.notice-default
     compression: auto
     ignore_older: 168h
-    prospector.scanner: *scanner
+    prospector.scanner:
+      check_interval: 2s
+      fingerprint: {enabled: true, offset: 0, length: 64}
     backoff.max: 2s
 
 processors:

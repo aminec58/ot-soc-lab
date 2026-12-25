@@ -55,6 +55,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now filebeat
 ## Choix à connaître
 
 - **SIEM éteint, rien n'est perdu.** Zeek compresse ses journaux chaque heure. Filebeat lit aussi ces archives et reprend où il s'était arrêté, sur 7 jours au plus. La lecture des `.gz` est encore une fonction bêta de Filebeat.
+- **Archives au début identique.** ICSNPP recopie de vieilles requêtes sans réponse en tête de plusieurs journaux. Une empreinte de 64 octets les confondait : deux heures manquaient dans Kibana à la première installation. Elle va maintenant jusqu'à 64 Ko ([avant et après](../../../docs/preuves/2026-12-25-siem-archives-debut-commun.txt)). Limite : au-delà de 64 Ko identiques, le défaut reviendrait.
 - **Pas de doublon.** Chaque ligne a une empreinte. ICSNPP écrit plusieurs fois une requête en attente : elle n'est comptée qu'une fois.
 - **Durée de conservation** : 30 jours pour les échanges Modbus, un an pour les alertes.
 - **Clé de la sonde** : elle peut ajouter des lignes, ni les lire ni les effacer. Une sonde compromise ne peut donc pas nettoyer ses traces dans le SIEM.
