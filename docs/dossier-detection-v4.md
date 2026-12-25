@@ -125,7 +125,7 @@ jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | 
 
 ## Reste à valider
 
-1. Les autres écarts en direct : seul `ecriture-coil` l'a été. D17 est [en service](preuves/2026-12-25-d17-en-service.txt) mais n'a rien signalé ; D18 et `Polling_Too_Slow` ne sont pas encore chargées. Restent aussi les huit notices qu'`ot-test01` ne peut pas provoquer, comme le silence de l'IHM ([scénarios](../tests/scenarios/README.md)).
+1. Les autres écarts en direct : seul `ecriture-coil` a été joué, et une vraie panne a déclenché `Polling_Silence` et `PLC_Restarted`. D17, D18 et `Polling_Too_Slow` sont [en service](preuves/2026-12-25-score-en-service.txt) mais n'ont encore rien signalé. Il reste sept notices qu'`ot-test01` ne peut pas provoquer ([scénarios](../tests/scenarios/README.md)).
 2. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
 3. Nombre de connexions 8443 ouvertes par l'Editor pendant une intervention normale. Le seuil de `Engineering_Burst`, 20 en 60 s, est provisoire : si l'Editor en ouvre davantage, il faudra le relever.
 4. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.
