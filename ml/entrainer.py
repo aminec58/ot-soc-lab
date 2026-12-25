@@ -30,11 +30,14 @@ GRAINE = 7
 # Une variable constante dans le trafic normal a un ecart-type nul. Sans plancher, la
 # division est impossible ; avec, le moindre changement reste tres visible.
 PLANCHER = 1e-3
+# Une requete qui tombe sur le bord d'une fenetre est comptee d'un cote ou de l'autre.
+# Un ecart d'une unite est donc une erreur de mesure, pas un evenement.
+PLANCHERS = np.array([1 if v == "requetes" else PLANCHER for v in VARIABLES])
 
 
 class Reference:
     def fit(self, x):
-        self.moyenne, self.ecart = x.mean(0), np.maximum(x.std(0), PLANCHER)
+        self.moyenne, self.ecart = x.mean(0), np.maximum(x.std(0), PLANCHERS)
         return self
 
     def score(self, x):

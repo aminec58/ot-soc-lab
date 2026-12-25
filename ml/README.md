@@ -1,6 +1,6 @@
 # Détection d'anomalies (jalon 4)
 
-Un modèle qui n'a vu que le trafic normal repère-t-il les écarts aussi bien que les règles ? **Pour l'instant, non** : une Isolation Forest entraînée sur 23 h réelles manque tous les écarts simulés. Reste à le confirmer avec les scénarios joués sur le lab, depuis `ot-test01`.
+Un modèle qui n'a vu que le trafic normal repère-t-il les écarts aussi bien que les règles ? **Pour l'instant, non** : une Isolation Forest entraînée sur 23 h réelles manque tous les écarts joués sur le vrai lab, depuis `ot-test01`.
 
 ```bash
 pip install -r ml/requirements.txt
@@ -22,14 +22,16 @@ python3 ml/entrainer.py normal.csv --test test.csv --exclure 1798057432 -o model
 
 ## Résultats
 
-Apprentissage sur [23 h de trafic réel](../docs/baseline.md), soit 16 560 fenêtres. **Les écarts, eux, viennent encore de la cellule simulée** : à refaire avec ceux joués depuis `ot-test01`. [Sorties](../docs/preuves/2026-12-25-ia-23h-reelles.txt).
+Apprentissage sur [23 h de trafic réel](../docs/baseline.md), soit 16 560 fenêtres. Essai sur les [écarts joués sur le vrai lab](../docs/preuves/2026-12-25-essai-rejeu.txt) le 25/12/2026. [Sorties](../docs/preuves/2026-12-25-ia-ecarts-reels.txt). Les écarts simulés donnaient [le même résultat](../docs/preuves/2026-12-25-ia-23h-reelles.txt).
 
 | | Référence simple | Isolation Forest | Règles Zeek |
 |---|---|---|---|
-| Écarts vus | 14 types sur 14, dans chaque fenêtre | **Aucun**, même avec 24 fausses alertes admises par jour | [Tous](../docs/preuves/2026-12-23-regles-fenetre-glissante.txt) |
-| Trafic normal simulé | 1 fenêtre sur 33 en alerte | 0 sur 33 | Aucune alerte |
+| Écarts vus | 14 types sur 14, dans chaque fenêtre | **Aucun**, même avec 24 fausses alertes admises par jour | [14 types sur 14](../docs/preuves/2026-12-25-essai-rejeu.txt) |
+| Trafic normal pendant l'essai | 0 fenêtre sur 240 en alerte, après correction | 0 sur 240 | Aucune alerte |
 
 Le journal des essais contient 17 scénarios. Trois n'envoient aucune requête Modbus, comme l'accès à l'API 8443 : ils sont absents de ce tableau.
+
+**Correction faite après avoir vu cet essai.** La référence donnait d'abord 47 fausses alertes sur 240. En 23 h, presque toutes les fenêtres contiennent 42 requêtes ; pendant l'essai, certaines en contenaient 41 ou 43, car une requête tombait sur le bord de la fenêtre. Un écart d'une requête compte maintenant comme une erreur de mesure. Le « 0 sur 240 » est donc obtenu sur les données qui ont servi à corriger : à confirmer sur un autre essai.
 
 **Pourquoi la forêt ne voit rien.**
 
