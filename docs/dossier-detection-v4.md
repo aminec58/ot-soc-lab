@@ -44,7 +44,7 @@ Techniques vérifiées dans MITRE ATT&CK for ICS v20.1.
 | D13 | Rafale de connexions vers 8443 | Essai de mots de passe ou parcours de l'API | `Engineering_Burst` | T0886 | 10 |
 | D14a | Heartbeat figé | L'automate répond, mais son programme n'avance plus | `Heartbeat_Frozen` | T0858, T0816 | 12 |
 | D14b | Heartbeat qui recule, hors rebouclage 9999 → 0 | Le programme a redémarré : arrêt, ou programme remplacé | `PLC_Restarted` | T0816, T0843 | 12 |
-| D15 | Trame Modbus illisible | Exploit, ou tentative d'aveugler la sonde | `Malformed_Frame` | T0866 | 11 |
+| D15 | Trame Modbus illisible | Exploit, ou tentative d'aveugler la sonde. L'automate peut accepter une écriture que Zeek ne sait pas lire | `Malformed_Frame` | T0866 | 12 |
 
 ## Ce qui a été corrigé
 

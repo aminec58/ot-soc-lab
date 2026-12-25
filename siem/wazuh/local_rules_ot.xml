@@ -146,11 +146,12 @@
     <group>ot_disponibilite,T0858,T0816,</group>
   </rule>
 
-  <!-- Niveau 11 : exploit, ou tentative d'aveugler la sonde. -->
-  <rule id="110621" level="11">
+  <!-- Niveau 12, comme une ecriture : OpenPLC v4 repond « accepte » a une ecriture
+       tronquee que Zeek ne sait pas lire (essai du 25/12/2026). -->
+  <rule id="110621" level="12">
     <if_sid>110600</if_sid>
     <field name="note">^OTModbus::Malformed_Frame$</field>
-    <description>D15 Trame Modbus illisible : $(msg)</description>
+    <description>D15 Trame Modbus illisible, ecriture possible : $(msg)</description>
     <group>ot_exploit,T0866,</group>
   </rule>
 
