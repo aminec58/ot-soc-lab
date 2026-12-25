@@ -44,6 +44,8 @@ Le journal des essais contient 17 scénarios. Trois n'envoient aucune requête M
 
 Un saut d'horloge du PC a touché 4 fenêtres. Elles sont retirées avec `--exclure`, sinon le modèle apprendrait qu'un trou de 2,7 s est normal. Un [premier essai](../docs/preuves/2026-12-23-ia-essai-simule.txt) sur dix minutes simulées avait servi à vérifier le code.
 
+Comparaison complète avec les règles, délais et écarts jamais vus : [évaluation](../docs/ia-evaluation.md).
+
 ## Ce que le modèle ne verra pas
 
 - Les connexions sans échange Modbus (D12) et l'accès à l'API 8443 (D13) : ils ne sont pas dans `modbus_detailed.log`.

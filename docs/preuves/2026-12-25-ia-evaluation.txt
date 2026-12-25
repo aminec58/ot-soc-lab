@@ -1,0 +1,54 @@
+# Machine : conteneur de développement, hors du lab. Date : 2026-12-25 10:34 UTC
+# normal-23h.csv : trafic réel de référence. modbus_detailed.log, notice.log, essai.jsonl : essai réel
+# des 17 scénarios, le 25/12, règles en rejeu. Aucun de ces fichiers n'est publié.
+
+$ sha256sum normal-23h.csv modbus_detailed.log notice.log essai.jsonl
+137518b6d9581ee4c1294b61502b5aba14c63399d449f5026cbf29662f195b92  normal-23h.csv
+73d18f859b79c3937f4d490bf93a5c5c9bca4dd9d9c8266b3ab1d92ee2c696b0  modbus_detailed.log
+8948a57b117d5b3e5cb956d53356f30c6de7f1fc2c2c568f7b44149ea01be381  notice.log
+464c0f310526558c68a965c043db5031d4f5e7edef72d787ff7185107eda0384  essai.jsonl
+
+$ python3 ml/entrainer.py normal-23h.csv --exclure 1798057432 -o modele.joblib
+exclusion a 1798057432 : 4 fenetres retirees
+apprentissage 11592 fenetres, validation 4964 (6.9 h)
+variables constantes dans le trafic normal : maitres, fonctions, signatures_inconnues, units, ecritures, exceptions
+reference  seuil 14.422, 0 fausse(s) alerte(s) en validation, soit 0.0 par jour ; deux entrainements, memes scores
+foret      seuil 0.833, 0 fausse(s) alerte(s) en validation, soit 0.0 par jour ; deux entrainements, memes scores
+
+$ python3 ml/evaluer.py modele.joblib modbus_detailed.log essai.jsonl notice.log
+delai avant alerte (s)        regles   reference       foret
+ecriture-consigne                0.0         2.8           -
+consigne-dangereuse              0.0         1.8           -
+ecriture-deguisee                0.0         0.8           -
+ecriture-coil                    0.0         0.8           -
+ecriture-hors-carte              0.0         0.8           -
+rafale-ecritures                 0.0         0.7           -
+balayage-unit                    0.0         3.3           -
+fonction-de-lecture              0.0         3.3           -
+identification                   0.0         3.3           -
+forme-inconnue                   0.0         3.3           -
+balayage-registres               0.0         3.3           -
+rafale-exceptions                0.0         3.2           -
+inondation                       2.6         3.2           -
+trame-illisible                  0.0         0.1           -
+acces-api                        0.0           -           -
+connexions-coupees                 -           -           -
+sessions-vides                     -           -           -
+scenarios vus                  15/17       14/17        0/17
+
+par fenetre                            reference       foret
+rappel                                     57/57        0/57
+precision                                  57/57           -
+fausses alertes                            0/240       0/240
+regles : 40 notices, dont 0 hors scenario
+
+jamais vus, fenetres                   reference       foret
+trafic de l'IHM inchange                   0/297       0/297
+IHM 2 % plus lente                       303/303       0/303
+IHM 5 % plus lente                       312/312       0/312
+niveau de cuve fige                        0/297       0/297
+
+# Les règles face aux mêmes écarts : trafic synthétique, Zeek 9.0.2 en conteneur
+$ python3 -m unittest tests/test_zeek_detect.py | grep angle-mort
+  angle-mort-ihm-lente           aucune notice
+  angle-mort-niveau-fige         aucune notice

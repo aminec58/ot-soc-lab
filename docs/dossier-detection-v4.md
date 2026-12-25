@@ -95,6 +95,7 @@ Mesures : [23 h de trafic normal](preuves/2026-12-24-periodicite-24h.txt), 82 83
 
 ## Limites connues
 
+- **IHM ralentie ou niveau de cuve figé** : aucune règle ne les vise ([tests « angle-mort »](preuves/2026-12-25-ia-evaluation.txt)).
 - **Saut d'horloge du PC hôte** : au-delà de 2 s, il ressemblerait à un silence de l'IHM.
 
 - **Contenu de 8443 illisible** : la sonde voit la session TLS, pas l'envoi d'un programme.
