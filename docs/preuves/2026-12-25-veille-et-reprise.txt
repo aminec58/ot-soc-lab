@@ -1,0 +1,225 @@
+# Veille du PC le 25/12 de 15:15:23 a 15:22:33, et arret du trafic Modbus jusqu'a 15:34:11
+# 1. Constat en lecture seule, avant tout redemarrage
+
+[PC Windows 2026-12-25 15:31:41] $ alimentation, RAM, vmrun list, evenements de veille
+Online 95 %, RAM libre 1810 Mo
+15:04:53 id 105 Changement de source d'alimentation.
+15:04:53 id 566 La session systeme est passee de 190  192.
+15:07:58 id 566 La session systeme est passee de 192  193.
+15:15:22 id 566 La session systeme est passee de 193  195.
+15:15:23 id 42 Le systeme entre en veille.
+15:15:27 id 107 Le systeme est sorti de la veille.
+15:22:33 id 131 Temps S3 du microprogramme. ResumeCount : 1, FullResume : 158, AverageResume : 158
+15:22:33 id 130 Temps S3 du microprogramme. SuspendStart: 0, SuspendEnd: 0
+15:22:34 id 566 La session systeme est passee de 195  196.
+15:22:35 id 566 La session systeme est passee de 196  198.
+15:22:36 id 1 Le systeme est sorti d'un tat de faible alimentation.
+15:23:01 id 105 Changement de source d'alimentation.
+Total running VMs: 5
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\soc-elastic01\soc-elastic01.vmx
+
+[ot-plc01 2026-12-25 15:31:44 CET] $ date; uptime; systemctl is-active openplc-runtime 2>/dev/null; systemctl list-units --no-pager --plain --no-legend | grep -i plc; ss -Hltn | awk "{print \$4}"; ps -eo pid,etimes,rss,pcpu,stat,args --sort=-pcpu | grep -iE "plc" | grep -v grep | cut -c1-150
+Fri Dec 25 15:31:44 CET 2026
+ 15:31:44 up  6:09,  1 user,  load average: 0.09, 0.03, 0.01
+inactive
+0.0.0.0:8443
+0.0.0.0:22
+127.0.0.53%lo:53
+127.0.0.54:53
+*:8445
+[::]:22
+  17242     545 68108  1.9 Sl   ./build/plc_main --safe-mode --fault
+   1493   22149 10464  0.0 Ssl  /openplc-bootloader -state-dir /var/lib/openplc-bootloader -port 8445
+
+[ot-hmi01 2026-12-25 15:31:44 CET] $ date; systemctl is-active hmi-poller; journalctl -u hmi-poller --no-pager -n 15 -o short-iso | cut -c1-200
+Fri Dec 25 15:31:44 CET 2026
+active
+2026-12-25T15:24:38+01:00 ot-hmi01 python[4335]: 2026-12-25 15:24:38,975 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:25:08+01:00 ot-hmi01 python[4335]: 2026-12-25 15:25:08,993 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:25:38+01:00 ot-hmi01 python[4335]: 2026-12-25 15:25:38,998 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:26:09+01:00 ot-hmi01 python[4335]: 2026-12-25 15:26:09,003 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:26:39+01:00 ot-hmi01 python[4335]: 2026-12-25 15:26:39,011 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:27:09+01:00 ot-hmi01 python[4335]: 2026-12-25 15:27:09,013 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:27:39+01:00 ot-hmi01 python[4335]: 2026-12-25 15:27:39,016 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:28:09+01:00 ot-hmi01 python[4335]: 2026-12-25 15:28:09,020 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:28:39+01:00 ot-hmi01 python[4335]: 2026-12-25 15:28:39,029 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:29:09+01:00 ot-hmi01 python[4335]: 2026-12-25 15:29:09,033 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:29:39+01:00 ot-hmi01 python[4335]: 2026-12-25 15:29:39,042 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:30:09+01:00 ot-hmi01 python[4335]: 2026-12-25 15:30:09,046 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:30:39+01:00 ot-hmi01 python[4335]: 2026-12-25 15:30:39,048 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:31:09+01:00 ot-hmi01 python[4335]: 2026-12-25 15:31:09,050 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25T15:31:39+01:00 ot-hmi01 python[4335]: 2026-12-25 15:31:39,057 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+
+[soc-zeek01 2026-12-25 15:31:43 CET] $ sudo /opt/zeek/bin/zeekctl status; sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\")|[(.ts|strflocaltime(\"%T\")),.func]|join(\" \")" | tail -2; sudo cat /opt/zeek/logs/current/notice.log | jq -c "[(.ts|strflocaltime(\"%T\")),.note,.msg]"; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -5; systemctl is-active filebeat; free -m | sed -n 2p
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   78936  25 Dec 11:34:31
+15:15:22 READ_HOLDING_REGISTERS
+15:22:35 READ_COILS
+["15:05:34","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1."]
+["15:15:28","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 6.7 s"]
+["15:22:35","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1."]
+["15:22:38","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s"]
+["15:04:34",1862,0]
+["15:09:34",1919,0]
+["15:14:34",1886,0]
+["15:22:35",315,0]
+["15:27:35",726,0]
+active
+Mem:             960         623         120           0         371         337
+
+# 2. Redemarrage de ot-plc01 seulement
+[PC Windows 2026-12-25 15:33:30] $ vmrun -T ws stop C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx soft
+code 0
+ot-plc01 dans vmrun list : 0
+[PC Windows 2026-12-25 15:33:39] $ vmrun -T ws start C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx nogui
+code 0
+
+# 3. Verifications
+[ot-plc01 2026-12-25 15:35:07 CET] $ uptime; ss -Hltn | grep -c ":502 "; ps -eo etimes,args | grep "[p]lc_main" | cut -c1-120
+ 15:35:07 up 1 min,  1 user,  load average: 0.71, 0.31, 0.11
+1
+     60 ./build/plc_main
+
+[ot-hmi01 2026-12-25 15:35:07 CET] $ systemctl is-active hmi-poller; journalctl -u hmi-poller --no-pager -n 4 -o cat | cut -c1-160
+active
+2026-12-25 15:33:41,073 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 30 s
+2026-12-25 15:34:11,083 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2026-12-25 15:34:11,087 INFO changement d'etat : niveau= 49.7% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=0 sp=300/800/100/950 rtt=4.3ms
+2026-12-25 15:35:01,078 INFO changement d'etat : niveau= 30.8% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=50 sp=300/800/100/950 rtt=3.7ms
+
+[soc-zeek01 2026-12-25 15:35:07 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\" and .func==\"READ_COILS\")|.ts" | awk "\$1>=$(date -d 15:33:39 +%s){n++; if(n==1)d=\$1; if(t&&\$1-t>m)m=\$1-t; t=\$1} END{printf \"FC1 depuis la reprise : %d, premiere %s, derniere %s, plus grand ecart %.3f s\n\", n, strftime(\"%T\",d), strftime(\"%T\",t), m}"
+FC1 depuis la reprise : 56, premiere 15:34:11, derniere 15:35:06, plus grand ecart 1.006 s
+
+[soc-zeek01 2026-12-25 15:35:07 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select((.address==1024 or .quantity==5) and .matched and .ts>=$(date -d 15:33:39 +%s))|[(.ts|strflocaltime(\"%T\")),.address,.response_values]"
+["15:34:11",0,[497,4,0,2,0]]
+["15:34:12",0,[493,4,0,2,1]]
+["15:34:13",0,[489,4,0,2,2]]
+["15:34:14",0,[485,4,0,2,3]]
+["15:34:15",0,[481,4,0,2,4]]
+["15:34:16",0,[477,4,0,2,5]]
+["15:34:17",0,[473,4,0,2,6]]
+["15:34:18",0,[469,4,0,2,7]]
+["15:34:19",0,[465,4,0,2,8]]
+["15:34:20",0,[461,4,0,2,9]]
+["15:34:20",1024,[300,800,100,950]]
+["15:34:21",0,[457,4,0,2,10]]
+["15:34:22",0,[453,4,0,2,11]]
+["15:34:23",0,[449,4,0,2,12]]
+["15:34:24",0,[445,4,0,2,13]]
+["15:34:25",0,[441,4,0,2,14]]
+["15:34:26",0,[437,4,0,2,15]]
+["15:34:27",0,[433,4,0,2,16]]
+["15:34:28",0,[429,4,0,2,17]]
+["15:34:29",0,[425,4,0,2,18]]
+["15:34:30",0,[421,4,0,2,19]]
+["15:34:30",1024,[300,800,100,950]]
+["15:34:31",0,[417,4,0,2,20]]
+["15:34:32",0,[413,4,0,2,21]]
+["15:34:33",0,[409,4,0,2,22]]
+["15:34:34",0,[405,4,0,2,23]]
+["15:34:35",0,[401,4,0,2,24]]
+["15:34:36",0,[397,4,0,2,25]]
+["15:34:37",0,[393,4,0,2,26]]
+["15:34:38",0,[389,4,0,2,27]]
+["15:34:39",0,[385,4,0,2,28]]
+["15:34:40",0,[381,4,0,2,29]]
+["15:34:40",1024,[300,800,100,950]]
+["15:34:41",0,[377,4,0,2,30]]
+["15:34:42",0,[373,4,0,2,31]]
+["15:34:43",0,[369,4,0,2,32]]
+["15:34:44",0,[365,4,0,2,33]]
+["15:34:45",0,[361,4,0,2,34]]
+["15:34:46",0,[357,4,0,2,35]]
+["15:34:47",0,[353,4,0,2,36]]
+["15:34:48",0,[349,4,0,2,37]]
+["15:34:49",0,[345,4,0,2,38]]
+["15:34:50",0,[341,4,0,2,39]]
+["15:34:50",1024,[300,800,100,950]]
+["15:34:51",0,[337,4,0,2,40]]
+["15:34:52",0,[333,4,0,2,41]]
+["15:34:53",0,[329,4,0,2,42]]
+["15:34:54",0,[325,4,0,2,43]]
+["15:34:55",0,[321,4,0,2,44]]
+["15:34:56",0,[317,4,0,2,45]]
+["15:34:57",0,[313,4,0,2,46]]
+["15:34:58",0,[309,4,0,2,47]]
+["15:34:59",0,[305,4,0,2,48]]
+["15:35:00",0,[301,4,0,2,49]]
+["15:35:00",1024,[300,800,100,950]]
+["15:35:01",0,[308,4,1,1,50]]
+["15:35:02",0,[316,4,1,1,51]]
+["15:35:03",0,[324,4,1,1,52]]
+["15:35:04",0,[332,4,1,1,53]]
+["15:35:05",0,[340,4,1,1,54]]
+["15:35:06",0,[348,4,1,1,55]]
+
+[soc-zeek01 2026-12-25 15:35:07 CET] $ sudo cat /opt/zeek/logs/current/notice.log | jq -c "select(.note|startswith(\"OTModbus\"))|[(.ts|strflocaltime(\"%T\")),.note,.msg]"; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -4; systemctl is-active filebeat; free -m | sed -n 2p
+["15:15:28","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 6.7 s"]
+["15:22:38","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s"]
+["15:34:11","OTModbus::PLC_Restarted","Programme de 10.50.10.10 redemarre : heartbeat passe de 1584 a 0 en 1128.8 s"]
+["15:14:34",1886,0]
+["15:22:35",315,0]
+["15:27:35",726,0]
+["15:32:35",175,0]
+active
+Mem:             960         635         108           0         371         325
+
+# Sonde contre Elasticsearch
+Echanges Modbus distincts avant 2026-12-25 15:34:47, par heure : journaux de la sonde, Elasticsearch, ecart
+2026-12-23-11 1447 1447 0
+2026-12-23-14 407 407 0
+2026-12-23-15 4265 4265 0
+2026-12-23-16 4705 4705 0
+2026-12-23-17 7560 7560 0
+2026-12-23-18 6833 6833 0
+2026-12-23-19 7560 7560 0
+2026-12-23-20 7560 7560 0
+2026-12-23-21 7556 7556 0
+2026-12-23-22 7560 7560 0
+2026-12-23-23 7560 7560 0
+2026-12-24-00 7560 7560 0
+2026-12-24-01 7560 7560 0
+2026-12-24-02 7560 7560 0
+2026-12-24-03 7560 7560 0
+2026-12-24-04 7560 7560 0
+2026-12-24-05 7560 7560 0
+2026-12-24-06 7560 7560 0
+2026-12-24-07 7560 7560 0
+2026-12-24-08 7560 7560 0
+2026-12-24-09 7560 7560 0
+2026-12-24-10 7560 7560 0
+2026-12-24-11 7560 7560 0
+2026-12-24-12 7560 7560 0
+2026-12-24-13 7560 7560 0
+2026-12-24-14 7560 7560 0
+2026-12-24-15 7560 7560 0
+2026-12-24-16 7560 7560 0
+2026-12-24-17 7560 7560 0
+2026-12-24-18 137 137 0
+2026-12-24-20 4616 4616 0
+2026-12-24-21 4538 4538 0
+2026-12-25-08 3 3 0
+2026-12-25-09 5694 5694 0
+2026-12-25-10 7546 7546 0
+2026-12-25-11 7543 7543 0
+2026-12-25-12 7560 7560 0
+2026-12-25-13 7560 7560 0
+2026-12-25-14 7560 7560 0
+2026-12-25-15 2015 2015 0
+total 253865 253865 0 ; heures en ecart : 0
+
+[soc-elastic01 2026-12-25 15:35:13 CET] $ sudo bash ~labadmin/compte-es.sh 1798209287 | tail -9; free -m | sed -n 2p
+alertes
+11 2026-12-23 CaptureLoss::Too_Little_Traffic
+9 2026-12-24 CaptureLoss::Too_Little_Traffic
+22 2026-12-25 CaptureLoss::Too_Little_Traffic
+2 2026-12-25 OTModbus::Polling_Silence
+1 2026-12-25 OTModbus::PLC_Restarted
+1 2026-12-25 OTModbus::Unauthorized_Master
+1 2026-12-25 OTModbus::Write_Cyclic
+total 47, erreurs de pipeline 0
+Mem:            2468        2048          87           0         517         419
