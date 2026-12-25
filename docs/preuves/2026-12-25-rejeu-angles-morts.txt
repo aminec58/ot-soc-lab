@@ -1,0 +1,508 @@
+# Regles Polling_Too_Slow et Level_Frozen, non fusionnees : depot ot-soc-lab, branche feat/angles-morts, commit fe5828ac1315845b3092ecd3528dcfdcdf37870a
+# Rejeu hors ligne : copie de local.zeek sans les regles de main, Zeek en service inchange
+[soc-zeek01 2026-12-25 12:05:06 CET] $ sha256sum scripts/replay.sh zeek/*.zeek
+f0a0a77fff0d6925de9ee372d5622b860b97d2be04308b9a57a94a8c142a6c05  scripts/replay.sh
+b7979ce0289170491371f2e73e9bb0f72ad8301bf562a9eaaa619a1bab037f4b  zeek/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  zeek/ot-modbus-lab.zeek
+
+[soc-zeek01 2026-12-25 12:05:06 CET] $ sudo diff /opt/zeek/share/zeek/site/local.zeek site-rejeu/local.zeek; stat -c "%a %n" site-rejeu/local.zeek
+127d126
+< @load ./ot-soc/ot-modbus-lab
+600 site-rejeu/local.zeek
+
+# 1 et 2. Les 23 h en 6 tranches qui se chevauchent de 2 min, puis l'essai des 17 scenarios
+# Les compteurs repartent a zero a chaque tranche : le chevauchement couvre les fenetres de 25 et 30 s
+[soc-zeek01 2026-12-25 12:02:55 CET] $ sudo cat /opt/zeek/logs/current/stats.log /opt/zeek/spool/zeek/stats.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -2
+
+[soc-zeek01 2026-12-25 12:02:55 CET] $ nice python3 trancher.py ~/rejeu-49ea634/propre-23h.pcap 6 120
+propre-23h.pcap : 519510 paquets, de 2026-12-23 19:00:18 a 2026-12-24 18:00:54
+tranche1 : de 2026-12-23 19:00:18 a 2026-12-23 22:50:24, 87002 paquets
+tranche2 : de 2026-12-23 22:48:24 a 2026-12-24 02:40:30, 87180 paquets
+tranche3 : de 2026-12-24 02:38:30 a 2026-12-24 06:30:36, 87071 paquets
+tranche4 : de 2026-12-24 06:28:36 a 2026-12-24 10:20:42, 87218 paquets
+tranche5 : de 2026-12-24 10:18:42 a 2026-12-24 14:10:48, 87311 paquets
+tranche6 : de 2026-12-24 14:08:48 a 2026-12-24 18:00:54, 87464 paquets
+
+# tranche1 : memoire disponible avant 409 Mo, disque libre 30602 Mo
+[soc-zeek01 2026-12-25 12:02:57 CET] $ ZEEKPATH=/home/labadmin/rejeu-fe5828a/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g tranche1.pcap; echo code retour $?
+Capture   : tranche1.pcap
+SHA-256   : 5d6eb676550209e3514aaeae01b6ef5c633f857b812f5ca269b4e9369770777c
+Zeek      : 9.0.2
+Periode   : 2026-12-23T18:00:18Z a 2026-12-23T21:50:24Z
+
+Codes fonction (modbus.log)
+  15185 REQ READ_HOLDING_REGISTERS
+  15185 RESP READ_HOLDING_REGISTERS
+  13805 REQ READ_COILS
+  13805 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  13805 1 READ_COILS 0 4
+  13805 1 READ_HOLDING_REGISTERS 0 5
+   1380 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0001 s, ecart-type 14.83 ms, maximum 2.742 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     17 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.sXpCkm11FU
+code retour 0
+
+# tranche2 : memoire disponible avant 384 Mo, disque libre 30583 Mo
+[soc-zeek01 2026-12-25 12:03:08 CET] $ ZEEKPATH=/home/labadmin/rejeu-fe5828a/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g tranche2.pcap; echo code retour $?
+Capture   : tranche2.pcap
+SHA-256   : 08e8229776d5f12113f08a41e8a5b73399ea2825b296b4485c78002e1351887d
+Zeek      : 9.0.2
+Periode   : 2026-12-23T21:48:25Z a 2026-12-24T01:40:30Z
+
+Codes fonction (modbus.log)
+  15319 REQ READ_HOLDING_REGISTERS
+  15319 RESP READ_HOLDING_REGISTERS
+  13926 REQ READ_COILS
+  13926 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  13926 1 READ_COILS 0 4
+  13926 1 READ_HOLDING_REGISTERS 0 5
+   1393 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.47 ms, maximum 1.010 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     17 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.6LySvtdJzR
+code retour 0
+
+# tranche3 : memoire disponible avant 371 Mo, disque libre 30564 Mo
+[soc-zeek01 2026-12-25 12:03:24 CET] $ ZEEKPATH=/home/labadmin/rejeu-fe5828a/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g tranche3.pcap; echo code retour $?
+Capture   : tranche3.pcap
+SHA-256   : 0f2191cd1d30214578eb58e7119427ff8dbadc5ecbc90037ff5ffd7a9bb8a850
+Zeek      : 9.0.2
+Periode   : 2026-12-24T01:38:31Z a 2026-12-24T05:30:36Z
+
+Codes fonction (modbus.log)
+  15318 REQ READ_HOLDING_REGISTERS
+  15318 RESP READ_HOLDING_REGISTERS
+  13926 REQ READ_COILS
+  13926 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  13926 1 READ_COILS 0 4
+  13926 1 READ_HOLDING_REGISTERS 0 5
+   1392 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.45 ms, maximum 1.008 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     17 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.AojMhnbv9N
+code retour 0
+
+# tranche4 : memoire disponible avant 371 Mo, disque libre 30545 Mo
+[soc-zeek01 2026-12-25 12:03:36 CET] $ ZEEKPATH=/home/labadmin/rejeu-fe5828a/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g tranche4.pcap; echo code retour $?
+Capture   : tranche4.pcap
+SHA-256   : 97d60fb9b67f29808cee59975651c6248365c6f84660fdbafa5b7b604c6e15b4
+Zeek      : 9.0.2
+Periode   : 2026-12-24T05:28:37Z a 2026-12-24T09:20:42Z
+
+Codes fonction (modbus.log)
+  15319 REQ READ_HOLDING_REGISTERS
+  15319 RESP READ_HOLDING_REGISTERS
+  13926 REQ READ_COILS
+  13926 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  13926 1 READ_COILS 0 4
+  13926 1 READ_HOLDING_REGISTERS 0 5
+   1393 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.45 ms, maximum 1.011 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     17 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.M1K0YXQeWS
+code retour 0
+
+# tranche5 : memoire disponible avant 387 Mo, disque libre 30526 Mo
+[soc-zeek01 2026-12-25 12:03:48 CET] $ ZEEKPATH=/home/labadmin/rejeu-fe5828a/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g tranche5.pcap; echo code retour $?
+Capture   : tranche5.pcap
+SHA-256   : fb5661f2b3d604a0aee77281440daa363d76a767d7468808e0a89a0ce8eaa05a
+Zeek      : 9.0.2
+Periode   : 2026-12-24T09:18:43Z a 2026-12-24T13:10:48Z
+
+Codes fonction (modbus.log)
+  15318 REQ READ_HOLDING_REGISTERS
+  15318 RESP READ_HOLDING_REGISTERS
+  13926 REQ READ_COILS
+  13926 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  13926 1 READ_COILS 0 4
+  13926 1 READ_HOLDING_REGISTERS 0 5
+   1392 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.50 ms, maximum 1.017 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     17 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.UpYiY6UsSa
+code retour 0
+
+# tranche6 : memoire disponible avant 381 Mo, disque libre 30507 Mo
+[soc-zeek01 2026-12-25 12:03:59 CET] $ ZEEKPATH=/home/labadmin/rejeu-fe5828a/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g tranche6.pcap; echo code retour $?
+Capture   : tranche6.pcap
+SHA-256   : 8662ca1ee2e0b1ba5c3767e533296d3ba3c664de9c36b2eec543542ce3972f4b
+Zeek      : 9.0.2
+Periode   : 2026-12-24T13:08:49Z a 2026-12-24T17:00:54Z
+
+Codes fonction (modbus.log)
+  15319 REQ READ_HOLDING_REGISTERS
+  15319 RESP READ_HOLDING_REGISTERS
+  13926 REQ READ_COILS
+  13926 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  13926 1 READ_COILS 0 4
+  13926 1 READ_HOLDING_REGISTERS 0 5
+   1393 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.50 ms, maximum 1.015 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     17 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.z6hyISzmhz
+code retour 0
+
+# essai : memoire disponible avant 388 Mo, disque libre 30488 Mo
+[soc-zeek01 2026-12-25 12:04:10 CET] $ ZEEKPATH=/home/labadmin/rejeu-fe5828a/site-rejeu:$(/opt/zeek/bin/zeek-config --zeekpath) nice scripts/replay.sh -g ~/rejeu-0c752ba/essai.pcap; echo code retour $?
+Capture   : essai.pcap
+SHA-256   : d98d05fd14bbe772743e153b26b4d687ef6aec70f90c1c9b7a43181eae1d8d73
+Zeek      : 9.0.2
+Periode   : 2026-12-25T08:37:10Z a 2026-12-25T09:02:10Z
+
+Codes fonction (modbus.log)
+   1737 REQ READ_HOLDING_REGISTERS
+   1728 RESP READ_HOLDING_REGISTERS
+   1501 REQ READ_COILS
+   1501 RESP READ_COILS
+     13 REQ WRITE_SINGLE_COIL
+     13 RESP WRITE_SINGLE_COIL
+      9 RESP READ_HOLDING_REGISTERS_EXCEPTION
+      4 REQ WRITE_MULTIPLE_REGISTERS
+      4 RESP WRITE_MULTIPLE_REGISTERS
+      3 REQ WRITE_SINGLE_REGISTER
+      3 RESP WRITE_SINGLE_REGISTER
+      1 REQ DIAGNOSTICS
+      1 REQ ENCAP_INTERFACE_TRANSPORT
+      1 REQ MASK_WRITE_REGISTER
+      1 REQ READ_DISCRETE_INPUTS
+      1 REQ READ_INPUT_REGISTERS
+      1 REQ READ_WRITE_MULTIPLE_REGISTERS
+      1 RESP DIAGNOSTICS
+      1 RESP ENCAP_INTERFACE_TRANSPORT
+      1 RESP MASK_WRITE_REGISTER
+      1 RESP READ_DISCRETE_INPUTS_EXCEPTION
+      1 RESP READ_INPUT_REGISTERS_EXCEPTION
+      1 RESP READ_WRITE_MULTIPLE_REGISTERS
+
+Exceptions (modbus.log)
+      8 ILLEGAL_DATA_ADDRESS
+      3 GATEWAY_TARGET_DEVICE_FAILED_TO_RESPOND
+  total : 11
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+   1561 1 READ_HOLDING_REGISTERS 0 5
+   1501 1 READ_COILS 0 4
+    156 1 READ_HOLDING_REGISTERS 1024 4
+     13 1 WRITE_SINGLE_COIL 0 1
+      6 1 READ_HOLDING_REGISTERS 5000 1
+      3 1 WRITE_MULTIPLE_REGISTERS 1024 4
+      2 1 WRITE_SINGLE_REGISTER 1024 1
+      1 1 DIAGNOSTICS - -
+      1 1 ENCAP_INTERFACE_TRANSPORT - -
+      1 1 MASK_WRITE_REGISTER 1024 -
+      1 1 READ_DISCRETE_INPUTS 0 4
+      1 1 READ_HOLDING_REGISTERS 0 2
+      1 1 READ_HOLDING_REGISTERS 100 10
+      1 1 READ_HOLDING_REGISTERS 110 10
+      1 1 READ_HOLDING_REGISTERS 120 10
+      1 1 READ_HOLDING_REGISTERS 130 10
+      1 1 READ_HOLDING_REGISTERS 140 10
+      1 1 READ_HOLDING_REGISTERS 150 10
+      1 1 READ_HOLDING_REGISTERS 160 10
+      1 1 READ_HOLDING_REGISTERS 170 10
+      1 1 READ_HOLDING_REGISTERS 180 10
+      1 1 READ_HOLDING_REGISTERS 190 10
+      1 1 READ_INPUT_REGISTERS 0 1
+      1 1 READ_WRITE_MULTIPLE_REGISTERS - -
+      1 1 WRITE_MULTIPLE_REGISTERS 1024 1
+      1 1 WRITE_SINGLE_REGISTER 100 1
+      1 2 READ_HOLDING_REGISTERS 0 5
+      1 3 READ_HOLDING_REGISTERS 0 5
+      1 4 READ_HOLDING_REGISTERS 0 5
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 0.38 ms, maximum 1.002 s
+
+Anomalies de protocole (weird.log)
+      1 modbus_diag_unknown_request_subfunction
+
+Notices des regles OT (notice.log)
+     11 OTModbus::Out_Of_Map_Read
+      7 OTModbus::Write_Setpoint
+      3 OTModbus::Invalid_Unit_ID
+      3 OTModbus::Unauthorized_Master
+      2 OTModbus::Recon_Function
+      2 OTModbus::Unexpected_Read_Function
+      2 OTModbus::Write_Cyclic
+      1 OTModbus::Engineering_Access_Unknown_Host
+      1 OTModbus::Exception_Scan
+      1 OTModbus::Malformed_Frame
+      1 OTModbus::Read_Scan
+      1 OTModbus::Request_Flood
+      1 OTModbus::Unit_ID_Scan
+      1 OTModbus::Unknown_Read_Signature
+      1 OTModbus::Unsafe_Setpoint
+      1 OTModbus::Write_Burst
+      1 OTModbus::Write_Unmapped
+
+Autres notices de Zeek, sans effet sur le code retour
+      1 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.pBKlPfMHCV
+code retour 1
+
+[soc-zeek01 2026-12-25 12:04:12 CET] $ sudo cat /opt/zeek/logs/current/stats.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -2
+
+
+# Regles chargees, notices comparees au rejeu du commit 0c752ba, 3. marges sur les 23 h, Zeek en service
+[soc-zeek01 2026-12-25 12:04:46 CET] $ for d in /tmp/tmp.sXpCkm11FU /tmp/tmp.6LySvtdJzR /tmp/tmp.AojMhnbv9N /tmp/tmp.M1K0YXQeWS /tmp/tmp.UpYiY6UsSa /tmp/tmp.z6hyISzmhz /tmp/tmp.pBKlPfMHCV ; do echo "$d : $(jq -r .name $d/loaded_scripts.log | grep -E "ot-modbus|/local.zeek" | tr -s " " | tr "\n" " ")"; done
+/tmp/tmp.sXpCkm11FU : /home/labadmin/rejeu-fe5828a/site-rejeu/local.zeek /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-lab.zeek  /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-detect.zeek
+/tmp/tmp.6LySvtdJzR : /home/labadmin/rejeu-fe5828a/site-rejeu/local.zeek /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-lab.zeek  /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-detect.zeek
+/tmp/tmp.AojMhnbv9N : /home/labadmin/rejeu-fe5828a/site-rejeu/local.zeek /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-lab.zeek  /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-detect.zeek
+/tmp/tmp.M1K0YXQeWS : /home/labadmin/rejeu-fe5828a/site-rejeu/local.zeek /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-lab.zeek  /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-detect.zeek
+/tmp/tmp.UpYiY6UsSa : /home/labadmin/rejeu-fe5828a/site-rejeu/local.zeek /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-lab.zeek  /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-detect.zeek
+/tmp/tmp.z6hyISzmhz : /home/labadmin/rejeu-fe5828a/site-rejeu/local.zeek /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-lab.zeek  /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-detect.zeek
+/tmp/tmp.pBKlPfMHCV : /home/labadmin/rejeu-fe5828a/site-rejeu/local.zeek /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-lab.zeek  /home/labadmin/rejeu-fe5828a/zeek/ot-modbus-detect.zeek
+
+[soc-zeek01 2026-12-25 12:04:46 CET] $ for d in /tmp/tmp.wdMsYaWFk7 /tmp/tmp.pBKlPfMHCV; do jq -c "select(.note|startswith(\"OTModbus::\"))|[.ts,.note,.msg]" $d/notice.log | sort > /tmp/n-$(basename $d); done; wc -l /tmp/n-*; diff /tmp/n-tmp.wdMsYaWFk7 /tmp/n-tmp.pBKlPfMHCV && echo "40 notices identiques (heure, type, message)"; rm /tmp/n-*
+   40 /tmp/n-tmp.pBKlPfMHCV
+   40 /tmp/n-tmp.wdMsYaWFk7
+   80 total
+40 notices identiques (heure, type, message)
+
+[soc-zeek01 2026-12-25 12:04:47 CET] $ cd ~/rejeu-fe5828a && sha256sum marges.py trancher.py && nice python3 marges.py /tmp/tmp.W0cF72V5Ct/modbus_detailed.log
+ae3c1a29e23a916da6e56991ce19a0ba38b4502539cbd5a926dca25426d16391  marges.py
+374ff1352b26c4d6bd8b48dc716fb40ee1cec0a22397b34d9729080dc38c1ec6  trancher.py
+82834 intervalles FC1, 82835 lectures du niveau
+intervalles au-dessus de 1,010 s : 10
+  2.7420 s a 2026-12-23 21:23:52
+  1.0172 s a 2026-12-24 10:39:07
+  1.0165 s a 2026-12-23 22:05:07
+  1.0152 s a 2026-12-24 17:52:59
+  1.0142 s a 2026-12-24 16:21:44
+plus longue suite au-dessus de 1.01 s : 1, finie a 2026-12-24 17:52:59
+plus longue suite au-dessus de 1.005 s : 1, finie a 2026-12-24 17:52:59
+plus longue suite au-dessus de 1.002 s : 1, finie a 2026-12-24 17:52:59
+plus longue suite au-dessus de 1.001 s : 1, finie a 2026-12-24 17:54:29
+plus longue suite au-dessus de 1.0005 s : 2, finie a 2026-12-24 17:53:10
+niveau (HR 0) inchange : plus longues durees
+  1.0 s a partir de 2026-12-24 14:54:19, niveau 797
+  1.0 s a partir de 2026-12-24 07:35:55, niveau 302
+  1.0 s a partir de 2026-12-24 13:34:06, niveau 797
+  1.0 s a partir de 2026-12-24 10:50:24, niveau 302
+  1.0 s a partir de 2026-12-24 13:25:08, niveau 303
+
+[soc-zeek01 2026-12-25 12:04:48 CET] $ { sudo sh -c "zcat -f /opt/zeek/logs/2026-12-25/stats.11*"; sudo cat /opt/zeek/logs/current/stats.log; } | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped,.pkts_link]" | tail -4; sudo /opt/zeek/bin/zeekctl status; sudo sha256sum /opt/zeek/share/zeek/site/local.zeek /opt/zeek/share/zeek/site/ot-soc/*; sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\")|.ts" | awk "{if(t&&\$1-t>m)m=\$1-t; t=\$1} END{printf \"IHM en direct, plus grand ecart : %.3f s\n\", m}"
+["11:49:34",1875,0,1874]
+["11:54:34",1989,0,1989]
+["11:59:34",2092,0,2091]
+["12:04:34",1885,0,1888]
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   78936  25 Dec 11:34:31
+2d9f4b39fa5298d3c85a07813d00beddd6b1150c2345f89138471bc264e52f6e  /opt/zeek/share/zeek/site/local.zeek
+674c8de302af4588b61da28db4ed3f611a34d0c5362600cd5e9fc58687994bf5  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-lab.zeek
+IHM en direct, plus grand ecart : 1.002 s
+
+[soc-zeek01 2026-12-25 12:04:49 CET] $ cd ~/rejeu-fe5828a && rm -v tranche[1-6].pcap; ls; ls -l ~/rejeu-49ea634/propre-23h.pcap
+removed 'tranche1.pcap'
+removed 'tranche2.pcap'
+removed 'tranche3.pcap'
+removed 'tranche4.pcap'
+removed 'tranche5.pcap'
+removed 'tranche6.pcap'
+fini
+lance.sh
+marges.py
+ram.txt
+scripts
+site-rejeu
+sortie.txt
+trancher.py
+zeek
+-rw-rw-r-- 1 labadmin labadmin 48539482 Dec 24 20:08 /home/labadmin/rejeu-49ea634/propre-23h.pcap
+
+# Memoire disponible sur la sonde pendant les rejeux
+12:02:57 409 Mo
+12:02:59 324 Mo
+12:03:01 323 Mo
+12:03:03 329 Mo
+12:03:05 328 Mo
+12:03:07 373 Mo
+12:03:09 299 Mo
+12:03:11 297 Mo
+12:03:13 300 Mo
+12:03:15 302 Mo
+12:03:17 304 Mo
+12:03:19 306 Mo
+12:03:21 314 Mo
+12:03:23 371 Mo
+12:03:25 303 Mo
+12:03:27 305 Mo
+12:03:29 304 Mo
+12:03:31 307 Mo
+12:03:33 396 Mo
+12:03:35 368 Mo
+12:03:37 319 Mo
+12:03:39 323 Mo
+12:03:41 323 Mo
+12:03:43 323 Mo
+12:03:45 326 Mo
+12:03:47 383 Mo
+12:03:49 332 Mo
+12:03:51 334 Mo
+12:03:53 333 Mo
+12:03:55 334 Mo
+12:03:57 379 Mo
+12:03:59 351 Mo
+12:04:01 316 Mo
+12:04:03 320 Mo
+12:04:05 325 Mo
+12:04:07 330 Mo
+12:04:10 384 Mo
+12:04:12 319 Mo
+
+# trancher.py
+"""Decoupe un pcap (microsecondes, petit-boutiste) en n tranches qui se chevauchent."""
+import struct, sys, time
+src, n, chev = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
+f = open(src, "rb"); tete = f.read(24); assert tete[:4] == b"\xd4\xc3\xb2\xa1"
+def paquets():
+    f.seek(24)
+    while len(h := f.read(16)) == 16:
+        s, u, c, _ = struct.unpack("<4I", h); yield s + u / 1e6, h, f.read(c)
+deb = fin = None; total = 0
+for t, _, _ in paquets():
+    deb = t if deb is None else deb; fin = t; total += 1
+pas = (fin - deb) / n
+B = [(deb + i * pas - (chev if i else 0), deb + (i + 1) * pas + (1 if i == n - 1 else 0)) for i in range(n)]
+S = [open(f"tranche{i+1}.pcap", "wb") for i in range(n)]; N = [0] * n
+for s in S: s.write(tete)
+for t, h, d in paquets():
+    for i, (a, b) in enumerate(B):
+        if a <= t < b: S[i].write(h + d); N[i] += 1
+h = lambda t: time.strftime("%F %T", time.localtime(t))
+print(f"{src.split('/')[-1]} : {total} paquets, de {h(deb)} a {h(fin)}")
+for i, (a, b) in enumerate(B): print(f"tranche{i+1} : de {h(a)} a {h(min(b, fin))}, {N[i]} paquets")
+
+# marges.py
+"""Marges de Polling_Too_Slow (30 intervalles FC1 de suite > 1,010 s) et Level_Frozen (25 s)."""
+import json, sys, time
+h = lambda t: time.strftime("%F %T", time.localtime(t))
+F, L = [], []
+for l in open(sys.argv[1]):
+    if '"READ_COILS"' in l or '"quantity":5' in l:
+        d = json.loads(l)
+        if d["id.orig_h"] != "10.50.10.20" or not d.get("matched"): continue
+        if d["func"] == "READ_COILS": F.append(d["ts"])
+        elif d.get("address") == 0 and d.get("quantity") == 5: L.append((d["ts"], d["response_values"][0]))
+F.sort(); L.sort()
+G = [(b - a, b) for a, b in zip(F, F[1:])]
+print(f"{len(G)} intervalles FC1, {len(L)} lectures du niveau")
+print("intervalles au-dessus de 1,010 s :", sum(g > 1.010 for g, _ in G), *[f"\n  {g:.4f} s a {h(t)}" for g, t in sorted(G, reverse=True)[:5] if g > 1.010])
+for s in (1.010, 1.005, 1.002, 1.001, 1.0005):
+    m = (0, 0); n = 0
+    for g, t in G:
+        n = n + 1 if s < g < 3 else 0
+        m = max(m, (n, t))
+    print(f"plus longue suite au-dessus de {s} s : {m[0]}" + (f", finie a {h(m[1])}" if m[0] else ""))
+R = []; v, d = None, 0
+for (t, x) in L:
+    if x != v:
+        v, d = x, t; continue
+    R.append((t - d, d, v))
+R.sort(reverse=True)
+print("niveau (HR 0) inchange : plus longues durees")
+vu = set()
+for e, d, x in R:
+    if d not in vu:
+        vu.add(d); print(f"  {e:.1f} s a partir de {h(d)}, niveau {x}")
+    if len(vu) == 5: break
+if not R: print("  0 s : le niveau change a chaque lecture")
