@@ -41,13 +41,14 @@ class Trafic:
     """Polling de l'IHM, avec de vraies valeurs de registres."""
 
     def __init__(self, cycles=60, silence=None, retard=None, fige_a=None, trou=0,
-                 accelere=None, vie=lambda n: n, demarrages=lambda n: 3):
+                 accelere=None, vie=lambda n: n, demarrages=lambda n: 3,
+                 periode=1, niveau=lambda n: 500 + n % 400):
         self.c = Capture()
         self.ihm = Client(self.c, T0)
         self.a_faire = []  # echanges en plus : (instant, client, arguments)
         self.cycles, self.silence, self.retard = cycles, silence, retard
         self.trou, self.accelere = trou, accelere
-        self.demarrages = demarrages
+        self.demarrages, self.periode, self.niveau = demarrages, periode, niveau
         self.vie = vie if fige_a is None else lambda n: min(n, fige_a)
 
     def ajout(self, ts, *args, client=None, **kw):
@@ -61,7 +62,7 @@ class Trafic:
         gigue = (0, 0.0014, -0.0014, 0.003, -0.002)
         evenements = list(self.a_faire)
         for n in range(self.cycles):
-            ts = T0 + 0.01 + n + gigue[n % 5]
+            ts = T0 + 0.01 + n * self.periode + gigue[n % 5]
             if self.silence and n >= self.silence:
                 ts += self.trou
             if n == self.retard:
@@ -72,7 +73,7 @@ class Trafic:
                 (ts, self.ihm, (lecture(1, 0, 4), b"\x01\x01\x01"), {}),
                 (ts + 0.005, self.ihm,
                  (lecture(3, 0, 5),
-                  reponse_fc3(500 + n % 400, 20, self.demarrages(n), 1, self.vie(n))), {}),
+                  reponse_fc3(self.niveau(n), 20, self.demarrages(n), 1, self.vie(n))), {}),
             ]
             if n % 10 == 0:
                 evenements.append((ts + 0.01, self.ihm,
@@ -239,6 +240,9 @@ SCENARIOS = {
         {"Polling_Silence": 1}),
     "pompe-compteur-reboucle": (
         lambda: Trafic(cycles=200, demarrages=lambda n: 9999 if n < 100 else 0), {}),
+    # Angles morts connus : aucune regle ne vise ces ecarts (docs/ia-evaluation.md).
+    "angle-mort-ihm-lente": (lambda: Trafic(cycles=120, periode=1.05), {}),
+    "angle-mort-niveau-fige": (lambda: Trafic(cycles=120, niveau=lambda n: 500), {}),
     # Plan d'ingenierie (D13)
     "api-machine-inconnue": (lambda: connexions_api(INTRUS, 1),
                              {"Engineering_Access_Unknown_Host": 1}),

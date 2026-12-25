@@ -51,7 +51,7 @@ Un sigle inconnu ? Voir le [glossaire](docs/glossaire.md).
 | **1. Station de pompage** | Automate et IHM en service ; [10 minutes de trafic conformes](docs/preuves/2026-12-23-check-baseline-600-cycles.txt) ; [23 h de trafic mesurées](docs/preuves/2026-12-24-periodicite-24h.txt), 0 écriture ; [8 tests de l'automate](docs/preuves/2026-12-23-ci-automate-8-tests.txt) | — |
 | **2. Sonde et SIEM** | Sonde Zeek en service, [0 paquet émis](docs/preuves/2026-12-23-sonde-carte-ecoute.txt) ; [10 minutes de trafic vues sans perte](docs/preuves/2026-12-23-sonde-trafic-modbus.txt) ; [coupure de l'automate observée](docs/preuves/2026-12-23-reprise-apres-coupure.txt) | Export vers Elastic et Wazuh ; [tableau de bord](siem/README.md) prêt, essayé sur des données simulées |
 | **3. Détections** | Brouillon des règles Zeek et Wazuh, [17 écarts joués sur le vrai lab](docs/preuves/2026-12-25-essai-rejeu.txt) : 15 signalés par Zeek, 2 visibles seulement dans `conn.log` ; [une écriture signalée en direct](docs/preuves/2026-12-25-alerte-en-direct.txt) en 0,35 s ; [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-seuils-50ms.txt), en rejeu | Alertes dans le SIEM. Pour ces 2 écarts, la règle Wazuh est [essayée en conteneur](docs/preuves/2026-12-25-wazuh-d12-conn-reel.txt) |
-| **4. Bonus IA** | Modèle [entraîné sur 23 h réelles](ml/README.md) : il manque [les écarts joués sur le vrai lab](docs/preuves/2026-12-25-ia-ecarts-reels.txt), les règles les voient | Confirmer sur un second essai |
+| **4. Bonus IA** | Modèle [entraîné sur 23 h réelles](ml/README.md) : il manque [les écarts joués sur le vrai lab](docs/preuves/2026-12-25-ia-ecarts-reels.txt), [les règles en voient 15 sur 17](docs/ia-evaluation.md) | Confirmer sur un second essai |
 
 ![Automate ot-plc01 en marche : version du runtime et cycles de 100 ms](docs/images/editor-runtime-status.png)
 
@@ -129,7 +129,7 @@ CONFORME a la baseline
 
 ### Les écarts à détecter
 
-Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md). Rejouées, elles ne lèvent [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-regles-24h.txt) ; sur [17 écarts joués sur le vrai lab](docs/preuves/2026-12-25-essai-rejeu.txt), 15 lèvent une notice et 2 ne se voient que dans `conn.log`. En direct, une écriture non autorisée est signalée en 0,35 s ; l'envoi au SIEM reste à faire. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1).
+Ces règles existent à l'état de [brouillon](docs/dossier-detection-v4.md). Rejouées, elles ne lèvent [aucune fausse alerte sur 23 h de trafic réel](docs/preuves/2026-12-24-rejeu-regles-24h.txt) ; sur [17 écarts joués sur le vrai lab](docs/preuves/2026-12-25-essai-rejeu.txt), 15 lèvent une notice et 2 ne se voient que dans `conn.log`. En direct, une écriture non autorisée est signalée en 0,35 s ; l'envoi au SIEM reste à faire. Les techniques renvoient à MITRE ATT&CK for ICS (v20.1). Version complète, avec les angles morts : [matrice de couverture](docs/matrice-couverture.md).
 
 ![Deux alertes de Zeek après une écriture depuis 10.50.10.66 : maître non autorisé et écriture sur un coil](docs/images/zeek-alerte-en-direct.png)
 
@@ -187,6 +187,8 @@ ot-soc-lab/
 │   ├── glossaire.md        chaque sigle en mots simples
 │   ├── schema-logs.md      champs réels des journaux de la sonde
 │   ├── dossier-detection-v4.md  règles D01 à D17 : pourquoi, état, limites (brouillon)
+│   ├── matrice-couverture.md  règle, scénario, preuve, technique ATT&CK, angles morts
+│   ├── ia-evaluation.md    l'IA comparée aux règles
 │   ├── incidents-et-iec62443.md  cinq incidents réels face aux règles du lab
 │   └── analyse-dossiers.md revue des dossiers de référence IA (gardé/corrigé/écarté)
 ├── scripts/

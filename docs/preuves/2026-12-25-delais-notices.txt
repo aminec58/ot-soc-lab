@@ -1,0 +1,58 @@
+# Délai entre la première requête d'un scénario et le paquet qui déclenche chaque alerte. Heures de la sonde.
+# Essai réel du 25/12, règles en rejeu. Date du calcul : 2026-12-25 10:35 UTC, conteneur de développement.
+# Journaux non publiés. acces-api n'a pas de requête Modbus : délai compté depuis l'heure d'ot-test01.
+
+$ python3 delais.py
+ecriture-consigne     Unauthorized_Master                 0.00 s
+ecriture-consigne     Write_Setpoint                      0.00 s
+consigne-dangereuse   Write_Setpoint                      0.00 s
+consigne-dangereuse   Unsafe_Setpoint                     0.00 s
+ecriture-deguisee     Write_Setpoint                      0.00 s
+ecriture-coil         Write_Cyclic                        0.00 s
+ecriture-hors-carte   Write_Unmapped                      0.00 s
+rafale-ecritures      Unauthorized_Master                 0.00 s
+rafale-ecritures      Write_Cyclic                        0.00 s
+rafale-ecritures      Write_Burst                         1.82 s
+balayage-unit         Invalid_Unit_ID                     0.00 s
+balayage-unit         Unit_ID_Scan                        0.02 s
+fonction-de-lecture   Unexpected_Read_Function            0.00 s
+identification        Recon_Function                      0.00 s
+forme-inconnue        Unknown_Read_Signature              0.00 s
+balayage-registres    Unauthorized_Master                 0.00 s
+balayage-registres    Out_Of_Map_Read                     0.00 s
+balayage-registres    Read_Scan                           0.01 s
+rafale-exceptions     Out_Of_Map_Read                     0.00 s
+rafale-exceptions     Exception_Scan                      0.01 s
+inondation            Request_Flood                       2.57 s
+trame-illisible       Malformed_Frame                    -0.00 s
+acces-api             Engineering_Access_Unknown_Host     0.03 s
+
+# delais.py
+import json,sys
+sys.path.insert(0,'ml')
+import fenetres as F
+from pathlib import Path
+U=Path('.')
+ev=F.lire([U/'modbus_detailed.log']);J=[json.loads(l) for l in open(U/'essai.jsonl')]
+F.etiqueter(ev,[r for r in J if 'tid' in r]);p={}
+for e in ev:
+    if 'scenario' in e:p.setdefault(e['scenario'],e['ts'])
+D=sorted((r['debut'],r['scenario']) for r in J if 'debut' in r)
+v=set()
+for l in open(U/'notice.log'):
+    n=json.loads(l)
+    if not n['note'].startswith('OTM'):continue
+    s=[x for t,x in D if n['ts']>=t-1][-1]
+    if (n['note'],s) in v:continue
+    v.add((n['note'],s));print(f"{s:22}{n['note'][10:]:34}{n['ts']-p.get(s,dict((b,a) for a,b in D)[s]):6.2f} s")
+
+$ python3 -m unittest tests/test_matrice.py -v
+test_chaque_notice_a_sa_regle_et_son_niveau (tests.test_matrice.TestMatrice.test_chaque_notice_a_sa_regle_et_son_niveau) ... ok
+test_regles_sur_conn_log (tests.test_matrice.TestMatrice.test_regles_sur_conn_log) ... ok
+test_scenarios (tests.test_matrice.TestMatrice.test_scenarios) ... ok
+test_techniques (tests.test_matrice.TestMatrice.test_techniques) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
