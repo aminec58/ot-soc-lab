@@ -61,6 +61,42 @@ class TestNoteur(unittest.TestCase):
         anomalies, _ = noter(ihm(T0, T0 + 60), T0 + 700)
         self.assertEqual([a["rappel"] for a in anomalies], [False, True, True])
 
+    def test_retard_isole(self):
+        """Vu sur le lab le 25/12 a 17:00 : une requete horodatee 87 ms trop tard."""
+        trafic = [{**e, "ts": e["ts"] + 0.09} if e["ts"] == T0 + 100.1 else e
+                  for e in ihm(T0, T0 + 300)]
+        anomalies, scores = noter(trafic, T0 + 300)
+        self.assertEqual(anomalies, [])
+        self.assertGreater(max(x["score"] for x in scores), PROFIL["seuil"])
+
+    def test_ihm_ralentie(self):
+        """Un rythme qui change pour de bon reste signale."""
+        trafic = [{**e, "ts": T0 + (e["ts"] - T0) * 1.03} for e in ihm(T0, T0 + 300)]
+        anomalies, _ = noter(trafic, T0 + 300)
+        self.assertEqual([a["ts"] for a in anomalies], [T0 + s.DUREE + 4 * s.PAS])
+
+    def test_redemarrage(self):
+        """Arrete puis relance en pleine anomalie : memes lignes que sans arret."""
+        trafic = [*ihm(T0, T0 + 200), requete(T0 + 100.5, "WRITE_SINGLE_COIL", 0, 1, SOURCE_TEST)]
+        trafic.sort(key=lambda e: e["ts"])
+        entier, coupe = [], []
+        for sorties, arret in ((entier, None), (coupe, T0 + 112)):
+            n = s.Noteur(PROFIL, sorties.append, prochaine=T0)
+            for t in range(T0, T0 + 200):
+                if t == arret:
+                    etat = json.loads(json.dumps(n.etat()))
+                    n = s.Noteur(PROFIL, sorties.append)
+                    n.reprendre(etat)
+                    for e in trafic:
+                        if e["ts"] < t:
+                            n.ajouter(e)
+                for e in trafic:
+                    if t <= e["ts"] < t + 1:
+                        n.ajouter(e)
+                n.avancer(t + 1)
+        self.assertEqual(coupe, entier)
+        self.assertEqual(sum(x["type"] == "anomalie" for x in entier), 1)
+
     def test_requete_recopiee(self):
         """ICSNPP recopie les requetes en attente : le compte ne doit pas bouger."""
         trafic = list(ihm(T0, T0 + 120))

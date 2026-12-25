@@ -12,7 +12,8 @@ Deux sortes de lignes JSON dans la sortie :
   anomalie : le trafic sort de l'habitude. Une ligne au debut, puis une toutes les 5 min
              tant que cela dure, avec les 3 variables les plus atypiques.
   score    : une par minute, le plus haut score. Sans elle, un programme arrete
-             ressemblerait a un trafic normal.
+             ressemblerait a un trafic normal. Il peut depasser le seuil sans anomalie :
+             un retard isole n'est pas signale (voir RYTHME).
 
 --rejeu : juge des journaux complets d'un coup ; l'heure des requetes sert d'horloge.
 """
@@ -32,6 +33,10 @@ RAPPEL = 300.0
 RESUME = 60.0
 REPRISE_MAX = 3600.0  # au-dela, le journal a tourne : ce qui manque n'est plus lisible ici
 AUTOMATE = "10.50.10.10"
+# Un retard isole de l'IHM, ou un paquet horodate trop tard, touche au plus DUREE / PAS
+# fenetres de suite. Le rythme seul ne compte donc qu'au-dela : il a vraiment change.
+RYTHME = {"fc1_intervalle_max", "fc1_intervalle_min", "fc1_ecart_type"}
+FENETRES_PAR_INTERVALLE = int(DUREE / PAS)
 
 
 class Suivi:
@@ -72,7 +77,17 @@ class Noteur:
         self.ecrire, self.automate, self.prochaine = ecrire, automate, prochaine
         self.evenements = {}
         self.anormal, self.dernier_rappel = False, -math.inf
-        self.minute, self.resume = None, []
+        self.minute, self.resume, self.signalees = None, [], 0
+        self.suite = 0  # fenetres de suite au-dessus du seuil
+
+    ETAT = ("prochaine", "anormal", "dernier_rappel", "minute", "resume", "signalees", "suite")
+
+    def etat(self):
+        return {nom: getattr(self, nom) for nom in self.ETAT}
+
+    def reprendre(self, etat):
+        for nom in self.ETAT:
+            setattr(self, nom, etat[nom])
 
     def ajouter(self, e):
         """Une requete recopiee par ICSNPP n'est gardee qu'une fois, comme dans lire()."""
@@ -101,31 +116,31 @@ class Noteur:
         fin = debut + DUREE
         ecarts = {v: abs(valeurs[v] - p["moyenne"]) / p["ecart"] for v, p in self.profil.items()}
         score = max(ecarts.values())
-        if score > self.seuil:
-            if not self.anormal or fin - self.dernier_rappel >= RAPPEL:
-                # Une ecriture passe devant : c'est la seule variable qui touche au procede.
-                pires = sorted((v for v in ecarts if ecarts[v] > self.seuil),
-                               key=lambda v: (v != "ecritures", -ecarts[v]))[:3]
-                causes = [{"nom": v, "valeur": round(valeurs[v], 3),
-                           "normal": round(self.profil[v]["moyenne"], 3),
-                           "ecart": round(ecarts[v], 1), "sens": VARIABLES[v]} for v in pires]
-                detail = ", ".join(f"{c['nom']} {c['valeur']:g} (normal {c['normal']:g})"
-                                   for c in causes)
-                self.sortir("anomalie", fin, score, variables=causes, rappel=self.anormal,
-                            message=f"Trafic inhabituel vers {self.automate} : {detail}")
-                self.dernier_rappel = fin
-            self.anormal = True
-        else:
-            self.anormal = False
+        atypiques = [v for v in ecarts if ecarts[v] > self.seuil]
+        self.suite = self.suite + 1 if atypiques else 0
+        signaler = bool(set(atypiques) - RYTHME) or self.suite > FENETRES_PAR_INTERVALLE
+        if signaler and (not self.anormal or fin - self.dernier_rappel >= RAPPEL):
+            # Une ecriture passe devant : c'est la seule variable qui touche au procede.
+            pires = sorted(atypiques, key=lambda v: (v != "ecritures", -ecarts[v]))[:3]
+            causes = [{"nom": v, "valeur": round(valeurs[v], 3),
+                       "normal": round(self.profil[v]["moyenne"], 3),
+                       "ecart": round(ecarts[v], 1), "sens": VARIABLES[v]} for v in pires]
+            detail = ", ".join(f"{c['nom']} {c['valeur']:g} (normal {c['normal']:g})"
+                               for c in causes)
+            self.sortir("anomalie", fin, score, variables=causes, rappel=self.anormal,
+                        message=f"Trafic inhabituel vers {self.automate} : {detail}")
+            self.dernier_rappel = fin
+        self.anormal = signaler
 
         minute = fin // RESUME
         if self.minute not in (None, minute):
             self.sortir("score", (self.minute + 1) * RESUME, max(self.resume),
                         fenetres=len(self.resume),
-                        anormales=sum(s > self.seuil for s in self.resume))
-            self.resume = []
+                        anormales=self.signalees)
+            self.resume, self.signalees = [], 0
         self.minute = minute
         self.resume.append(score)
+        self.signalees += signaler
 
     def sortir(self, genre, ts, score, **champs):
         self.ecrire({"ts": ts, "type": genre, "automate": self.automate,
@@ -148,7 +163,7 @@ def main(argv=None):
     p.add_argument("profil", type=Path, help="fichier JSON ecrit par entrainer.py -o")
     p.add_argument("journaux", nargs="+", type=Path)
     p.add_argument("--sortie", type=Path, required=True)
-    p.add_argument("--etat", type=Path, help="prochaine fenetre, relue au demarrage")
+    p.add_argument("--etat", type=Path, help="ou en est le programme, relu au demarrage")
     p.add_argument("--automate", default=AUTOMATE)
     p.add_argument("--rejeu", action="store_true")
     a = p.parse_args(argv)
@@ -167,16 +182,17 @@ def main(argv=None):
             noteur.ajouter(e)
         return 0
 
-    prochaine = None
     maintenant = time.time()
+    noteur = Noteur(profil, ecrire, a.automate, math.ceil(maintenant / PAS) * PAS)
     if a.etat and a.etat.exists():
         try:
-            prochaine = float(json.loads(a.etat.read_text())["prochaine"])
+            etat = json.loads(a.etat.read_text())
+            if maintenant - REPRISE_MAX < etat["prochaine"] <= maintenant:
+                noteur.reprendre(etat)
         except (ValueError, KeyError, TypeError):
             print("etat illisible, ignore", flush=True)
-    if prochaine is None or not maintenant - REPRISE_MAX < prochaine <= maintenant:
-        prochaine = math.ceil(maintenant / PAS) * PAS
-    print(f"premiere fenetre a {time.strftime('%T', time.localtime(prochaine))}", flush=True)
+    print(f"premiere fenetre a {time.strftime('%T', time.localtime(noteur.prochaine))}",
+          flush=True)
 
     continuer = True
 
@@ -186,7 +202,7 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, arreter)
     signal.signal(signal.SIGINT, arreter)
 
-    noteur, suivi = Noteur(profil, ecrire, a.automate, prochaine), Suivi(a.journaux[0])
+    suivi = Suivi(a.journaux[0])
     while continuer:
         for e in decoder(suivi.lignes()):
             noteur.ajouter(e)
@@ -194,7 +210,7 @@ def main(argv=None):
         noteur.avancer(time.time())
         if a.etat and noteur.prochaine != avant:
             temporaire = a.etat.with_suffix(".tmp")
-            temporaire.write_text(json.dumps({"prochaine": noteur.prochaine}) + "\n")
+            temporaire.write_text(json.dumps(noteur.etat()) + "\n")
             temporaire.replace(a.etat)
         time.sleep(1)
     return 0
