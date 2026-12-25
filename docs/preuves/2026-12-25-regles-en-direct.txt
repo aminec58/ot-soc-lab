@@ -1,0 +1,179 @@
+# Regles OT chargees dans le Zeek en service : depot ot-soc-lab, commit 934764459e2e64e580886aca648b502a3b01bc89
+# 1. Controles avant
+[PC Windows 2026-12-25 10:16:52] PS> Add-Type -AssemblyName System.Windows.Forms; $b=[Windows.Forms.SystemInformation]::PowerStatus; "$($b.PowerLineStatus) $([math]::Round($b.BatteryLifePercent*100)) %"
+Online 98 %
+
+[PC Windows 2026-12-25 10:16:52] PS> (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).AvailableMBytes
+1527
+
+[PC Windows 2026-12-25 10:16:55] PS> & "C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe" list
+Total running VMs: 4
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+
+[soc-zeek01 2026-12-25 10:16:57 CET] $ sudo /opt/zeek/bin/zeekctl status
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   1248   23 Dec 16:45:51
+
+[soc-zeek01 2026-12-25 10:16:57 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==0 and .quantity==5 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.\"id.orig_h\",.response_values]" | tail -3
+["2026-12-25 10:16:54","10.50.10.20",[800,9,28,2,3677]]
+["2026-12-25 10:16:55","10.50.10.20",[791,9,28,2,3678]]
+["2026-12-25 10:16:56","10.50.10.20",[782,9,28,2,3679]]
+
+[soc-zeek01 2026-12-25 10:16:57 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|[(.ts|strflocaltime(\"%F %T\")),.\"id.orig_h\",.response_values]" | tail -2
+["2026-12-25 10:16:42","10.50.10.20",[300,800,100,950]]
+["2026-12-25 10:16:52","10.50.10.20",[300,800,100,950]]
+
+[soc-zeek01 2026-12-25 10:16:57 CET] $ sudo sha256sum /opt/zeek/share/zeek/site/local.zeek; sudo ls -la /opt/zeek/share/zeek/site; sudo ls -ld /root/avant-regles-ot; df -h / | tail -1; sudo ls /opt/zeek/logs/current
+65f2c676888ef7cb13f6356a3cf5171f75fa175d3a4a8cd51a5e2fe315893da6  /opt/zeek/share/zeek/site/local.zeek
+total 20
+drwxrwsr-x  3 root zeek 4096 Dec 23 15:29 .
+drwxr-xr-x 11 root root 4096 Dec 23 10:44 ..
+lrwxrwxrwx  1 root zeek   22 Dec 23 11:01 icsnpp-modbus -> packages/icsnpp-modbus
+-rw-rw-r--  1 root zeek 4668 Dec 23 15:29 local.zeek
+drwxr-sr-x  3 root zeek 4096 Dec 23 15:16 packages
+ls: cannot access '/root/avant-regles-ot': No such file or directory
+/dev/sda2        39G  6.1G   31G  17% /
+capture_loss.log
+conn.log
+dns.log
+modbus.log
+modbus_detailed.log
+ssh.log
+stats.log
+stderr.log
+stdout.log
+
+[soc-zeek01 2026-12-25 10:16:57 CET] $ sudo grep -vi salt /opt/zeek/share/zeek/site/local.zeek | grep -vE "^\s*(#|$)"
+@load misc/loaded-scripts
+@load misc/capture-loss
+@load misc/stats
+@load frameworks/software/vulnerable
+@load frameworks/software/version-changes
+@load-sigs frameworks/signatures/detect-windows-shells
+@load protocols/ftp/software
+@load protocols/smtp/software
+@load protocols/ssh/software
+@load protocols/http/software
+@load protocols/dns/detect-external-names
+@load protocols/ftp/detect
+@load protocols/conn/known-hosts
+@load protocols/conn/known-services
+@load protocols/ssl/known-certs
+@load protocols/ssl/validate-certs
+@load protocols/ssl/log-hostcerts-only
+@load protocols/ssh/geo-data
+@load protocols/ssh/detect-bruteforcing
+@load protocols/ssh/interesting-hostnames
+@load protocols/http/detect-sql-injection
+@load frameworks/files/hash-all-files
+@load policy/frameworks/notice/extend-email/hostnames
+@load policy/tuning/json-logs
+@load policy/protocols/modbus/known-masters-slaves
+@load packages
+
+# 2. Regles : comparaison avec le commit 0c752ba utilise au rejeu
+[PC Windows 2026-12-25 10:17:24] $ git -C depot-main-9347644 rev-parse HEAD
+934764459e2e64e580886aca648b502a3b01bc89
+[PC Windows 2026-12-25 10:17:24] $ git -C depot-main-9347644 show 9347644:zeek/ot-modbus-detect.zeek | sha256sum
+f92cbe220780d28b29b64deaf9184e812d9c2417f702181d04bb98b2bc7294e6 *-
+[PC Windows 2026-12-25 10:17:24] $ git -C depot-main-9347644 show 9347644:zeek/ot-modbus-lab.zeek | sha256sum
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907 *-
+[PC Windows 2026-12-25 10:17:25] $ git -C depot-main-9347644 show 0c752ba:zeek/ot-modbus-detect.zeek | sha256sum
+f92cbe220780d28b29b64deaf9184e812d9c2417f702181d04bb98b2bc7294e6 *-
+[PC Windows 2026-12-25 10:17:25] $ git -C depot-main-9347644 show 0c752ba:zeek/ot-modbus-lab.zeek | sha256sum
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907 *-
+
+# 3. Sauvegarde, installation, verification et chargement
+[soc-zeek01 2026-12-25 10:17:26 CET] $ sudo install -d -m 700 /root/avant-regles-ot; sudo cp -p /opt/zeek/share/zeek/site/local.zeek /root/avant-regles-ot/; sudo sha256sum /root/avant-regles-ot/local.zeek; sudo stat -c "%U:%G %a %s" /root/avant-regles-ot/local.zeek
+65f2c676888ef7cb13f6356a3cf5171f75fa175d3a4a8cd51a5e2fe315893da6  /root/avant-regles-ot/local.zeek
+root:zeek 664 4668
+
+[soc-zeek01 2026-12-25 10:17:26 CET] $ sudo install -d -o root -g zeek -m 2755 /opt/zeek/share/zeek/site/ot-soc; sudo install -o root -g zeek -m 644 ~/regles-9347644/ot-modbus-detect.zeek ~/regles-9347644/ot-modbus-lab.zeek /opt/zeek/share/zeek/site/ot-soc/; sha256sum /opt/zeek/share/zeek/site/ot-soc/*
+f92cbe220780d28b29b64deaf9184e812d9c2417f702181d04bb98b2bc7294e6  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-lab.zeek
+
+[soc-zeek01 2026-12-25 10:17:26 CET] $ sudo tail -c1 /opt/zeek/share/zeek/site/local.zeek | xxd -p; printf "\n# Regles OT-SOC : ot-soc-lab, commit 9347644\n@load ./ot-soc/ot-modbus-lab\n" | sudo tee -a /opt/zeek/share/zeek/site/local.zeek >/dev/null; sudo diff /root/avant-regles-ot/local.zeek /opt/zeek/share/zeek/site/local.zeek | sed -E "/digest_salt/s/\".*\"/\"[masque]\"/"
+0a
+124a125,127
+>
+> # Regles OT-SOC : ot-soc-lab, commit 9347644
+> @load ./ot-soc/ot-modbus-lab
+
+[soc-zeek01 2026-12-25 10:17:26 CET] $ sudo /opt/zeek/bin/zeekctl check; echo code $?
+zeek scripts are ok.
+code 0
+
+[soc-zeek01 2026-12-25 10:17:28 CET] $ sudo /opt/zeek/bin/zeekctl deploy; echo code $?
+checking configurations ...
+installing ...
+removing old policies in /opt/zeek/spool/installed-scripts-do-not-touch/site ...
+removing old policies in /opt/zeek/spool/installed-scripts-do-not-touch/auto ...
+creating policy directories ...
+installing site policies ...
+generating standalone-layout.zeek ...
+generating local-networks.zeek ...
+generating zeekctl-config.zeek ...
+generating zeekctl-config.sh ...
+stopping ...
+stopping zeek ...
+starting ...
+starting zeek ...
+code 0
+
+[soc-zeek01 2026-12-25 10:17:41 CET] $ sudo /opt/zeek/bin/zeekctl status
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   73170  25 Dec 10:17:33
+
+[soc-zeek01 2026-12-25 10:17:42 CET] $ sudo jq -r .name /opt/zeek/logs/current/loaded_scripts.log | grep ot-soc
+  /opt/zeek/spool/installed-scripts-do-not-touch/site/ot-soc/ot-modbus-lab.zeek
+    /opt/zeek/spool/installed-scripts-do-not-touch/site/ot-soc/ot-modbus-detect.zeek
+
+[soc-zeek01 2026-12-25 10:17:42 CET] $ sudo ls /opt/zeek/logs/current; sudo cat /opt/zeek/logs/current/stderr.log; sudo cat /opt/zeek/logs/current/reporter.log 2>/dev/null; sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%F %T\")),.note,.msg]"
+known_modbus.log
+loaded_scripts.log
+modbus.log
+modbus_detailed.log
+packet_filter.log
+stats.log
+stderr.log
+stdout.log
+listening on ot-span
+
+
+# 4. Trafic normal, 11 min apres le redemarrage
+[soc-zeek01 2026-12-25 10:28:39 CET] $ sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%F %T\")),.note,.msg]"; echo "notices OTModbus : $(sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | grep -c OTModbus::)"
+["2026-12-25 10:18:36","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1."]
+notices OTModbus : 0
+
+[soc-zeek01 2026-12-25 10:28:39 CET] $ sudo ls /opt/zeek/logs/current; sudo cat /opt/zeek/logs/current/reporter.log; sudo cat /opt/zeek/logs/current/weird.log 2>/dev/null | jq -r .name | sort | uniq -c; sudo cat /opt/zeek/logs/current/stderr.log
+capture_loss.log
+conn.log
+dns.log
+known_modbus.log
+loaded_scripts.log
+modbus.log
+modbus_detailed.log
+notice.log
+packet_filter.log
+stats.log
+stderr.log
+stdout.log
+cat: /opt/zeek/logs/current/reporter.log: No such file or directory
+listening on ot-span
+
+
+[soc-zeek01 2026-12-25 10:28:39 CET] $ sudo cat /opt/zeek/logs/current/capture_loss.log | jq -c "[(.ts|strflocaltime(\"%F %T\")),.gaps,.acks,.percent_lost]"; sudo /opt/zeek/bin/zeekctl netstats
+["2026-12-25 10:18:36",0,0,0.0]
+Error: option UseWebSocket is set, but the websockets module is non-functional: Failed to import websockets module (ModuleNotFoundError("No module named 'websockets'")) - please install the Python websockets package (python3-websockets)
+
+[soc-zeek01 2026-12-25 10:28:39 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\")|[.\"id.orig_h\",.ts]|join(\" \")" | awk "{n[\$1]++; if(t&&\$2-t>m)m=\$2-t; if(!d)d=\$2; t=\$2} END{for(k in n)print n[k],k; printf \"de %s a %s, plus grand ecart %.3f s\n\", strftime(\"%T\",d), strftime(\"%T\",t), m}"
+1392 10.50.10.20
+de 10:17:36 a 10:28:38, plus grand ecart 1.000 s
+
+[soc-zeek01 2026-12-25 10:28:39 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select((.address==1024 or .quantity==5) and .matched)|[(.ts|strflocaltime(\"%F %T\")),.address,.response_values]" | tail -11 | (head -1; tail -1); sudo /opt/zeek/bin/zeekctl status
+["2026-12-25 10:28:29",0,[626,4,33,1,4372]]
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   73170  25 Dec 10:17:33

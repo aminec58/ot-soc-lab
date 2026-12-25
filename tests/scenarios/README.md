@@ -4,7 +4,7 @@
 
 > **État.** Joués sur le vrai lab le 25/12/2026 : [17 scénarios, 0 écart avec l'attendu](../../docs/preuves/2026-12-25-essai-rejeu.txt), consignes rétablies et IHM jamais interrompue ([déroulé](../../docs/preuves/2026-12-25-essai-lancement.txt)).
 >
-> La détection est prouvée **en rejouant la capture de l'essai**. Les règles ne sont pas encore chargées dans le Zeek en service : l'alerte en direct reste à valider.
+> Ces 17 résultats viennent du **rejeu de la capture**. En direct, un seul scénario a été joué, `ecriture-coil` : [alerte écrite 0,35 s après l'écriture](../../docs/preuves/2026-12-25-alerte-en-direct.txt).
 
 ```bash
 python3 run.py lister                                # scénarios et notices attendues

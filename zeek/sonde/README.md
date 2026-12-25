@@ -11,7 +11,8 @@ Fichiers en service sur la sonde. Les adresses MAC sont remplacées par `XX:XX:X
 | `60-blocage-ot.yaml` | `/etc/netplan/` | Refuse toute route vers la cellule OT |
 | `90-sonde-ot.conf` | `/etc/sysctl.d/` | Interdit le routage entre la cellule OT et la gestion |
 | `node.cfg`, `networks.cfg` | `/opt/zeek/etc/` | Écoute de `ot-span`, réseau 10.50.10.0/24 |
-| `local-ajouts.zeek` | à la fin de `/opt/zeek/share/zeek/site/local.zeek` | JSON, inventaire Modbus, paquets zkg |
+| `local-ajouts.zeek` | à la fin de `/opt/zeek/share/zeek/site/local.zeek` | JSON, inventaire Modbus, paquets zkg, règles du lab |
+| [`../ot-modbus-*.zeek`](..) | `/opt/zeek/share/zeek/site/ot-soc/` | Règles de détection |
 | `zeek.service` | `/etc/systemd/system/` | Démarre Zeek avec la VM |
 
 **Pourquoi couper les regroupements de paquets (GRO, LRO).** La carte fusionnerait plusieurs paquets avant de les donner à Zeek : la sonde ne verrait plus le trafic tel qu'il circule sur le réseau.
@@ -36,10 +37,15 @@ cat /sys/class/net/ot-span/statistics/tx_packets       # 0 : rien n'est émis
 sudo /opt/zeek/bin/zeekctl status                      # running
 ```
 
+Après un changement de règles : `zeekctl check`, puis `zeekctl deploy`, puis vérifier `loaded_scripts.log` ([exemple](../../docs/preuves/2026-12-25-regles-en-direct.txt)).
+
 Sorties réelles : [carte d'écoute](../../docs/preuves/2026-12-23-sonde-carte-ecoute.txt), [statut](../../docs/preuves/2026-12-23-sonde-zeek-statut.txt), [configuration](../../docs/preuves/2026-12-23-sonde-config.txt).
 
 ## À savoir
 
+- **Version des règles en service : commit `9347644`**, depuis le 25/12/2026. D17, ajoutée ensuite, n'y est pas encore.
+- **Rejouer une capture sur la sonde : `REGLES= scripts/replay.sh capture.pcap`.** `local.zeek` charge déjà les règles ; sans `REGLES=` vide, elles seraient chargées deux fois.
+- `capture_loss.log` affiche 0 %, mais sans avoir compté un seul accusé TCP : il ne prouve pas l'absence de perte.
 - `policy/protocols/modbus/track-memmap` n'est pas chargé : bruyant, et inadapté à la détection d'écriture.
 - L'horloge suit celle de Windows par VMware Tools, comme l'automate et l'IHM ; `systemd-timesyncd` est désactivé. Les journaux d'avant le 23/12/2026 à 15:29 ont environ 1,2 s d'avance.
 - Dans `local.zeek`, `frameworks/files/detect-MHR` est désactivé, car il interroge un service externe. `digest_salt` a une valeur aléatoire propre à la VM, à générer à l'installation et à ne jamais publier ([différences](../../docs/preuves/2026-12-23-sonde-local-zeek.txt)).
