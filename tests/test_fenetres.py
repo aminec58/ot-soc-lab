@@ -1,5 +1,7 @@
 """Tests des variables du jalon 4, sur des sequences calculees a la main."""
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -35,6 +37,18 @@ class TestVariables(unittest.TestCase):
 
     def test_fenetre_vide(self):
         self.assertEqual(f.variables([])["fc1_intervalle_max"], f.DUREE)
+
+
+class TestLecture(unittest.TestCase):
+    def test_requete_ecrite_plusieurs_fois(self):
+        """ICSNPP repete une requete en attente a chaque fin de connexion."""
+        lignes = [evt(1, matched=False), evt(1, matched=True), evt(2, matched=False),
+                  evt(2, matched=False)]
+        with tempfile.TemporaryDirectory() as d:
+            journal = Path(d) / "modbus_detailed.log"
+            journal.write_text("".join(json.dumps(e) + "\n" for e in lignes))
+            self.assertEqual([(e["ts"], e["matched"]) for e in f.lire([journal])],
+                             [(1, True), (2, False)])
 
 
 class TestFenetres(unittest.TestCase):

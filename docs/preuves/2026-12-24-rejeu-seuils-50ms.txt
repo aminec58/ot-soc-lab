@@ -1,0 +1,169 @@
+# Depot ot-soc-lab, branche feat/seuils-24h, commit 47da4f19b417fef3c527f21ce839c36bd83ab253
+# Rejeu sur la partie propre de 23 h
+[soc-zeek01 2026-12-24 20:20:19 CET] $ cd ~/rejeu-47da4f1 && sha256sum scripts/replay.sh zeek/*.zeek ml/fenetres.py && grep -nE "fc1_tolerance: |silence_max: " zeek/ot-modbus-detect.zeek
+f0a0a77fff0d6925de9ee372d5622b860b97d2be04308b9a57a94a8c142a6c05  scripts/replay.sh
+f92cbe220780d28b29b64deaf9184e812d9c2417f702181d04bb98b2bc7294e6  zeek/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  zeek/ot-modbus-lab.zeek
+1835d5133efcabeaf002e2045745b8b2359a5130465dc9c81f10089ed97e8bbf  ml/fenetres.py
+99:	option fc1_tolerance: interval = 50msec;
+101:	option silence_max: interval = 3sec;
+
+[soc-zeek01 2026-12-24 20:20:19 CET] $ cd ~/rejeu-47da4f1 && nice scripts/replay.sh -g ~/rejeu-49ea634/propre-23h.pcap; echo code retour $?
+Capture   : propre-23h.pcap
+SHA-256   : 9171722b9fff467aebaf9bdb8cede93b55c31864b7726e6b85569a03512ce357
+Zeek      : 9.0.2
+Periode   : 2026-12-23T18:00:18Z a 2026-12-24T17:00:54Z
+
+Codes fonction (modbus.log)
+  91118 REQ READ_HOLDING_REGISTERS
+  91118 RESP READ_HOLDING_REGISTERS
+  82835 REQ READ_COILS
+  82835 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  82835 1 READ_COILS 0 4
+  82835 1 READ_HOLDING_REGISTERS 0 5
+   8283 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 6.07 ms, maximum 2.742 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+     93 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.7IAtuzR9ep
+code retour 0
+
+# Rejeu sur la capture entiere, puis sur les 600 cycles
+[soc-zeek01 2026-12-24 20:21:13 CET] $ cd ~/rejeu-47da4f1 && nice scripts/replay.sh -g ~/rejeu-49ea634/fusion-25h.pcap; echo code retour $?
+Capture   : fusion-25h.pcap
+SHA-256   : f1aebabc32a455dbca3f3f7bc796083168bed6437c97fc173bf0b37b4722d675
+Zeek      : 9.0.2
+Periode   : 2026-12-23T18:00:18Z a 2026-12-24T17:01:10Z
+
+Codes fonction (modbus.log)
+  91129 REQ READ_HOLDING_REGISTERS
+  91129 RESP READ_HOLDING_REGISTERS
+  82846 REQ READ_COILS
+  82845 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+  82846 1 READ_COILS 0 4
+  82845 1 READ_HOLDING_REGISTERS 0 5
+   8284 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0001 s, ecart-type 18.45 ms, maximum 6.015 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+      1 OTModbus::Polling_Silence
+
+Autres notices de Zeek, sans effet sur le code retour
+    101 CaptureLoss::Too_Little_Traffic
+
+Journaux : /tmp/tmp.ov9ky7ywMw
+code retour 1
+
+[soc-zeek01 2026-12-24 20:22:15 CET] $ cd ~/rejeu-47da4f1 && nice scripts/replay.sh -g ~/rejeu-600/modbus-600-ssd.pcap; echo code retour $?
+Capture   : modbus-600-ssd.pcap
+SHA-256   : e79c7b9225d660b30a90789cf374d6ee6f5f25609ff470d0118ed5c2478efb4d
+Zeek      : 9.0.2
+Periode   : 2026-12-23T09:05:05Z a 2026-12-23T09:15:04Z
+
+Codes fonction (modbus.log)
+    660 REQ READ_HOLDING_REGISTERS
+    660 RESP READ_HOLDING_REGISTERS
+    600 REQ READ_COILS
+    600 RESP READ_COILS
+
+Exceptions (modbus.log)
+  total : 0
+
+Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)
+    600 1 READ_COILS 0 4
+    600 1 READ_HOLDING_REGISTERS 0 5
+     60 1 READ_HOLDING_REGISTERS 1024 4
+
+Intervalle entre deux lectures FC1, par maitre
+  10.50.10.20 : moyenne 1.0000 s, ecart-type 1.42 ms, maximum 1.009 s
+
+Anomalies de protocole (weird.log)
+  aucune
+
+Notices des regles OT (notice.log)
+  aucune
+
+Autres notices de Zeek, sans effet sur le code retour
+  aucune
+
+Journaux : /tmp/tmp.tXPhfqb2Ue
+code retour 0
+
+# Notice de la capture entiere
+[soc-zeek01 2026-12-24 20:22:59 CET] $ jq -c "select(.note|startswith(\"OTModbus::\"))" /tmp/tmp.ov9ky7ywMw/notice.log
+{"ts":1798131669.979644,"note":"OTModbus::Polling_Silence","msg":"Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 5.8 s","sub":"T0815","src":"10.50.10.20","dst":"10.50.10.10","actions":["Notice::ACTION_LOG"],"email_dest":[],"suppress_for":10.0}
+
+[soc-zeek01 2026-12-24 20:22:59 CET] $ jq -r "select(.note|startswith(\"OTModbus::\"))|[(.ts|strflocaltime(\"%F %T\")),.note,.msg,(.sub//\"-\")]|@tsv" /tmp/tmp.ov9ky7ywMw/notice.log
+2026-12-24 18:01:09	OTModbus::Polling_Silence	Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 5.8 s	T0815
+
+# Fenetres pour le modele, a partir du rejeu propre
+[soc-zeek01 2026-12-24 20:22:34 CET] $ cd ~/rejeu-47da4f1 && nice python3 ml/fenetres.py /tmp/tmp.7IAtuzR9ep/modbus_detailed.log -o normal-23h.csv; echo code retour $?
+173953 evenements, 0 trou(s) de plus de 3 s, 0 sans reponse
+16564 fenetres : 16564 normales, 0 avec un scenario
+code retour 0
+
+[soc-zeek01 2026-12-24 20:22:37 CET] $ cd ~/rejeu-47da4f1 && stat -c "%s octets" normal-23h.csv && sha256sum normal-23h.csv && wc -l < normal-23h.csv && head -3 normal-23h.csv
+1585749 octets
+137518b6d9581ee4c1294b61502b5aba14c63399d449f5026cbf29662f195b92  normal-23h.csv
+16565
+debut,scenario,requetes,maitres,fonctions,signatures_inconnues,units,ecritures,exceptions,fc1_intervalle_max,fc1_intervalle_min,fc1_ecart_type,niveau_amplitude
+1798048818.396,,42,1,2,0,1,0,0,1.001939058303833,0.9983680248260498,0.0007280073862012911,116
+1798048823.396,,42,1,2,0,1,0,0,1.001939058303833,0.9983680248260498,0.0007595020040204711,161
+
+[soc-zeek01 2026-12-24 20:22:37 CET] $ cd ~/rejeu-47da4f1 && echo lignes hors nombres : $(tail -n +2 normal-23h.csv | tr -d "\r" | grep -vcE "^[0-9.]+,,[0-9.e,-]+$"); echo adresses IP ou MAC : $(grep -cE "([0-9]+\.){3}[0-9]+|([0-9a-fA-F]{2}:){5}" normal-23h.csv)
+lignes hors nombres : 0
+adresses IP ou MAC : 0
+
+[soc-zeek01 2026-12-24 20:22:38 CET] $ cd ~/rejeu-47da4f1 && python3 -c "
+import csv
+r=list(csv.DictReader(open(\"normal-23h.csv\")))
+for k in r[0]:
+    if k not in (\"debut\",\"scenario\"):
+        v=[float(x[k]) for x in r]; print(k, min(v), max(v))"
+requetes 39.0 43.0
+maitres 1.0 1.0
+fonctions 2.0 2.0
+signatures_inconnues 0.0 0.0
+units 1.0 1.0
+ecritures 0.0 0.0
+exceptions 0.0 0.0
+fc1_intervalle_max 1.000262975692749 2.741950035095215
+fc1_intervalle_min 0.983025074005127 0.9997479915618896
+fc1_ecart_type 0.00016358509527189842 0.39903458157037675
+niveau_amplitude 33.0 171.0
+
+[soc-zeek01 2026-12-24 20:22:38 CET] $ sha256sum /opt/zeek/share/zeek/site/local.zeek; sudo /opt/zeek/bin/zeekctl status; free -m
+65f2c676888ef7cb13f6356a3cf5171f75fa175d3a4a8cd51a5e2fe315893da6  /opt/zeek/share/zeek/site/local.zeek
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   1248   23 Dec 16:45:51
+               total        used        free      shared  buff/cache   available
+Mem:             960         467         373           0         259         493
+Swap:           2047         132        1915
+
+# Copie sur le PC : C:\LAB-OT\captures\jalon-4\normal-23h.csv
+137518b6d9581ee4c1294b61502b5aba14c63399d449f5026cbf29662f195b92  normal-23h.csv

@@ -41,12 +41,12 @@ class Trafic:
     """Polling de l'IHM, avec de vraies valeurs de registres."""
 
     def __init__(self, cycles=60, silence=None, retard=None, fige_a=None, trou=0,
-                 vie=lambda n: n):
+                 accelere=None, vie=lambda n: n):
         self.c = Capture()
         self.ihm = Client(self.c, T0)
         self.a_faire = []  # echanges en plus : (instant, client, arguments)
         self.cycles, self.silence, self.retard = cycles, silence, retard
-        self.trou = trou
+        self.trou, self.accelere = trou, accelere
         self.vie = vie if fige_a is None else lambda n: min(n, fige_a)
 
     def ajout(self, ts, *args, client=None, **kw):
@@ -65,6 +65,8 @@ class Trafic:
                 ts += self.trou
             if n == self.retard:
                 ts += 0.6
+            if self.accelere and n > self.accelere:
+                ts -= 0.07 * (n - self.accelere)
             evenements += [
                 (ts, self.ihm, (lecture(1, 0, 4), b"\x01\x01\x01"), {}),
                 (ts + 0.005, self.ihm,
@@ -188,6 +190,10 @@ SCENARIOS = {
                              {"Write_Cyclic": 5}),
     # Periodicite (D02)
     "fc1-en-trop": (lambda: ecart(lecture(1, 0, 4), b"\x01\x01\x01"), {"Polling_Too_Early": 1}),
+    # Un logiciel remplace l'IHM et lit toutes les 0,93 s au lieu de 1 s.
+    "rythme-0,93-s": (lambda: Trafic(accelere=50), {"Polling_Too_Early": 1}),
+    # Saut d'horloge du PC hote mesure sur le lab le 23/12 : aucune requete perdue.
+    "saut-horloge-2,74-s": (lambda: Trafic(silence=30, trou=1.742), {}),
     "silence-6-s": (lambda: Trafic(silence=30, trou=5), {"Polling_Silence": 1}),
     # Reconnaissance (D05 a D09)
     "unit-2": (lambda: ecart(lecture(3, 0, 5), b"\x83\x0b", unit=2), {"Invalid_Unit_ID": 1}),

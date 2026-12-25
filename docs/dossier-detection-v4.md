@@ -2,7 +2,7 @@
 
 Les 16 détections du dossier de référence (D01 à D16), corrigées pour ce lab, et l'état de chacune.
 
-> **Brouillon.** Rejouée sur la sonde, la première version des règles ne lève [aucune notice sur 10 minutes de trafic réel](preuves/2026-12-23-rejeu-regles-600-cycles.txt). Les comptages, D13 et D14b ont changé depuis : ce rejeu est à refaire. **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
+> **Brouillon.** Rejouées sur la sonde, les règles ne lèvent [aucune notice sur 23 h de trafic réel](preuves/2026-12-24-rejeu-regles-24h.txt), ni sur les [600 cycles de référence](preuves/2026-12-24-rejeu-regles-600-cycles.txt). Sur la suite de la capture, `Polling_Silence` signale la vraie panne causée par la mise en veille du PC. L'alerte ne se répète pas pendant les 2 h de panne. Même résultat [avec la tolérance de D02 resserrée](preuves/2026-12-24-rejeu-seuils-50ms.txt) (voir [Seuils](#seuils)). **La détection des écarts n'est vérifiée que sur du trafic synthétique et une cellule simulée**, avec Zeek 9.0.2 (la version de la sonde). Les règles Wazuh sont testées sur une version 4.14.1, pas sur le manager du lab.
 
 | Fichier | Rôle |
 |---|---|
@@ -79,7 +79,19 @@ Le dossier d'origine, avec les seules adresses IP remplacées, a été exécuté
 | D16, règle 110622 (artefacts MITM dans `weird.log`) | Limite connue de la sonde, pas une détection fiable |
 | Correspondance avec les guides de l'ANSSI | Exigences à revérifier. Les incidents et IEC 62443 ont été réécrits : [analyse](incidents-et-iec62443.md) |
 
+## Seuils
+
+Mesures : [23 h de trafic normal](preuves/2026-12-24-periodicite-24h.txt), 82 834 intervalles entre deux lectures FC1.
+
+| Seuil | Valeur | Pourquoi |
+|---|---|---|
+| Requête trop tôt | 50 ms avant l'heure (150 ms auparavant) | L'intervalle le plus court mesuré est de 0,983 s : la limite de 0,950 s laisse une marge. Un logiciel qui remplace l'IHM et lit toutes les 0,93 s [est maintenant vu](preuves/2026-12-24-seuils-periodicite.txt) |
+| Silence | 3 s, inchangé | Un saut d'horloge du PC hôte a donné 2,74 s sans requête perdue. Plus bas, il lèverait une fausse alerte |
+| Rafales, balayages, inondation | Inchangés | Aucune notice en 23 h. Ces seuils ne sont pas encore éprouvés par de vrais écarts |
+
 ## Limites connues
+
+- **Saut d'horloge du PC hôte** : au-delà de 2 s, il ressemblerait à un silence de l'IHM.
 
 - **Contenu de 8443 illisible** : la sonde voit la session TLS, pas l'envoi d'un programme.
 - **IHM usurpée** : D06 ne voit rien si l'attaquant prend l'adresse de l'IHM. D01, D02 et D08 restent actives.
@@ -105,10 +117,9 @@ jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | 
 ## Reste à valider
 
 1. Chaque écart provoqué sur le vrai lab, depuis ot-test01.
-2. Seuils (tolérance de 150 ms, silence de 3 s, fenêtres de comptage) sur la capture de 24 h.
-3. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
-4. Nombre de connexions 8443 ouvertes par l'Editor pendant une intervention normale. Le seuil de `Engineering_Burst`, 20 en 60 s, est provisoire : si l'Editor en ouvre davantage, il faudra le relever.
-5. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.
+2. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
+3. Nombre de connexions 8443 ouvertes par l'Editor pendant une intervention normale. Le seuil de `Engineering_Burst`, 20 en 60 s, est provisoire : si l'Editor en ouvre davantage, il faudra le relever.
+4. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.
 
 ## Lancer les tests
 

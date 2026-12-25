@@ -92,10 +92,12 @@ export {
 	## Le compteur repasse à 0 après cette valeur.
 	option heartbeat_max_value: count = 9999;
 
-	# --- Seuils (à recalculer sur la capture de 24 h, ticket S14) -------------
+	# --- Seuils (calculs : docs/dossier-detection-v4.md) ------------------------
 
 	option fc1_period: interval = 1sec;
-	option fc1_tolerance: interval = 150msec;
+	## Près de 3 fois le plus grand écart mesuré en 23 h de trafic normal (17,3 ms).
+	option fc1_tolerance: interval = 50msec;
+	## Ne pas descendre sous 3 s : un saut d'horloge du PC hôte a déjà donné 2,74 s.
 	option silence_max: interval = 3sec;
 	option heartbeat_max: interval = 5sec;
 

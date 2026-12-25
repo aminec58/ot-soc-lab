@@ -1,0 +1,54 @@
+# Machine : conteneur de développement, hors du lab. Capture synthétique. zeek : image Docker zeek/zeek:9.0.2 ; /icsnpp : ICSNPP-Modbus 2.0.0.
+# avant : ml/ de main (49ea634). apres : ml/ de ce commit.
+# Date : 2026-12-24 19:18 UTC
+
+$ cat requete-en-attente.py
+"""Une requete FC1 dont la reponse arrive 18 s plus tard ; trois connexions refusees entre les deux."""
+import struct, sys
+sys.path.insert(0, "tests")
+from test_check_baseline import INTRUS, PLC, T0, Capture, Client, lecture
+c = Capture(); ihm = Client(c, T0)
+ihm.echange(T0 + 1, lecture(1, 0, 4), b"\x01\x01\x01")
+seq = ihm.seq_plc
+ihm.echange(T0 + 2, lecture(1, 0, 4), False)
+for i in range(3):
+    c.tcp(T0 + 2.3 + i / 2, INTRUS, 45000 + i, PLC, 8443, 1000, 0x02)
+    c.tcp(T0 + 2.301 + i / 2, PLC, 8443, INTRUS, 45000 + i, 0, 0x14)
+rep = b"\x01\x01\x01"
+c.tcp(T0 + 20, PLC, 502, ihm.src, ihm.sport, seq, 0x18, struct.pack(">HHHB", 2, 0, len(rep) + 1, 1) + rep)
+ihm.seq_plc += 10
+ihm.echange(T0 + 21, lecture(1, 0, 4), b"\x01\x01\x01")
+c.ecrire(sys.argv[1])
+
+$ python3 requete-en-attente.py c.pcap
+
+$ zeek -C -r c.pcap /icsnpp policy/tuning/json-logs
+
+$ jq -c '[.ts, .uid, .tid, .func, .matched]' modbus_detailed.log
+[1798000001.0,"Cacat1f7CtbeAMe55",1,"READ_COILS",true]
+[1798000002.0,"Cacat1f7CtbeAMe55",2,"READ_COILS",false]
+[1798000002.0,"Cacat1f7CtbeAMe55",2,"READ_COILS",false]
+[1798000002.0,"Cacat1f7CtbeAMe55",2,"READ_COILS",false]
+[1798000002.0,"Cacat1f7CtbeAMe55",2,"READ_COILS",true]
+[1798000021.0,"Cacat1f7CtbeAMe55",3,"READ_COILS",true]
+
+$ jq -c '[.ts, ."id.orig_h", ."id.resp_p", .conn_state]' conn.log
+[1798000002.3,"10.50.10.66",8443,"REJ"]
+[1798000002.8,"10.50.10.66",8443,"REJ"]
+[1798000003.3,"10.50.10.66",8443,"REJ"]
+[1798000000.0,"10.50.10.20",502,"S1"]
+
+$ python3 avant/fenetres.py modbus_detailed.log -o avant.csv
+6 evenements, 1 trou(s) de plus de 3 s, 3 doublon(s)
+1 fenetres : 1 normales, 0 avec un scenario
+
+$ python3 apres/fenetres.py modbus_detailed.log -o apres.csv
+3 evenements, 1 trou(s) de plus de 3 s, 0 sans reponse
+1 fenetres : 1 normales, 0 avec un scenario
+
+$ python3 -m unittest tests/test_fenetres.py tests/test_replay.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 2.113s
+
+OK

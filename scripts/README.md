@@ -32,10 +32,17 @@ sudo systemd-run --unit=baseline-capture \
 - `systemd-run` garde la capture active après la déconnexion SSH. Elle s'arrête seule après 25 fichiers d'une heure : la 25e heure garantit 24 h pleines.
 - Taille estimée : 50 Mo pour 24 h.
 - Suivi : `systemctl status baseline-capture`. À la fin, `journalctl -u baseline-capture` donne le nombre de paquets perdus par le noyau, 0 attendu.
-- Avant de lancer : PC sur secteur, veille coupée, mises à jour de Windows suspendues, OpenPLC Editor fermé, VMs démarrées depuis plus de 5 minutes.
+- Avant de lancer : PC sur secteur, veille coupée **sur secteur, sur batterie et à la fermeture du capot**, mises à jour de Windows suspendues, OpenPLC Editor fermé, VMs démarrées depuis plus de 5 minutes.
 - Pendant la capture : ni snapshot, ni pause de VM, ni mise en veille du PC. Chacun crée une fausse rupture de périodicité.
 
-Lancée le 23/12/2026 à 16:52:25 : [démarrage et contrôles](../docs/preuves/2026-12-23-capture-24h-demarrage.txt), [snapshots pris juste avant](../docs/preuves/2026-12-23-snapshots-lab.txt).
+Deux captures ont été lancées, chacune écourtée par une mise en veille du PC passé sur batterie :
+
+| Départ | Trafic propre | Paquets perdus | Preuve |
+|---|---|---|---|
+| 23/12/2026 16:52:25 | moins de 2 h, non retenue | — | [démarrage](../docs/preuves/2026-12-23-capture-24h-demarrage.txt) |
+| 23/12/2026 19:00:18 | **23 h 00 min 37 s**, référence actuelle | 0 | [fin de capture](../docs/preuves/2026-12-24-capture-24h-fin.txt), [mise en veille](../docs/preuves/2026-12-24-capture-24h-veille.txt) |
+
+Six secondes de veille suffisent à tout arrêter : l'automate coupe la session, puis refuse les connexions jusqu'au redémarrage de sa VM.
 
 Les pcaps restent hors Git (`.gitignore`).
 

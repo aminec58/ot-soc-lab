@@ -1,0 +1,86 @@
+# Depot ot-soc-lab, commit 49ea6347f72a1ca0f4bfcf3ee88e17ad65abbc0f
+# Capture entiere (25 fichiers)
+[soc-zeek01 2026-12-24 20:06:59 CET] $ cd ~/rejeu-49ea634 && nice python3 scripts/check_baseline.py captures/baseline-*.pcap --duree-min 24; echo code retour $?
+Periode  : 2026-12-23 18:00:18 -> 2026-12-24 18:59:49 UTC (24.99 h)
+Paquets  : 521304 lus, 7179 hors Modbus/TCP, 0 retransmissions
+Modbus   : 173975 requetes, 173974 reponses, 243 session(s) TCP
+Maitres  : 10.50.10.20
+Ecritures : 0, exceptions : 0
+Reponse  : mediane 0.95 ms, maximum 22.01 ms
+
+| Unit | FC | Adresse | Quantité | Requêtes | Moyenne (s) | Écart-type (ms) | Min (s) | Max (s) | p99 (s) | p99,9 (s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0 | 4 | 82846 | 1.0001 | 18.45 | 0.9830 | 6.0147 | 1.0010 | 1.0019 |
+| 1 | 3 | 0 | 5 | 82845 | 1.0000 | 6.10 | 0.9731 | 2.7423 | 1.0015 | 1.0035 |
+| 1 | 3 | 1024 | 4 | 8284 | 10.0002 | 19.15 | 9.9802 | 11.7404 | 10.0020 | 10.0063 |
+
+NON CONFORME : 4 ecart(s)
+  - 243 sessions TCP au lieu d'une seule
+  - 2 ruptures de periodicite, la pire de 6.015 s a 2026-12-24 17:01:10 UTC : unit 1, FC1, adresse 0, quantite 4
+  - 1 ruptures de periodicite, la pire de 2.742 s a 2026-12-23 20:23:52 UTC : unit 1, FC3, adresse 0, quantite 5
+  - 1 requetes sans reponse
+code retour 1
+
+# Partie propre, avant le changement d'alimentation
+[soc-zeek01 2026-12-24 20:08:34 CET] $ cat ~/rejeu-49ea634/decoupe.py
+"""Garde les paquets d'un pcap (petit-boutiste, microsecondes) entre deux heures locales.
+usage : decoupe.py entree sortie "debut" "fin" """
+import struct, sys
+from datetime import datetime
+ent, sor, a, b = sys.argv[1:]
+a, b = (datetime.fromisoformat(x).timestamp() for x in (a, b))
+n = 0
+with open(ent, "rb") as f, open(sor, "xb") as g:
+    tete = f.read(24)
+    assert tete[:4] == b"\xd4\xc3\xb2\xa1"
+    g.write(tete)
+    while h := f.read(16):
+        s, u, pris, _ = struct.unpack("<IIII", h)
+        d = f.read(pris)
+        if a <= s + u / 1e6 < b:
+            g.write(h + d); n += 1
+print(n, "paquets gardes")
+
+[soc-zeek01 2026-12-24 20:08:34 CET] $ cd ~/rejeu-49ea634 && python3 decoupe.py fusion-25h.pcap propre-23h.pcap '2026-12-23 19:00:18' '2026-12-24 18:00:55' && tcpdump -n -r propre-23h.pcap 2>/dev/null | wc -l && sha256sum propre-23h.pcap
+519510 paquets gardes
+519510
+9171722b9fff467aebaf9bdb8cede93b55c31864b7726e6b85569a03512ce357  propre-23h.pcap
+
+[soc-zeek01 2026-12-24 20:08:38 CET] $ cd ~/rejeu-49ea634 && nice python3 scripts/check_baseline.py propre-23h.pcap --duree-min 23; echo code retour $?
+Periode  : 2026-12-23 18:00:18 -> 2026-12-24 17:00:54 UTC (23.01 h)
+Paquets  : 519510 lus, 5934 hors Modbus/TCP, 0 retransmissions
+Modbus   : 173953 requetes, 173953 reponses, 1 session(s) TCP
+Maitres  : 10.50.10.20
+Ecritures : 0, exceptions : 0
+Reponse  : mediane 0.95 ms, maximum 22.01 ms
+
+| Unit | FC | Adresse | Quantité | Requêtes | Moyenne (s) | Écart-type (ms) | Min (s) | Max (s) | p99 (s) | p99,9 (s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0 | 4 | 82835 | 1.0000 | 6.07 | 0.9830 | 2.7420 | 1.0010 | 1.0019 |
+| 1 | 3 | 0 | 5 | 82835 | 1.0000 | 6.10 | 0.9731 | 2.7423 | 1.0015 | 1.0035 |
+| 1 | 3 | 1024 | 4 | 8283 | 10.0002 | 19.15 | 9.9802 | 11.7404 | 10.0020 | 10.0063 |
+
+NON CONFORME : 2 ecart(s)
+  - 1 ruptures de periodicite, la pire de 2.742 s a 2026-12-23 20:23:52 UTC : unit 1, FC1, adresse 0, quantite 4
+  - 1 ruptures de periodicite, la pire de 2.742 s a 2026-12-23 20:23:52 UTC : unit 1, FC3, adresse 0, quantite 5
+code retour 1
+
+[soc-zeek01 2026-12-24 20:08:41 CET] $ cd ~/rejeu-49ea634 && nice python3 scripts/check_baseline.py propre-23h.pcap --duree-min 24; echo code retour $?
+Periode  : 2026-12-23 18:00:18 -> 2026-12-24 17:00:54 UTC (23.01 h)
+Paquets  : 519510 lus, 5934 hors Modbus/TCP, 0 retransmissions
+Modbus   : 173953 requetes, 173953 reponses, 1 session(s) TCP
+Maitres  : 10.50.10.20
+Ecritures : 0, exceptions : 0
+Reponse  : mediane 0.95 ms, maximum 22.01 ms
+
+| Unit | FC | Adresse | Quantité | Requêtes | Moyenne (s) | Écart-type (ms) | Min (s) | Max (s) | p99 (s) | p99,9 (s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0 | 4 | 82835 | 1.0000 | 6.07 | 0.9830 | 2.7420 | 1.0010 | 1.0019 |
+| 1 | 3 | 0 | 5 | 82835 | 1.0000 | 6.10 | 0.9731 | 2.7423 | 1.0015 | 1.0035 |
+| 1 | 3 | 1024 | 4 | 8283 | 10.0002 | 19.15 | 9.9802 | 11.7404 | 10.0020 | 10.0063 |
+
+NON CONFORME : 3 ecart(s)
+  - 1 ruptures de periodicite, la pire de 2.742 s a 2026-12-23 20:23:52 UTC : unit 1, FC1, adresse 0, quantite 4
+  - 1 ruptures de periodicite, la pire de 2.742 s a 2026-12-23 20:23:52 UTC : unit 1, FC3, adresse 0, quantite 5
+  - duree de 23.01 h, 24 h demandees
+code retour 1

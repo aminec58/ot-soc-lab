@@ -53,8 +53,9 @@ echo "  total : $(jq -r '.exception // empty' modbus.log | wc -l)"
 
 echo; echo "Signatures : unit, fonction, adresse, quantite (modbus_detailed.log)"
 if [ -s modbus_detailed.log ]; then
-  jq -r '[.unit, .func, .address // "-", .quantity // "-"] | join(" ")' modbus_detailed.log |
-    compter
+  # ICSNPP repete les requetes en attente a chaque fin de connexion : une ligne par requete.
+  jq -r '[.uid, .tid // "-", .ts, .unit, .func, .address // "-", .quantity // "-"] | join(" ")' \
+    modbus_detailed.log | sort -u | cut -d' ' -f4- | compter
 else
   echo "  non disponible : ICSNPP-Modbus n'est pas charge"
 fi
