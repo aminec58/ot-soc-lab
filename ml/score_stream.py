@@ -8,12 +8,14 @@
 Python seul, sans numpy : la sonde n'a que 1 Go de memoire et pas d'Internet. Le programme
 lit le journal de Zeek, il ne parle ni a Zeek ni a l'automate.
 
-Deux sortes de lignes JSON dans la sortie :
+Trois sortes de lignes JSON dans la sortie :
   anomalie : le trafic sort de l'habitude. Une ligne au debut, puis une toutes les 5 min
              tant que cela dure, avec les 3 variables les plus atypiques.
   score    : une par minute, le plus haut score. Sans elle, un programme arrete
              ressemblerait a un trafic normal. Il peut depasser le seuil sans anomalie :
              un retard isole n'est pas signale (voir RYTHME).
+  reprise  : la sonde etait en pause ou eteinte. Personne n'ecoutait : ce temps n'est pas
+             note, sinon il ressemblerait a une IHM muette.
 
 --rejeu : juge des journaux complets d'un coup ; l'heure des requetes sert d'horloge.
 """
@@ -32,6 +34,7 @@ MARGE = 3.0        # Zeek ecrit une requete quand la reponse arrive, puis vide s
 RAPPEL = 300.0
 RESUME = 60.0
 REPRISE_MAX = 3600.0  # au-dela, le journal a tourne : ce qui manque n'est plus lisible ici
+SAUT = 30.0  # un tour de boucle dure 1 s : au-dela, la machine elle-meme etait arretee
 AUTOMATE = "10.50.10.10"
 # Un retard isole de l'IHM, ou un paquet horodate trop tard, touche au plus DUREE / PAS
 # fenetres de suite. Le rythme seul ne compte donc qu'au-dela : il a vraiment change.
@@ -79,6 +82,7 @@ class Noteur:
         self.anormal, self.dernier_rappel = False, -math.inf
         self.minute, self.resume, self.signalees = None, [], 0
         self.suite = 0  # fenetres de suite au-dessus du seuil
+        self.dernier_tour = None
 
     ETAT = ("prochaine", "anormal", "dernier_rappel", "minute", "resume", "signalees", "suite")
 
@@ -111,6 +115,25 @@ class Noteur:
             self.prochaine = debut + PAS
             self.evenements = {c: e for c, e in self.evenements.items()
                                if e["ts"] >= self.prochaine}
+
+    def tour(self, maintenant):
+        """Un tour de la boucle en continu. Si l'IHM se tait, l'horloge avance seconde par
+        seconde ; si la sonde est mise en pause, elle fait un saut."""
+        if self.dernier_tour is not None and maintenant - self.dernier_tour > SAUT:
+            self.sauter(maintenant)
+        self.avancer(maintenant)
+        self.dernier_tour = maintenant
+
+    def sauter(self, maintenant):
+        # Au demarrage, seule la derniere fenetre notee dit quand le programme s'est arrete.
+        perdu = maintenant - (self.dernier_tour or self.prochaine + DUREE)
+        self.prochaine = math.ceil(maintenant / PAS) * PAS
+        self.evenements = {c: e for c, e in self.evenements.items() if e["ts"] >= self.prochaine}
+        self.anormal, self.suite = False, 0
+        self.minute, self.resume, self.signalees = None, [], 0
+        self.ecrire({"ts": maintenant, "type": "reprise", "automate": self.automate,
+                     "duree_s": round(perdu), "message":
+                     f"Sonde arretee environ {round(perdu / 60)} min : trafic non note"})
 
     def noter(self, debut, valeurs):
         fin = debut + DUREE
@@ -157,6 +180,11 @@ def decoder(lignes):
             continue
 
 
+def demarrage_machine():
+    with open("/proc/uptime") as f:
+        return time.time() - float(f.read().split()[0])
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -187,8 +215,10 @@ def main(argv=None):
     if a.etat and a.etat.exists():
         try:
             etat = json.loads(a.etat.read_text())
-            if maintenant - REPRISE_MAX < etat["prochaine"] <= maintenant:
+            if etat["prochaine"] <= maintenant:
                 noteur.reprendre(etat)
+                if etat["prochaine"] < max(maintenant - REPRISE_MAX, demarrage_machine()):
+                    noteur.sauter(maintenant)
         except (ValueError, KeyError, TypeError):
             print("etat illisible, ignore", flush=True)
     print(f"premiere fenetre a {time.strftime('%T', time.localtime(noteur.prochaine))}",
@@ -207,7 +237,7 @@ def main(argv=None):
         for e in decoder(suivi.lignes()):
             noteur.ajouter(e)
         avant = noteur.prochaine
-        noteur.avancer(time.time())
+        noteur.tour(time.time())
         if a.etat and noteur.prochaine != avant:
             temporaire = a.etat.with_suffix(".tmp")
             temporaire.write_text(json.dumps(noteur.etat()) + "\n")

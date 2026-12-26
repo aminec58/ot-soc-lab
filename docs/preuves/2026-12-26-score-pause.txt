@@ -1,0 +1,49 @@
+# score_stream.py avant (5b33eaa) et apres correction, essaye HORS DU LAB le 26/12/2026
+# Vrai programme, trafic fabrique au rythme de l'IHM. Apres 25 s, le programme et le trafic s'arretent 40 s (SIGSTOP)
+# Colonnes : nature de la ligne | duree en secondes | message
+
+avant (5b33eaa) : gel de 40 s
+   anomalie |  | Trafic inhabituel vers 10.50.10.10 : requetes 23 (normal 42)
+  fin
+apres : gel de 40 s
+   reprise | 41 | Sonde arretee environ 1 min : trafic non note
+  fin
+
+$ python3 -m unittest tests/test_score_stream.py -v
+test_ihm_muette (tests.test_score_stream.TestNoteur.test_ihm_muette)
+Sans aucune ligne, l'horloge suffit ; l'anomalie est rappelee toutes les 5 min. ... ok
+test_ihm_ralentie (tests.test_score_stream.TestNoteur.test_ihm_ralentie)
+Un rythme qui change pour de bon reste signale. ... ok
+test_machine_en_pause (tests.test_score_stream.TestNoteur.test_machine_en_pause)
+Vu sur le lab le 26/12 : 15 h de pause donnaient 187 anomalies d'un coup. ... ok
+test_profil_d_une_autre_version (tests.test_score_stream.TestNoteur.test_profil_d_une_autre_version) ... ok
+test_redemarrage (tests.test_score_stream.TestNoteur.test_redemarrage)
+Arrete puis relance en pleine anomalie : memes lignes que sans arret. ... ok
+test_requete_recopiee (tests.test_score_stream.TestNoteur.test_requete_recopiee)
+ICSNPP recopie les requetes en attente : le compte ne doit pas bouger. ... ok
+test_retard_isole (tests.test_score_stream.TestNoteur.test_retard_isole)
+Vu sur le lab le 25/12 a 17:00 : une requete horodatee 87 ms trop tard. ... ok
+test_trafic_normal (tests.test_score_stream.TestNoteur.test_trafic_normal) ... ok
+test_une_ecriture (tests.test_score_stream.TestNoteur.test_une_ecriture) ... ok
+test_vrai_silence (tests.test_score_stream.TestNoteur.test_vrai_silence)
+L'horloge avance normalement : le silence de l'automate reste signale. ... ok
+test_ligne_illisible (tests.test_score_stream.TestSuivi.test_ligne_illisible) ... ok
+test_renouvellement (tests.test_score_stream.TestSuivi.test_renouvellement) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.041s
+
+OK
+
+# Les 14 ecarts de l'essai du 25/12, vrai journal
+anomalies signalees                   avant  apres
+essai du 25/12, 14 ecarts Modbus         14     14
+IHM muette 30 s                           1      1
+IHM 2 % plus lente                        1      1
+IHM 5 % plus lente                        1      1
+essai : memes anomalies aux memes heures : True
+IHM 2 % plus lente, delai de la premiere anomalie apres la 1re fenetre : avant 0 s, apres 0 s
+
+# Pipeline Elasticsearch 9.5.8, _simulate : une reprise puis un score (nature, erreur, champs, message)
+metric None {'score': {'type': 'reprise', 'duree_s': 55800}} Sonde arretee : environ 930 min de trafic non notees
+metric None {'score': {'seuil': 14.42, 'fenetres': 12, 'valeur': 1.2, 'type': 'score', 'anormales': 0}} None

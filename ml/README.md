@@ -55,6 +55,7 @@ Comparaison complète avec les règles, délais et écarts jamais vus : [évalua
 - **Zeek n'est pas ralenti.** Le programme lit son journal, rien de plus : priorité la plus basse, un dixième de processeur et 64 Mo au plus. Il n'a pas accès au réseau.
 - **Rien à installer** : Python seul. `profil-normal.json` contient les moyennes apprises sur les 23 h, écrites par `entrainer.py -o`.
 - **Pas d'alerte critique** : niveau 7 dans Wazuh, « signal » dans Kibana. Il dit « inhabituel », les règles disent pourquoi.
+- **Une pause n'est pas une anomalie.** Quand la sonde a été suspendue ou éteinte, une ligne « reprise » donne la durée non surveillée. La première version y voyait une IHM muette ([avant et après](../docs/preuves/2026-12-26-score-pause.txt)). Correction pas encore sur la sonde.
 - **Un score par minute, même sans anomalie.** Sinon, un programme arrêté ressemblerait à un trafic normal.
 
 **Sur la sonde depuis le 25/12/2026.** Une écriture envoyée par `ot-test01` à 16 h 32 apparaît dans Kibana 7 secondes plus tard, avec sa cause : « ecritures 1, maitres 2, fonctions 3 ». Le programme occupe 9 Mo, Zeek n'a perdu aucun paquet ([mesures](../docs/preuves/2026-12-25-score-en-service.txt), [essai préalable](../docs/preuves/2026-12-25-score-continu.txt)).
@@ -66,7 +67,7 @@ Comparaison complète avec les règles, délais et écarts jamais vus : [évalua
 **Correction : un retard isolé ne compte plus.** Il touche 4 fenêtres de suite, jamais 5. Quand seul le rythme est inhabituel, le programme attend donc la cinquième. Les 14 écarts de l'essai restent signalés aux mêmes heures, une IHM 2 % plus lente aussi, 20 s plus tard ([avant et après](../docs/preuves/2026-12-25-score-retard-isole.txt)).
 
 - **Ce qui n'est plus signalé ici** : une coupure de l'IHM de quelques secondes. La règle `Polling_Silence` s'en charge à partir de 3 s ; en dessous, un retard isolé passe inaperçu du score.
-- **Pas encore prouvé** : le nouveau taux de fausses alertes. La correction vient de ces 5 h, il faut du trafic neuf pour la juger. Elle n'est pas encore sur la sonde.
+- **Pas encore prouvé** : le nouveau taux de fausses alertes. La correction vient de ces 5 h, il faut du trafic neuf pour la juger. La mesure est en cours.
 
 ```bash
 # Sur soc-elastic01 : l'index, et le droit d'y écrire

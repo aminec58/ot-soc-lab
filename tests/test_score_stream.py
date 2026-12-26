@@ -97,6 +97,29 @@ class TestNoteur(unittest.TestCase):
         self.assertEqual(coupe, entier)
         self.assertEqual(sum(x["type"] == "anomalie" for x in entier), 1)
 
+    def en_continu(self, trafic, tours):
+        sorties, trafic = [], list(trafic)
+        n = s.Noteur(PROFIL, sorties.append, prochaine=T0)
+        for t in tours:
+            while trafic and trafic[0]["ts"] <= t:
+                n.ajouter(trafic.pop(0))
+            n.tour(t)
+        return [x for x in sorties if x["type"] != "score"]
+
+    def test_machine_en_pause(self):
+        """Vu sur le lab le 26/12 : 15 h de pause donnaient 187 anomalies d'un coup."""
+        reveil = T0 + 100 + 15 * 3600
+        lignes = self.en_continu([*ihm(T0, T0 + 100), *ihm(reveil, reveil + 200)],
+                                 [*range(T0, T0 + 100), *range(reveil, reveil + 200)])
+        self.assertEqual([x["type"] for x in lignes], ["reprise"])
+        self.assertAlmostEqual(lignes[0]["duree_s"], 15 * 3600, delta=1)
+
+    def test_vrai_silence(self):
+        """L'horloge avance normalement : le silence de l'automate reste signale."""
+        lignes = self.en_continu(ihm(T0, T0 + 100), range(T0, T0 + 200))
+        self.assertEqual([x["type"] for x in lignes], ["anomalie"])
+        self.assertLess(lignes[0]["ts"], T0 + 125)
+
     def test_requete_recopiee(self):
         """ICSNPP recopie les requetes en attente : le compte ne doit pas bouger."""
         trafic = list(ihm(T0, T0 + 120))

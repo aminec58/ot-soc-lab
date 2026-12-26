@@ -9,7 +9,7 @@
     { "date": { "field": "ot.score.ts", "target_field": "@timestamp", "formats": ["UNIX"] } },
     { "set": { "field": "event.ingested", "value": "{{{_ingest.timestamp}}}" } },
     { "rename": { "field": "ot.score.automate", "target_field": "destination.ip" } },
-    { "rename": { "field": "ot.score.score", "target_field": "ot.score.valeur" } },
+    { "rename": { "field": "ot.score.score", "target_field": "ot.score.valeur", "ignore_missing": true } },
     { "rename": { "field": "ot.score.message", "target_field": "message", "ignore_missing": true } },
     { "set": { "field": "event.kind", "value": "metric" } },
     { "set": { "field": "event.kind", "value": "signal", "if": "ctx.ot.score.type == 'anomalie'" } },
