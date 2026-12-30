@@ -108,4 +108,6 @@ until importer; do
   essai=$((essai + 1))
   sleep 5
 done
+echo "7. Score de la sonde"
+"$ici/ajouter-score.sh"
 echo "Pret : http://$IP:5601/app/dashboards?auth_provider_hint=lecture#/view/ot-cellule"

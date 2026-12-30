@@ -1,0 +1,72 @@
+{
+  "variables": [
+    "requetes",
+    "maitres",
+    "fonctions",
+    "signatures_inconnues",
+    "units",
+    "ecritures",
+    "exceptions",
+    "fc1_intervalle_max",
+    "fc1_intervalle_min",
+    "fc1_ecart_type",
+    "niveau_amplitude"
+  ],
+  "duree_s": 20.0,
+  "pas_s": 5.0,
+  "graine": 7,
+  "budget_par_jour": 1,
+  "exclusions": [
+    1798057432.0
+  ],
+  "scikit-learn": "1.9.0",
+  "numpy": "2.5.3",
+  "donnees_sha256": "137518b6d9581ee4c1294b61502b5aba14c63399d449f5026cbf29662f195b92",
+  "seuil": 14.422425160825924,
+  "reference": {
+    "requetes": {
+      "moyenne": 42.0,
+      "ecart": 1.0
+    },
+    "maitres": {
+      "moyenne": 1.0,
+      "ecart": 0.001
+    },
+    "fonctions": {
+      "moyenne": 2.0,
+      "ecart": 0.001
+    },
+    "signatures_inconnues": {
+      "moyenne": 0.0,
+      "ecart": 0.001
+    },
+    "units": {
+      "moyenne": 1.0,
+      "ecart": 0.001
+    },
+    "ecritures": {
+      "moyenne": 0.0,
+      "ecart": 0.001
+    },
+    "exceptions": {
+      "moyenne": 0.0,
+      "ecart": 0.001
+    },
+    "fc1_intervalle_max": {
+      "moyenne": 1.0008387408682689,
+      "ecart": 0.001
+    },
+    "fc1_intervalle_min": {
+      "moyenne": 0.9991645897726423,
+      "ecart": 0.001
+    },
+    "fc1_ecart_type": {
+      "moyenne": 0.00042004347737630184,
+      "ecart": 0.001
+    },
+    "niveau_amplitude": {
+      "moyenne": 133.19522084195998,
+      "ecart": 37.151220475493936
+    }
+  }
+}

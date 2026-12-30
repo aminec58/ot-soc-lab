@@ -1,0 +1,11 @@
+# /etc/logrotate.d/ot-score : environ 0,3 Mo par jour, garde 8 semaines.
+/var/log/ot-score/score.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    nocreate
+    su root root
+}

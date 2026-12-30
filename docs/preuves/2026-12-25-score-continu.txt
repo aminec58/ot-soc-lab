@@ -1,0 +1,113 @@
+# Score en continu (ml/score_stream.py), essaye HORS DU LAB, dans des conteneurs, le 25/12/2026
+# Donnees : vrais journaux de la sonde pendant l'essai des 17 ecarts du matin
+
+# 1. Journal complet, juge d'un coup
+
+$ python3 /home/user/ot-soc-lab/ml/score_stream.py /home/user/ot-soc-lab/ml/profil-normal.json modbus_detailed.log --rejeu --sortie rejeu.log
+
+$ anomalies de rejeu.log (heure de Paris)
+09:42:30   ecritures 2 (normal 0), fonctions 4 (normal 2), signatures_inconnues 2 (normal 0)
+09:43:35   ecritures 2 (normal 0), fonctions 4 (normal 2), signatures_inconnues 2 (normal 0)
+09:44:40   ecritures 3 (normal 0), fonctions 5 (normal 2), signatures_inconnues 3 (normal 0)
+09:45:45   ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)
+09:46:50   ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)
+09:47:55   ecritures 3 (normal 0), signatures_inconnues 3 (normal 0), maitres 2 (normal 1)
+09:49:05   units 4 (normal 1), exceptions 3 (normal 0), maitres 2 (normal 1)
+09:50:10   fonctions 4 (normal 2), signatures_inconnues 2 (normal 0), exceptions 2 (normal 0)
+09:51:15   fonctions 4 (normal 2), signatures_inconnues 2 (normal 0), maitres 2 (normal 1)
+09:52:20   maitres 2 (normal 1), signatures_inconnues 1 (normal 0)
+09:53:25   signatures_inconnues 10 (normal 0), maitres 2 (normal 1)
+09:54:30   signatures_inconnues 6 (normal 0), exceptions 6 (normal 0), maitres 2 (normal 1)
+09:55:35   maitres 2 (normal 1), requetes 99 (normal 42)
+09:56:45   ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)
+
+$ debut des scenarios, d'apres le journal de run.py
+09:42:27 ecriture-consigne
+09:43:33 consigne-dangereuse
+09:44:39 ecriture-deguisee
+09:45:44 ecriture-coil
+09:46:49 ecriture-hors-carte
+09:47:54 rafale-ecritures
+09:49:01 balayage-unit
+09:50:06 fonction-de-lecture
+09:51:11 identification
+09:52:17 forme-inconnue
+09:53:22 balayage-registres
+09:54:27 rafale-exceptions
+09:55:32 inondation
+09:56:40 trame-illisible
+09:57:45 acces-api
+09:58:50 connexions-coupees
+09:59:58 sessions-vides
+
+# 2. Temps reel : service systemd et Filebeat, extrait 09:41:20-09:44:30 decale de 6 h 03 (heures UTC)
+
+$ cat feeder.out
+decalage 21780
+14:45:40 journal renouvele
+fin
+
+$ systemctl kill -s KILL ot-score, a
+14:46:41.247
+
+$ docker exec sonde journalctl -u ot-score --no-pager -o short
+Dec 25 14:44:11 sonde-essai systemd[1]: Started ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+Dec 25 14:44:12 sonde-essai python3[136]: premiere fenetre a 14:44:15
+Dec 25 14:46:41 sonde-essai systemd[1]: ot-score.service: Sent signal SIGKILL to main process 136 (python3) on client request.
+Dec 25 14:46:41 sonde-essai systemd[1]: ot-score.service: Main process exited, code=killed, status=9/KILL
+Dec 25 14:46:41 sonde-essai systemd[1]: ot-score.service: Failed with result 'signal'.
+Dec 25 14:46:51 sonde-essai systemd[1]: ot-score.service: Scheduled restart job, restart counter is at 1.
+Dec 25 14:46:51 sonde-essai systemd[1]: Started ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+Dec 25 14:46:51 sonde-essai python3[158]: premiere fenetre a 14:46:20
+
+$ docker exec sonde systemctl show ot-score -p ActiveState,NRestarts,MemoryCurrent,MemoryMax,CPUQuotaPerSecUSec,Nice
+NRestarts=1
+MemoryCurrent=8867840
+CPUQuotaPerSecUSec=100ms
+MemoryMax=67108864
+Nice=19
+ActiveState=active
+
+$ docker exec sonde ps -o user,rss,etime,time,args -C python3
+USER       RSS     ELAPSED     TIME COMMAND
+ot-score 15480       01:19 00:00:00 /usr/bin/python3 -B /opt/ot-score/score_stream.py /opt/ot-score/profil-normal.json /opt/zeek/logs/current/modbus_detailed.log --sortie /var/log/ot-score/score.log --etat /var/lib/ot-score/etat.json
+
+$ anomalies de score.log
+14:45:30   ecritures 2 (normal 0), fonctions 4 (normal 2), signatures_inconnues 2 (normal 0)
+14:46:35   ecritures 2 (normal 0), fonctions 4 (normal 2), signatures_inconnues 2 (normal 0)
+14:46:40   ecritures 2 (normal 0), fonctions 4 (normal 2), signatures_inconnues 2 (normal 0)
+14:47:40   requetes 21 (normal 42)
+
+# 3. Dans Elasticsearch, apres ajouter-score.sh
+$ lignes de score.log : 8
+$ par nature
+    lignes     |  event.kind   | ot.score.type 
+---------------+---------------+---------------
+4              |metric         |score          
+4              |signal         |anomalie       
+$ fin de la fenetre, arrivee, delai
+       @timestamp       |     event.ingested     |    delai_s    |ot.score.valeur
+------------------------+------------------------+---------------+---------------
+2026-12-25T14:45:30.000Z|2026-12-25T14:45:34.510Z|4.51           |2000.0         
+2026-12-25T14:46:35.000Z|2026-12-25T14:46:40.525Z|5.525          |2000.0         
+2026-12-25T14:46:40.000Z|2026-12-25T14:46:54.532Z|14.532         |2000.0         
+2026-12-25T14:47:40.000Z|2026-12-25T14:47:46.562Z|6.562          |21.0           
+$ la cle de la sonde ne lit pas le score :
+403
+
+# 4. Regle Wazuh, wazuh-logtest 4.14.1 : deux anomalies, puis un score de routine
+	id: '110641'
+	level: '7'
+	description: 'IA : Trafic inhabituel vers 10.50.10.10 : fonctions 4 (normal 2), signatures_inconnues 2 (normal 0), ecritures 2 (normal 0)'
+**Alert to be generated.
+	id: '110641'
+	level: '7'
+	description: 'IA : Trafic inhabituel vers 10.50.10.10 : fonctions 4 (normal 2), signatures_inconnues 2 (normal 0), ecritures 2 (normal 0)'
+**Alert to be generated.
+	id: '110640'
+	level: '0'
+	description: 'Score du trafic Modbus'
+
+# Notes
+# - 14:46:40 : le service redemarre pendant une anomalie et la signale a nouveau.
+# - 14:47:40 : fin de l'extrait rejoue, l'IHM se tait.

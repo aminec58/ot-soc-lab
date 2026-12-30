@@ -1,0 +1,13 @@
+# Delai de rattrapage de Filebeat 9.5.8, essaye HORS DU LAB (conteneur) le 30/12/2026
+# siem/elastic/installation/filebeat.yml, sortie remplacee par la console. Archive : vrai modbus_detailed.log de la sonde, datee d'il y a 10 jours
+# Deux lancements de suite, avec le meme registre
+
+archive : 1101 lignes, 15770 octets compressee, 297086 octets decompressee
+
+archive_en_attente__delai_allonge_trop_tard | ignore_older 168h | 0 lignes envoyees | position retenue 15770
+archive_en_attente__delai_allonge_trop_tard | ignore_older 720h | 1042 lignes envoyees | position retenue 297086
+
+archive_en_attente__delai_deja_long | ignore_older 720h | 1101 lignes envoyees | position retenue 297086
+archive_en_attente__delai_deja_long | ignore_older 720h | 0 lignes envoyees | position retenue 297086
+
+# Avec 168h, Filebeat retient la taille COMPRESSEE comme position deja lue. Au second lancement, il saute ces octets dans le texte decompresse : le debut de l'archive manque

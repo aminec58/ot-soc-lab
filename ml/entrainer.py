@@ -116,6 +116,11 @@ def main(argv=None):
                  "budget_par_jour": a.budget, "exclusions": a.exclure,
                  "scikit-learn": sklearn.__version__, "numpy": np.__version__,
                  "donnees_sha256": hashlib.sha256(a.normal.read_bytes()).hexdigest()}
+        # Tout ce qu'il faut a score_stream.py, sans numpy ni scikit-learn.
+        reference, limite = detecteurs["reference"]
+        infos["seuil"] = limite
+        infos["reference"] = {v: {"moyenne": float(m), "ecart": float(e)} for v, m, e in
+                              zip(VARIABLES, reference.moyenne, reference.ecart, strict=True)}
         a.modele.with_suffix(".json").write_text(json.dumps(infos, indent=2) + "\n")
 
     if a.test:

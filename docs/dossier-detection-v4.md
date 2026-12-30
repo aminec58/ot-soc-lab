@@ -101,6 +101,7 @@ Mesures : [23 h de trafic normal](preuves/2026-12-24-periodicite-24h.txt), 82 83
 
 - **Mesures fausses mais plausibles** : un niveau inventé qui bouge normalement passe inaperçu. D18 ne voit qu'un niveau figé.
 - **Saut d'horloge du PC hôte** : au-delà de 2 s, il ressemblerait à un silence de l'IHM.
+- **Gel de la sonde** : le 30/12 à 11 h 59, la sonde n'a rien horodaté pendant 6,2 s, puis tout d'un coup. L'IHM, elle, lisait l'automate chaque seconde. `Polling_Silence` et `Polling_Too_Early` se sont déclenchées à tort ([relevé](preuves/2026-12-30-score-pauses.txt)). Cause probable : le disque du PC, saturé au moment d'une mise à jour de Windows. Le seuil de 3 s ne change pas : l'augmenter cacherait un vrai arrêt. En pratique, ces deux alertes à la même seconde invitent à vérifier le journal de l'IHM.
 
 - **Contenu de 8443 illisible** : la sonde voit la session TLS, pas l'envoi d'un programme.
 - **IHM usurpée** : D06 ne voit rien si l'attaquant prend l'adresse de l'IHM. D01, D02 et D08 restent actives.
@@ -125,7 +126,7 @@ jq -r '[.unit, .func, .address, .quantity] | @tsv' modbus_detailed.log | sort | 
 
 ## Reste à valider
 
-1. Les autres écarts en direct : seul `ecriture-coil` l'a été. D17 est [en service](preuves/2026-12-25-d17-en-service.txt) mais n'a rien signalé ; D18 et `Polling_Too_Slow` ne sont pas encore chargées. Restent aussi les huit notices qu'`ot-test01` ne peut pas provoquer, comme le silence de l'IHM ([scénarios](../tests/scenarios/README.md)).
+1. Les autres écarts en direct : seul `ecriture-coil` a été joué, et une vraie panne a déclenché `Polling_Silence` et `PLC_Restarted`. D17, D18 et `Polling_Too_Slow` sont [en service](preuves/2026-12-25-score-en-service.txt) mais n'ont encore rien signalé. Il reste sept notices qu'`ot-test01` ne peut pas provoquer ([scénarios](../tests/scenarios/README.md)).
 2. Heartbeat : que répond OpenPLC v4 sur Modbus quand le programme est arrêté ?
 3. Nombre de connexions 8443 ouvertes par l'Editor pendant une intervention normale. Le seuil de `Engineering_Burst`, 20 en 60 s, est provisoire : si l'Editor en ouvre davantage, il faudra le relever.
 4. Règles Wazuh sur le manager du lab, puis une seule alerte TheHive par écriture.

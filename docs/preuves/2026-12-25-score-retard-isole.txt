@@ -1,0 +1,38 @@
+# score_stream.py avant (9d4afc7) et apres correction, essaye HORS DU LAB le 25/12/2026
+# Donnees : vrai journal de l'essai du matin. Les retards, coupures et lenteurs sont ajoutes a ce trafic
+# Les 4 fausses alertes du lab : 2026-12-25-score-en-service.txt, partie 7
+
+$ python3 comparer.py score_stream-9d4afc7.py modbus_detailed.log
+anomalies signalees                   avant  apres
+essai du 25/12, 14 ecarts Modbus         14     14
+IHM seule, inchangee                      0      0
+une requete 29 ms en retard               1      0
+une requete 190 ms en retard              1      0
+IHM muette 5 s                            1      0
+IHM muette 30 s                           1      1
+IHM 2 % plus lente                        1      1
+IHM 5 % plus lente                        1      1
+essai : memes anomalies aux memes heures : True
+IHM 2 % plus lente, delai de la premiere anomalie apres la 1re fenetre : avant 0 s, apres 20 s
+
+$ python3 -m unittest tests/test_score_stream.py -v
+test_ihm_muette (tests.test_score_stream.TestNoteur.test_ihm_muette)
+Sans aucune ligne, l'horloge suffit ; l'anomalie est rappelee toutes les 5 min. ... ok
+test_ihm_ralentie (tests.test_score_stream.TestNoteur.test_ihm_ralentie)
+Un rythme qui change pour de bon reste signale. ... ok
+test_profil_d_une_autre_version (tests.test_score_stream.TestNoteur.test_profil_d_une_autre_version) ... ok
+test_redemarrage (tests.test_score_stream.TestNoteur.test_redemarrage)
+Arrete puis relance en pleine anomalie : memes lignes que sans arret. ... ok
+test_requete_recopiee (tests.test_score_stream.TestNoteur.test_requete_recopiee)
+ICSNPP recopie les requetes en attente : le compte ne doit pas bouger. ... ok
+test_retard_isole (tests.test_score_stream.TestNoteur.test_retard_isole)
+Vu sur le lab le 25/12 a 17:00 : une requete horodatee 87 ms trop tard. ... ok
+test_trafic_normal (tests.test_score_stream.TestNoteur.test_trafic_normal) ... ok
+test_une_ecriture (tests.test_score_stream.TestNoteur.test_une_ecriture) ... ok
+test_ligne_illisible (tests.test_score_stream.TestSuivi.test_ligne_illisible) ... ok
+test_renouvellement (tests.test_score_stream.TestSuivi.test_renouvellement) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.053s
+
+OK

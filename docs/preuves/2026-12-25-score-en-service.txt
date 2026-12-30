@@ -1,0 +1,598 @@
+# Score en continu et regles Polling_Too_Slow, Level_Frozen en service : depot ot-soc-lab, branche feat/score-continu, commit 9d4afc7783943bc4633633ef011e23f8d9d42193
+# Aucun secret affiche. Le score est mesure sur une horloge a la fenetre : @timestamp = fin de fenetre
+
+# 0. Etat avant
+[soc-zeek01 2026-12-25 16:20:30 CET] $ sudo /opt/zeek/bin/zeekctl status; free -m; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -4; systemctl is-active filebeat; python3 --version; systemctl --version | head -1; logrotate --version 2>&1 | head -1
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   78936  25 Dec 11:34:31
+               total        used        free      shared  buff/cache   available
+Mem:             960         637         100           0         376         323
+Swap:           2047          41        2006
+["16:02:35",1862,0]
+["16:07:35",1903,0]
+["16:12:35",1863,0]
+["16:17:35",1886,0]
+active
+Python 3.12.3
+systemd 255 (255.4-1ubuntu8.19)
+logrotate 3.21.0
+
+[soc-zeek01 2026-12-25 16:20:31 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select((.address==1024 or .quantity==5) and .matched)|[(.ts|strflocaltime(\"%T\")),.address,.response_values]" | tail -11 | grep -E ",1024,|[05]\","; sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.note]"
+["16:20:25",0,[373,4,21,1,2775]]
+["16:20:30",0,[413,4,21,1,2780]]
+["16:20:30",1024,[300,800,100,950]]
+
+[soc-zeek01 2026-12-25 16:20:31 CET] $ getent group zeek; sudo namei -l /opt/zeek/logs/current/modbus_detailed.log; sudo ls -ld /opt/zeek/spool/zeek /var/log/private /var/log; sudo sha256sum /etc/filebeat/filebeat.yml /opt/zeek/share/zeek/site/local.zeek; sudo grep -n -B4 "ot-soc" /opt/zeek/share/zeek/site/local.zeek
+zeek:x:988:
+f: /opt/zeek/logs/current/modbus_detailed.log
+drwxr-xr-x root root /
+drwxr-xr-x root root opt
+drwxr-xr-x root root zeek
+drwxrws--- root zeek logs
+lrwxrwxrwx root zeek current -> /opt/zeek/spool/zeek
+drwxr-xr-x root root   /
+drwxr-xr-x root root   opt
+drwxr-xr-x root root   zeek
+drwxrws--- root zeek   spool
+drwxr-sr-x root zeek   zeek
+-rw-r--r-- root zeek modbus_detailed.log
+drwxr-sr-x  2 root zeek   4096 Dec 25 16:07 /opt/zeek/spool/zeek
+drwxrwxr-x 11 root syslog 4096 Dec 25 14:20 /var/log
+drwx------  2 root root   4096 Sep  9 08:36 /var/log/private
+42d9c729af465942f5797988fca88dc261b57822ef4bce3e14c531249e4b03e6  /etc/filebeat/filebeat.yml
+2d9f4b39fa5298d3c85a07813d00beddd6b1150c2345f89138471bc264e52f6e  /opt/zeek/share/zeek/site/local.zeek
+122-@load policy/protocols/modbus/known-masters-slaves
+123-# Paquets zkg : ICSNPP-Modbus (modbus_detailed.log)
+124-@load packages
+125-
+126:# Regles OT-SOC : ot-soc-lab, commit 615bb5e
+127:@load ./ot-soc/ot-modbus-lab
+
+# 1. Elasticsearch
+[soc-elastic01 2026-12-25 16:20:47 CET] $ cd ~/depot-9d4afc7 && sha256sum siem/elastic/installation/ajouter-score.sh siem/elastic/pipeline-ot-score.json siem/elastic/modele-ot-score.json; grep -rlU "$(printf "\r")" siem | wc -l
+70763a78674642678a6dc872dbc8be64c2470cfac7e0b258ac239e167c66df88  siem/elastic/installation/ajouter-score.sh
+51df90c2e06a21fc0c1ad7dd92770a13d42dd4783a14ef9915e82ac42ca205ac  siem/elastic/pipeline-ot-score.json
+aeabde2905559ecbbd42add694cc31eaa10aa7774ff2e53726ed0cd2bfd10184  siem/elastic/modele-ot-score.json
+0
+
+[soc-elastic01 2026-12-25 16:20:47 CET] $ cd ~/depot-9d4afc7 && sudo siem/elastic/installation/ajouter-score.sh | cut -c1-200; echo code ${PIPESTATUS[0]}
+{"acknowledged":true}
+{"acknowledged":true}
+{"role":{"created":false}}
+{"updated":true}
+code 0
+
+# 2. Service de score sur la sonde
+[soc-zeek01 2026-12-25 16:20:50 CET] $ cd ~/depot-9d4afc7 && find . -type f | sort | xargs sha256sum; grep -rlU "$(printf "\r")" . | wc -l
+e969d24d8a2da394e92e893255399b862caec2eca37ddf0b4bde1e99508fe49b  ./ml/README.md
+77a1f997ef7153053997cd9f727916d2612485b52a033c68c6d595bf9421ed02  ./ml/entrainer.py
+af134ba5817d82fd0cf2fe0451dfd70f90d8be673d206d2ff0ceee216b82f460  ./ml/evaluer.py
+74ffbe68a011d7e190a093488619bc17092b0ceda185e07a8595e0fc9cda58f0  ./ml/evaluer.sh
+1835d5133efcabeaf002e2045745b8b2359a5130465dc9c81f10089ed97e8bbf  ./ml/fenetres.py
+76328ab30bcf3a25b20d816527ff52e60fc31506574864952765bd0f118642b6  ./ml/profil-normal.json
+c5a71d0d311d5a637e00dbd4be2b858b92c2ac09235c531abd7b70ccdbfd9dd0  ./ml/requirements.txt
+9075d2119a8d917e8020349b24678407ca3816cf18afb17da5103b0338d19db3  ./ml/score_stream.py
+0b15e0711fbfdf7463bc59839e8083a37ce758094850390eac1f1e8ca2f6e652  ./ml/service/ot-score.logrotate
+3ac003ba85e3ccd60e2ec3fb510172b0ee74e8416655d6cb7bb0c2196a6f3e01  ./ml/service/ot-score.service
+62c83537fba7d8949055f6975fcd0d411b446a05ef36004303e2359ccdf64c1a  ./siem/elastic/installation/filebeat.yml
+de23ed0422a5b1949a46fb2f95dd2f1285aa64a0bbb7dbf442c7e10b0664893e  ./zeek/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  ./zeek/ot-modbus-lab.zeek
+0
+
+[soc-zeek01 2026-12-25 16:20:50 CET] $ sudo cp -p /etc/filebeat/filebeat.yml /root/filebeat.yml.a592f5c; cd ~/depot-9d4afc7 && sudo install -D -m 644 -t /opt/ot-score ml/score_stream.py ml/fenetres.py ml/profil-normal.json && sudo install -m 644 ml/service/ot-score.service /etc/systemd/system/ && sudo install -m 644 ml/service/ot-score.logrotate /etc/logrotate.d/ot-score && sudo install -m 600 siem/elastic/installation/filebeat.yml /etc/filebeat/filebeat.yml && sudo filebeat test config && systemd-analyze verify /etc/systemd/system/ot-score.service; echo code $?
+Config OK
+code 0
+
+[soc-zeek01 2026-12-25 16:20:50 CET] $ sudo systemctl daemon-reload && sudo systemctl enable --now ot-score && sudo systemctl restart filebeat; sleep 4; systemctl is-active ot-score filebeat; sudo journalctl -u ot-score --no-pager -n 5 -o cat
+Created symlink /etc/systemd/system/multi-user.target.wants/ot-score.service → /etc/systemd/system/ot-score.service.
+active
+active
+Started ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+premiere fenetre a 16:20:55
+
+# 3. Rotation a blanc, puis regles
+[soc-zeek01 2026-12-25 16:21:07 CET] $ sudo logrotate -d /etc/logrotate.d/ot-score 2>&1; sudo ls -ld /var/log/ot-score /var/log/private /var/log/private/ot-score; sudo ls -l /var/log/ot-score/
+warning: logrotate in debug mode does nothing except printing debug messages!  Consider using verbose mode (-v) instead if this is not what you want.
+
+reading config file /etc/logrotate.d/ot-score
+Reading state from file: /var/lib/logrotate/status
+Allocating hash table for state file, size 64 entries
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+Creating new state
+
+Handling 1 logs
+
+rotating pattern: /var/log/ot-score/score.log  weekly (8 rotations)
+empty log files are not rotated, old logs are removed
+considering log /var/log/ot-score/score.log
+  log /var/log/ot-score/score.log does not exist -- skipping
+Creating new state
+lrwxrwxrwx 1 root     root       16 Dec 25 16:20 /var/log/ot-score -> private/ot-score
+drwx------ 3 root     root     4096 Dec 25 16:20 /var/log/private
+drwxr-xr-x 2 ot-score ot-score 4096 Dec 25 16:20 /var/log/private/ot-score
+total 0
+
+[soc-zeek01 2026-12-25 16:21:07 CET] $ sudo mkdir /root/avant-score && sudo cp -p /opt/zeek/share/zeek/site/local.zeek /opt/zeek/share/zeek/site/ot-soc/*.zeek /root/avant-score/ && sudo sha256sum /root/avant-score/*
+sha256sum: '/root/avant-score/*': No such file or directory
+
+[soc-zeek01 2026-12-25 16:21:07 CET] $ cd ~/depot-9d4afc7/zeek && sudo install -m 644 ot-modbus-detect.zeek ot-modbus-lab.zeek /opt/zeek/share/zeek/site/ot-soc/ && sudo sed -i "s/^# Regles OT-SOC : ot-soc-lab, commit 615bb5e$/# Regles OT-SOC : ot-soc-lab, commit 9d4afc7/" /opt/zeek/share/zeek/site/local.zeek; sudo diff /root/avant-score/local.zeek /opt/zeek/share/zeek/site/local.zeek; sudo sha256sum /opt/zeek/share/zeek/site/ot-soc/*.zeek; sudo /opt/zeek/bin/zeekctl check; echo code $?
+126c126
+< # Regles OT-SOC : ot-soc-lab, commit 615bb5e
+---
+> # Regles OT-SOC : ot-soc-lab, commit 9d4afc7
+de23ed0422a5b1949a46fb2f95dd2f1285aa64a0bbb7dbf442c7e10b0664893e  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-lab.zeek
+zeek scripts are ok.
+code 0
+
+[soc-zeek01 2026-12-25 16:21:10 CET] $ date "+%F %T"; sudo /opt/zeek/bin/zeekctl deploy; echo code $?; sudo /opt/zeek/bin/zeekctl status; date "+%F %T"
+2026-12-25 16:21:10
+checking configurations ...
+installing ...
+removing old policies in /opt/zeek/spool/installed-scripts-do-not-touch/site ...
+removing old policies in /opt/zeek/spool/installed-scripts-do-not-touch/auto ...
+creating policy directories ...
+installing site policies ...
+generating standalone-layout.zeek ...
+generating local-networks.zeek ...
+generating zeekctl-config.zeek ...
+generating zeekctl-config.sh ...
+stopping ...
+stopping zeek ...
+starting ...
+starting zeek ...
+code 0
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   96580  25 Dec 16:21:16
+2026-12-25 16:21:19
+
+[soc-zeek01 2026-12-25 16:21:19 CET] $ sleep 12; sudo jq -r .name /opt/zeek/logs/current/loaded_scripts.log | grep -E "ot-modbus|local.zeek"; sudo grep -c "Polling_Too_Slow,\|Level_Frozen$" /opt/zeek/share/zeek/site/ot-soc/ot-modbus-detect.zeek; sudo cat /opt/zeek/logs/current/reporter.log 2>/dev/null | jq -c "[.level,.message]"; sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.note,.msg]"; systemctl is-active zeek filebeat ot-score; free -m | sed -n 2p
+/opt/zeek/spool/installed-scripts-do-not-touch/site/local.zeek
+  /opt/zeek/spool/installed-scripts-do-not-touch/site/ot-soc/ot-modbus-lab.zeek
+    /opt/zeek/spool/installed-scripts-do-not-touch/site/ot-soc/ot-modbus-detect.zeek
+3
+active
+active
+active
+Mem:             960         640         161           0         313         319
+
+[soc-zeek01 2026-12-25 16:21:42 CET] $ sudo sh -c "sha256sum /root/avant-score/* /root/filebeat.yml.a592f5c"; sudo cat /var/log/ot-score/score.log; sudo logrotate -d /etc/logrotate.d/ot-score 2>&1 | grep -v "Creating new state"; systemctl show ot-score -p MemoryCurrent,MemoryPeak,NRestarts,CPUUsageNSec
+2d9f4b39fa5298d3c85a07813d00beddd6b1150c2345f89138471bc264e52f6e  /root/avant-score/local.zeek
+674c8de302af4588b61da28db4ed3f611a34d0c5362600cd5e9fc58687994bf5  /root/avant-score/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  /root/avant-score/ot-modbus-lab.zeek
+42d9c729af465942f5797988fca88dc261b57822ef4bce3e14c531249e4b03e6  /root/filebeat.yml.a592f5c
+{"ts": 1798212080.0, "type": "anomalie", "automate": "10.50.10.10", "score": 5998.29, "seuil": 14.42, "variables": [{"nom": "fc1_intervalle_max", "valeur": 6.999, "normal": 1.001, "ecart": 5998.3, "sens": "l'IHM ralentit ou s'arrete"}, {"nom": "fc1_ecart_type", "valeur": 1.599, "normal": 0.0, "ecart": 1598.1, "sens": "le rythme devient irregulier"}], "rappel": false, "message": "Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_max 6.999 (normal 1.001), fc1_ecart_type 1.599 (normal 0)"}
+warning: logrotate in debug mode does nothing except printing debug messages!  Consider using verbose mode (-v) instead if this is not what you want.
+
+reading config file /etc/logrotate.d/ot-score
+Reading state from file: /var/lib/logrotate/status
+Allocating hash table for state file, size 64 entries
+
+Handling 1 logs
+
+rotating pattern: /var/log/ot-score/score.log  weekly (8 rotations)
+empty log files are not rotated, old logs are removed
+considering log /var/log/ot-score/score.log
+  Now: 2026-12-25 16:21
+  Last rotated at 2026-12-25 16:00
+  log does not need rotating (log has already been rotated)
+NRestarts=0
+MemoryCurrent=9261056
+MemoryPeak=10170368
+CPUUsageNSec=221993000
+
+# 4. Trafic normal de 16:21 a 16:32. La ligne de 16:21:20 vient du redemarrage de Zeek
+[PC Windows 2026-12-25 16:27:00] $ vmrun -T ws start ot-test01.vmx nogui
+code 0
+[soc-zeek01 2026-12-25 16:32:26 CET] $ sudo cat /var/log/ot-score/score.log | jq -c "[(.ts|strflocaltime(\"%T\")),.type,.score,.fenetres,.anormales,.message]"
+["16:21:20","anomalie",5998.29,null,null,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_max 6.999 (normal 1.001), fc1_ecart_type 1.599 (normal 0)"]
+["16:22:00","score",5998.29,9,3,null]
+["16:23:00","score",1.43,12,0,null]
+["16:24:00","score",1.49,12,0,null]
+["16:25:00","score",1.27,12,0,null]
+["16:26:00","score",1.54,12,0,null]
+["16:27:00","score",1.54,12,0,null]
+["16:28:00","score",1.16,12,0,null]
+["16:29:00","score",1.4,12,0,null]
+["16:30:00","score",1.49,12,0,null]
+["16:31:00","score",1.03,12,0,null]
+["16:32:00","score",1.81,12,0,null]
+
+[soc-zeek01 2026-12-25 16:32:26 CET] $ sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.note,.msg]"; echo "notices OTModbus depuis le chargement : $(sudo sh -c "cat /opt/zeek/logs/current/notice.log" 2>/dev/null | grep -c OTModbus::)"; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.mem,.pkts_proc,.pkts_dropped,.pkts_link]"
+["16:22:18","CaptureLoss::Too_Little_Traffic","Only observed 0 TCP ACKs and was expecting at least 1."]
+notices OTModbus depuis le chargement : 0
+["16:21:18",260,1,0,5]
+["16:26:18",261,2059,0,2057]
+["16:31:18",261,2005,0,2003]
+
+[soc-zeek01 2026-12-25 16:32:26 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\" and .func==\"READ_COILS\")|.ts" | awk "{n++; if(t&&\$1-t>m)m=\$1-t; t=\$1} END{printf \"FC1 : %d, plus grand ecart %.3f s, derniere %s\n\", n, m, strftime(\"%T\",t)}"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|.response_values" | sort | uniq -c; free -m; systemctl is-active zeek filebeat ot-score; systemctl show ot-score -p MemoryCurrent,MemoryPeak,NRestarts
+FC1 : 668, plus grand ecart 1.002 s, derniere 16:32:25
+     67 [300,800,100,950]
+               total        used        free      shared  buff/cache   available
+Mem:             960         644         149           0         322         316
+Swap:           2047          41        2006
+active
+active
+active
+NRestarts=0
+MemoryCurrent=9261056
+MemoryPeak=10170368
+
+# Dans Elasticsearch
+16:21:20  recu 16:21:26.752  delai 6.8 s  signal  5998.29  Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_max 6.999 (normal 1.001), fc1_ecart_type 1.599 (normal 0)
+16:22:00  recu 16:22:04.772  delai 4.8 s  metric  5998.29
+16:23:00  recu 16:23:04.811  delai 4.8 s  metric  1.43
+16:24:00  recu 16:24:04.846  delai 4.8 s  metric  1.49
+16:25:00  recu 16:25:04.879  delai 4.9 s  metric  1.27
+16:26:00  recu 16:26:04.914  delai 4.9 s  metric  1.54
+16:27:00  recu 16:27:04.948  delai 4.9 s  metric  1.54
+16:28:00  recu 16:28:04.977  delai 5.0 s  metric  1.16
+16:29:00  recu 16:29:05.010  delai 5.0 s  metric  1.4
+16:30:00  recu 16:30:05.048  delai 5.0 s  metric  1.49
+16:31:00  recu 16:31:05.083  delai 5.1 s  metric  1.03
+16:32:00  recu 16:32:05.118  delai 5.1 s  metric  1.81
+
+2026-12-25 16:32:31 ecart VM - Windows : -45.1 ms (aller-retour 0.5 ms)
+2026-12-25 16:32:35 ecart sonde - Windows : +0.1 ms (aller-retour 1.6 ms)
+
+# 5. ecriture-coil, une fois
+[ot-test01 2026-12-25 16:32:46 CET] $ uptime; sha256sum ~/run.py; ls ~; python3 run.py lister | grep ecriture-coil
+ 16:32:46 up 5 min,  0 users,  load average: 0.00, 0.00, 0.00
+aef9722fdd6543279e7faddab45584106714d42dad08c51b1acdbc250ff0434e  /home/labadmin/run.py
+essai-direct.jsonl
+essai.jsonl
+lancer.txt
+run.py
+ecriture-coil         D04   Write_Cyclic
+
+[ot-test01 2026-12-25 16:32:47 CET] $ echo oui | python3 run.py lancer --journal essai-score.jsonl ecriture-coil; echo code $?; cat essai-score.jsonl
+1 scenario(s) vers 10.50.10.10 : ecriture-coil
+Certains ecrivent dans l'automate. Ne pas lancer pendant une capture de baseline.
+Taper « oui » pour lancer : 15:32:48Z  ecriture-coil (D04)
+code 0
+{"scenario": "ecriture-coil", "ts": 1798212768.3210032, "port": 56675, "tid": 1, "unit": 1, "fc": 5, "donnees": "0000ff00", "reponse": "050000ff00"}
+{"scenario": "ecriture-coil", "debut": 1798212768.3196797, "erreur": null, "fin": 1798212768.3266323}
+
+[soc-zeek01 2026-12-25 16:33:39 CET] $ sudo cat /opt/zeek/logs/current/notice.log | jq -c "select(.note|startswith(\"OTModbus\"))|[(.ts|strflocaltime(\"%T\")),.ts,.note,.msg]"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.\"id.orig_h\"==\"10.50.10.66\")|[(.ts|strflocaltime(\"%T\")),.ts,.func,.address,.request_values,.response_values]"
+["16:32:48",1798212768.35991,"OTModbus::Unauthorized_Master","Maitre Modbus non autorise : 10.50.10.66 vers 10.50.10.10 (premier code vu : FC5)"]
+["16:32:48",1798212768.35991,"OTModbus::Write_Cyclic","Ecriture FC5 de 10.50.10.66 vers 10.50.10.10 : coil 0..0 = 1, zone cyclique"]
+["16:32:48",1798212768.35991,"WRITE_SINGLE_COIL",0,[1],[1]]
+
+[soc-zeek01 2026-12-25 16:33:39 CET] $ sudo tail -n 4 /var/log/ot-score/score.log | jq -c "[(.ts|strflocaltime(\"%T\")),.type,.score,.fenetres,.anormales,.message]"; sudo grep anomalie /var/log/ot-score/score.log | tail -1
+["16:31:00","score",1.03,12,0,null]
+["16:32:00","score",1.81,12,0,null]
+["16:32:50","anomalie",1000.0,null,null,"Trafic inhabituel vers 10.50.10.10 : ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)"]
+["16:33:00","score",1000.0,12,2,null]
+{"ts": 1798212770.0, "type": "anomalie", "automate": "10.50.10.10", "score": 1000.0, "seuil": 14.42, "variables": [{"nom": "ecritures", "valeur": 1, "normal": 0.0, "ecart": 1000.0, "sens": "quelqu'un agit sur le procede"}, {"nom": "maitres", "valeur": 2, "normal": 1.0, "ecart": 1000.0, "sens": "un second client parle a l'automate"}, {"nom": "fonctions", "valeur": 3, "normal": 2.0, "ecart": 1000.0, "sens": "une fonction jamais utilisee apparait"}], "rappel": false, "message": "Trafic inhabituel vers 10.50.10.10 : ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)"}
+
+[soc-elastic01 2026-12-25 16:33:40 CET] $ sudo bash ~labadmin/score-es.sh | tail -4; sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets -H "Content-Type: application/json" "https://127.0.0.1:9200/logs-zeek.notice-default/_search" -d "{\"size\":5,\"query\":{\"bool\":{\"filter\":[{\"prefix\":{\"zeek.notice.note\":\"OTModbus::\"}},{\"range\":{\"@timestamp\":{\"gte\":\"now-10m\"}}}]}}}" | jq -c ".hits.hits[]._source|[.[\"@timestamp\"],.event.ingested,.zeek.notice.note,.source.ip]"
+16:31:00  recu 16:31:05.083  delai 5.1 s  metric  1.03
+16:32:00  recu 16:32:05.118  delai 5.1 s  metric  1.81
+16:32:50  recu 16:32:55.146  delai 5.1 s  signal  1000.0  Trafic inhabituel vers 10.50.10.10 : ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)
+16:33:00  recu 16:33:05.151  delai 5.2 s  metric  1000.0
+["2026-12-25T15:32:48.359Z","2026-12-25T15:32:50.742876526Z","OTModbus::Unauthorized_Master","10.50.10.66"]
+["2026-12-25T15:32:48.359Z","2026-12-25T15:32:50.743037712Z","OTModbus::Write_Cyclic","10.50.10.66"]
+
+# Retour a la normale, consignes inchangees
+[soc-zeek01 2026-12-25 16:34:57 CET] $ sudo cat /var/log/ot-score/score.log | jq -c "select(.ts>=1798212720)|[(.ts|strflocaltime(\"%T\")),.type,.score,.fenetres,.anormales]"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.func==\"READ_COILS\" and .matched and .ts>1798212765 and .ts<1798212772)|[(.ts|strflocaltime(\"%T\")),.response_values]"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|.response_values" | sort | uniq -c
+["16:32:00","score",1.81,12,0]
+["16:32:50","anomalie",1000.0,null,null]
+["16:33:00","score",1000.0,12,2]
+["16:34:00","score",0.96,1,0]
+["16:32:45",[1,1,0,0]]
+["16:32:46",[1,1,0,0]]
+["16:32:47",[1,1,0,0]]
+["16:32:48",[1,1,0,0]]
+["16:32:49",[1,1,0,0]]
+["16:32:50",[1,1,0,0]]
+["16:32:51",[1,1,0,0]]
+     82 [300,800,100,950]
+
+# 6. ot-test01 eteinte, service redemarre a 16:33:55, puis changement de journal a 17:00
+[2026-12-25 16:33:50] ot-test01 : doas poweroff
+[2026-12-25 16:33:54] vmrun list : 0 ot-test01
+[soc-zeek01 2026-12-25 16:33:55 CET] $ sudo cat /var/lib/ot-score/etat.json; date "+%F %T"; sudo systemctl restart ot-score; sleep 3; systemctl is-active ot-score; sudo cat /var/lib/ot-score/etat.json; sudo journalctl -u ot-score --no-pager -n 4 -o cat
+{"prochaine": 1798212815.0}
+2026-12-25 16:33:55
+active
+{"prochaine": 1798212820.0}
+ot-score.service: Deactivated successfully.
+Stopped ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+Started ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+premiere fenetre a 16:33:35
+
+[soc-zeek01 2026-12-25 17:03:32 CET] $ sudo cat /var/log/ot-score/score.log | jq -c "[(.ts|strflocaltime(\"%T\")),.type,.score,.fenetres,.anormales,.message]"
+["16:21:20","anomalie",5998.29,null,null,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_max 6.999 (normal 1.001), fc1_ecart_type 1.599 (normal 0)"]
+["16:22:00","score",5998.29,9,3,null]
+["16:23:00","score",1.43,12,0,null]
+["16:24:00","score",1.49,12,0,null]
+["16:25:00","score",1.27,12,0,null]
+["16:26:00","score",1.54,12,0,null]
+["16:27:00","score",1.54,12,0,null]
+["16:28:00","score",1.16,12,0,null]
+["16:29:00","score",1.4,12,0,null]
+["16:30:00","score",1.49,12,0,null]
+["16:31:00","score",1.03,12,0,null]
+["16:32:00","score",1.81,12,0,null]
+["16:32:50","anomalie",1000.0,null,null,"Trafic inhabituel vers 10.50.10.10 : ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)"]
+["16:33:00","score",1000.0,12,2,null]
+["16:34:00","score",0.96,1,0,null]
+["16:35:00","score",8.03,12,0,null]
+["16:36:00","score",2.05,12,0,null]
+["16:37:00","score",4.06,12,0,null]
+["16:38:00","score",1.54,12,0,null]
+["16:39:00","score",2.32,12,0,null]
+["16:40:00","score",1.92,12,0,null]
+["16:41:00","score",5.38,12,0,null]
+["16:42:00","score",1.02,12,0,null]
+["16:43:00","score",1.65,12,0,null]
+["16:44:00","score",1.22,12,0,null]
+["16:45:00","score",1.91,12,0,null]
+["16:46:00","score",1.51,12,0,null]
+["16:47:00","score",1.27,12,0,null]
+["16:48:00","score",1.35,12,0,null]
+["16:49:00","score",1.49,12,0,null]
+["16:50:00","score",1.32,12,0,null]
+["16:51:00","score",1.19,12,0,null]
+["16:52:00","score",1.94,12,0,null]
+["16:53:00","score",1.7,12,0,null]
+["16:54:00","score",2.27,12,0,null]
+["16:55:00","score",1.54,12,0,null]
+["16:56:00","score",2.19,12,0,null]
+["16:57:00","score",2.05,12,0,null]
+["16:58:00","score",1.94,12,0,null]
+["16:59:00","score",2.29,12,0,null]
+["17:00:00","score",1.43,12,0,null]
+["17:00:05","anomalie",89.7,null,null,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_max 1.091 (normal 1.001), fc1_intervalle_min 0.91 (normal 0.999), fc1_ecart_type 0.029 (normal 0)"]
+["17:01:00","score",89.7,12,4,null]
+["17:02:00","score",1.19,12,0,null]
+["17:03:00","score",1.75,12,0,null]
+
+[soc-zeek01 2026-12-25 17:03:32 CET] $ sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.note,.msg]"; echo "notices OTModbus depuis le chargement : $(sudo sh -c "cat /opt/zeek/logs/current/notice.log" 2>/dev/null | grep -c OTModbus::)"; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.mem,.pkts_proc,.pkts_dropped,.pkts_link]"
+notices OTModbus depuis le chargement : 0
+["17:01:18",261,1862,0,1862]
+
+[soc-zeek01 2026-12-25 17:03:32 CET] $ sudo cat /opt/zeek/logs/current/modbus.log | jq -r "select(.pdu_type==\"REQ\" and .func==\"READ_COILS\")|.ts" | awk "{n++; if(t&&\$1-t>m)m=\$1-t; t=\$1} END{printf \"FC1 : %d, plus grand ecart %.3f s, derniere %s\n\", n, m, strftime(\"%T\",t)}"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 and .matched)|.response_values" | sort | uniq -c; free -m; systemctl is-active zeek filebeat ot-score; systemctl show ot-score -p MemoryCurrent,MemoryPeak,NRestarts
+FC1 : 213, plus grand ecart 1.002 s, derniere 17:03:32
+     22 [300,800,100,950]
+               total        used        free      shared  buff/cache   available
+Mem:             960         632         153           0         330         328
+Swap:           2047          41        2006
+active
+active
+active
+NRestarts=0
+MemoryCurrent=8982528
+MemoryPeak=9449472
+
+[soc-zeek01 2026-12-25 17:03:36 CET] $ sudo sh -c "ls -l /opt/zeek/logs/2026-12-25/modbus_detailed.16*"; sudo ls -l /proc/$(systemctl show ot-score -p MainPID --value)/fd | grep modbus; sudo sh -c "zcat -f /opt/zeek/logs/2026-12-25/stats.16:21*" | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]"; sudo sh -c "zcat -f /opt/zeek/logs/2026-12-25/notice.16:21*" | jq -c "select(.note|startswith(\"OTModbus\"))|[(.ts|strflocaltime(\"%T\")),.note]"
+-rw-r--r-- 1 root zeek 37079 Dec 25 16:21 /opt/zeek/logs/2026-12-25/modbus_detailed.[masque].log.gz
+-rw-r--r-- 1 root zeek   186 Dec 25 16:21 /opt/zeek/logs/2026-12-25/modbus_detailed.[masque].log.gz
+-rw-r--r-- 1 root zeek 66124 Dec 25 17:00 /opt/zeek/logs/2026-12-25/modbus_detailed.[masque].log.gz
+lr-x------ 1 ot-score ot-score 64 Dec 25 16:33 3 -> /opt/zeek/spool/zeek/modbus_detailed.log
+["16:21:12",1342,0]
+["16:21:18",1,0]
+["16:26:18",2059,0]
+["16:31:18",2005,0]
+["16:36:18",2082,0]
+["16:41:18",1881,0]
+["16:46:18",1905,0]
+["16:51:18",1860,0]
+["16:56:18",1894,0]
+gzip: /opt/zeek/logs/2026-12-25/notice.16:21*.gz: No such file or directory
+
+# Dans Elasticsearch
+16:32:00  recu 16:32:05.118  delai 5.1 s  metric  1.81
+16:32:50  recu 16:32:55.146  delai 5.1 s  signal  1000.0  Trafic inhabituel vers 10.50.10.10 : ecritures 1 (normal 0), maitres 2 (normal 1), fonctions 3 (normal 2)
+16:33:00  recu 16:33:05.151  delai 5.2 s  metric  1000.0
+16:34:00  recu 16:34:05.185  delai 5.2 s  metric  0.96
+16:35:00  recu 16:35:05.218  delai 5.2 s  metric  8.03
+16:36:00  recu 16:36:03.256  delai 3.3 s  metric  2.05
+16:37:00  recu 16:37:03.282  delai 3.3 s  metric  4.06
+16:38:00  recu 16:38:05.318  delai 5.3 s  metric  1.54
+16:39:00  recu 16:39:05.354  delai 5.4 s  metric  2.32
+16:40:00  recu 16:40:05.389  delai 5.4 s  metric  1.92
+16:41:00  recu 16:41:05.421  delai 5.4 s  metric  5.38
+16:42:00  recu 16:42:05.455  delai 5.5 s  metric  1.02
+16:43:00  recu 16:43:05.490  delai 5.5 s  metric  1.65
+16:44:00  recu 16:44:05.522  delai 5.5 s  metric  1.22
+16:45:00  recu 16:45:05.552  delai 5.6 s  metric  1.91
+16:46:00  recu 16:46:05.580  delai 5.6 s  metric  1.51
+16:47:00  recu 16:47:03.611  delai 3.6 s  metric  1.27
+16:48:00  recu 16:48:03.646  delai 3.6 s  metric  1.35
+16:49:00  recu 16:49:03.680  delai 3.7 s  metric  1.49
+16:50:00  recu 16:50:03.714  delai 3.7 s  metric  1.32
+16:51:00  recu 16:51:03.748  delai 3.7 s  metric  1.19
+16:52:00  recu 16:52:03.783  delai 3.8 s  metric  1.94
+16:53:00  recu 16:53:03.818  delai 3.8 s  metric  1.7
+16:54:00  recu 16:54:03.849  delai 3.8 s  metric  2.27
+16:55:00  recu 16:55:03.884  delai 3.9 s  metric  1.54
+16:56:00  recu 16:56:03.919  delai 3.9 s  metric  2.19
+16:57:00  recu 16:57:05.956  delai 6.0 s  metric  2.05
+16:58:00  recu 16:58:05.992  delai 6.0 s  metric  1.94
+16:59:00  recu 16:59:06.075  delai 6.1 s  metric  2.29
+17:00:00  recu 17:00:06.732  delai 6.7 s  metric  1.43
+17:00:05  recu 17:00:10.735  delai 5.7 s  signal  89.7  Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_max 1.091 (normal 1.001), fc1_intervalle_min 0.91 (normal 0.999), fc1_ecart_type 0.029 (normal 0)
+17:01:00  recu 17:01:06.759  delai 6.8 s  metric  89.7
+17:02:00  recu 17:02:04.786  delai 4.8 s  metric  1.19
+17:03:00  recu 17:03:04.808  delai 4.8 s  metric  1.75
+Mem:            2468        2108          89           0         460         360
+Swap:           2047          54        1993
+
+# Lignes : sonde, puis Elasticsearch
+[soc-zeek01 2026-12-25 17:04:41 CET] $ sudo cat /var/log/ot-score/score.log | wc -l; date +%T
+46
+17:04:41
+
+[soc-elastic01 2026-12-25 17:04:41 CET] $ sleep 6; sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets -H "Content-Type: application/json" "https://127.0.0.1:9200/logs-ot.score-default/_search?size=0&track_total_hits=true" -d "{\"aggs\":{\"k\":{\"terms\":{\"field\":\"event.kind\"}}}}" | jq -c "[.hits.total.value,(.aggregations.k.buckets[]|[.key,.doc_count])]"; date +%T; ls ~
+[46,["metric",43],["signal",3]]
+17:04:48
+compte-es.sh
+controles.sh
+depot-9d4afc7
+install.txt
+lance.sh
+score-es.sh
+siem
+
+# 7. Fausse alerte du score a 17:00:05 : l'IHM a envoye a l'heure, la sonde a horodate 87 ms trop tard
+[soc-zeek01 2026-12-25 17:03:56 CET] $ sudo sh -c "zcat /opt/zeek/logs/2026-12-25/modbus.16:21*; cat /opt/zeek/logs/current/modbus.log" | jq -r "select((.func==\"READ_COILS\") and .ts>1798214397 and .ts<1798214405)|[(.ts|strflocaltime(\"%T\")),.ts,.pdu_type]|@tsv" | awk "{d=\$3==\"REQ\"?(r?sprintf(\"intervalle %.4f\",\$2-r):\"\"):sprintf(\"reponse en %.1f ms\",(\$2-r)*1000); if(\$3==\"REQ\")r=\$2; print \$0,d}"
+16:59:57	1798214397.075837	REQ
+16:59:57	1798214397.075837	RESP reponse en 0.0 ms
+16:59:58	1798214398.075077	REQ intervalle 0.9992
+16:59:58	1798214398.076868	RESP reponse en 1.8 ms
+16:59:59	1798214399.07488	REQ intervalle 0.9998
+16:59:59	1798214399.075764	RESP reponse en 0.9 ms
+17:00:00	1798214400.165418	REQ intervalle 1.0905
+17:00:00	1798214400.165418	RESP reponse en 0.0 ms
+17:00:01	1798214401.07496	REQ intervalle 0.9095
+17:00:01	1798214401.075727	RESP reponse en 0.8 ms
+17:00:02	1798214402.075141	REQ intervalle 1.0002
+17:00:02	1798214402.076276	RESP reponse en 1.1 ms
+17:00:03	1798214403.074929	REQ intervalle 0.9998
+17:00:03	1798214403.076117	RESP reponse en 1.2 ms
+17:00:04	1798214404.074862	REQ intervalle 0.9999
+17:00:04	1798214404.075946	RESP reponse en 1.1 ms
+
+[soc-zeek01 2026-12-25 17:03:56 CET] $ sudo sh -c "cd /opt/zeek/logs; zcat 20*/modbus_detailed.*.gz; cat current/modbus_detailed.log" | jq -r "select(.func==\"READ_COILS\" and .\"id.orig_h\"==\"10.50.10.20\" and .matched)|.ts" | sort -nu | awk "{if(t){d=\$1-t; if(d>1.0151&&d<3||d<0.985) print strftime(\"%F %T\",\$1), d} t=\$1}" | tee /tmp/ec-ot | wc -l; cat /tmp/ec-ot | tail -40; rm /tmp/ec-ot
+220
+2026-12-23 15:28:52 1.02331
+2026-12-23 15:28:53 1.01871
+2026-12-23 15:28:54 1.01545
+2026-12-23 15:29:23 1.02408
+2026-12-23 15:29:24 1.02446
+2026-12-23 15:29:25 1.01989
+2026-12-23 15:29:26 1.01647
+2026-12-23 16:10:39 0.659751
+2026-12-23 16:13:14 0.937964
+2026-12-23 16:34:47 0.9698
+2026-12-23 16:34:58 1.03527
+2026-12-23 16:34:59 0.965497
+2026-12-23 16:35:38 1.28035
+2026-12-23 16:35:38 0.719235
+2026-12-23 16:35:55 1.01608
+2026-12-23 16:35:56 0.983665
+2026-12-23 16:41:12 1.07919
+2026-12-23 16:41:13 0.92132
+2026-12-23 16:41:21 1.03062
+2026-12-23 16:41:22 0.967687
+2026-12-23 16:47:23 0.984288
+2026-12-23 16:50:50 1.20864
+2026-12-23 16:50:51 0.79089
+2026-12-23 18:47:39 1.18475
+2026-12-23 21:23:52 2.74195
+2026-12-23 22:05:07 1.01655
+2026-12-23 22:05:08 0.983733
+2026-12-24 10:39:07 1.01721
+2026-12-24 10:39:08 0.983026
+2026-12-24 17:52:59 1.01534
+2026-12-24 17:53:00 0.984651
+2026-12-24 20:23:23 0.975174
+2026-12-25 11:43:46 1.02889
+2026-12-25 11:43:47 0.970689
+2026-12-25 12:21:41 1.19045
+2026-12-25 12:21:42 0.809333
+2026-12-25 15:50:59 1.1221
+2026-12-25 15:51:00 0.878512
+2026-12-25 17:00:00 1.09054
+2026-12-25 17:00:01 0.909542
+
+[soc-zeek01 2026-12-25 17:03:58 CET] $ ls /etc/cron.hourly; systemctl list-timers --all --no-pager | head -20; journalctl --since "2026-12-25 16:59:50" --until "2026-12-25 17:00:15" --no-pager -o short-precise | grep -v "sudo\|sshd\|pam_unix" | cut -c1-150; sudo sh -c "ls /opt/zeek/logs/2026-12-25/ | grep ^notice.16; zcat /opt/zeek/logs/2026-12-25/notice.16:2*" | jq -Rr "fromjson? // .|if type==\"object\" then [(.ts|strflocaltime(\"%T\")),.note]|@tsv else . end"
+NEXT                             LEFT LAST                              PASSED UNIT                           ACTIVATES
+Fri 2026-12-25 17:10:00 CET      6min Fri 2026-12-25 17:00:00 CET 3min 58s ago sysstat-collect.timer          sysstat-collect.service
+Fri 2026-12-25 17:21:55 CET     17min Fri 2026-12-25 16:00:59 CET  1h 2min ago fwupd-refresh.timer            fwupd-refresh.service
+Sat 2026-12-26 00:00:00 CET        6h Fri 2026-12-25 08:55:38 CET       8h ago dpkg-db-backup.timer           dpkg-db-backup.service
+Sat 2026-12-26 00:00:00 CET        6h Fri 2026-12-25 08:55:38 CET       8h ago logrotate.timer                logrotate.service
+Sat 2026-12-26 00:07:00 CET        7h Fri 2026-12-25 08:55:38 CET       8h ago sysstat-summary.timer          sysstat-summary.service
+Sat 2026-12-26 02:30:29 CET        9h Fri 2026-12-25 08:55:38 CET       8h ago man-db.timer                   man-db.service
+Sat 2026-12-26 03:50:00 CET       10h Fri 2026-12-25 08:55:38 CET       8h ago apt-daily.timer                apt-daily.service
+Sat 2026-12-26 04:17:59 CET       11h Thu 2026-12-24 16:51:52 CET      12h ago update-notifier-download.timer update-notifier-download.service
+Sat 2026-12-26 04:27:59 CET       11h Thu 2026-12-24 17:01:52 CET      12h ago systemd-tmpfiles-clean.timer   systemd-tmpfiles-clean.service
+Sat 2026-12-26 06:02:47 CET       12h Fri 2026-12-25 08:55:38 CET       8h ago apt-daily-upgrade.timer        apt-daily-upgrade.service
+Sat 2026-12-26 08:19:33 CET       15h Fri 2026-12-25 16:20:51 CET    43min ago motd-news.timer                motd-news.service
+Sun 2026-12-27 03:10:37 CET 1 day 10h Wed 2026-12-23 10:39:04 CET            - e2scrub_all.timer              e2scrub_all.service
+Mon 2026-12-28 00:42:47 CET    2 days Wed 2026-12-23 10:39:04 CET            - fstrim.timer                   fstrim.service
+Mon 2026-12-28 19:35:38 CET    3 days Wed 2026-12-23 10:39:04 CET            - update-notifier-motd.timer     update-notifier-motd.service
+-                                   - -                                      - apport-autoreport.timer        apport-autoreport.service
+-                                   - -                                      - snapd.snap-repair.timer        snapd.snap-repair.service
+-                                   - -                                      - ua-timer.timer                 ua-timer.service
+
+17 timers listed.
+Dec 25 17:00:00.702205 soc-zeek01 systemd[1]: Starting sysstat-collect.service - system activity accounting tool...
+Dec 25 17:00:00.716062 soc-zeek01 systemd[1]: sysstat-collect.service: Deactivated successfully.
+Dec 25 17:00:00.716303 soc-zeek01 systemd[1]: Finished sysstat-collect.service - system activity accounting tool.
+Dec 25 17:00:01.740466 soc-zeek01 CRON[99081]: (root) CMD (/opt/zeek/bin/zeekctl cron)
+notice.[masque].log.gz
+16:22:18	CaptureLoss::Too_Little_Traffic
+16:32:48	OTModbus::Unauthorized_Master
+16:32:48	OTModbus::Write_Cyclic
+16:52:18	CaptureLoss::Too_Little_Traffic
+
+[ot-hmi01 2026-12-25 17:03:57 CET] $ date; journalctl -u hmi-poller --since "16:59:30" --until "17:00:30" --no-pager -o cat; journalctl --since "2026-12-25 16:59:50" --until "2026-12-25 17:00:15" --no-pager -o short-precise | cut -c1-150; systemctl list-timers --no-pager | head -8; systemctl cat hmi-poller | grep Exec
+Fri Dec 25 17:03:57 CET 2026
+2026-12-25 17:00:20,079 INFO changement d'etat : niveau= 30.2% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=5170 sp=300/800/100/950 rtt=4.3ms
+Dec 25 17:00:00.091212 ot-hmi01 systemd[1]: Starting sysstat-collect.service - system activity accounting tool...
+Dec 25 17:00:00.104167 ot-hmi01 systemd[1]: sysstat-collect.service: Deactivated successfully.
+Dec 25 17:00:00.104605 ot-hmi01 systemd[1]: Finished sysstat-collect.service - system activity accounting tool.
+NEXT                             LEFT LAST                              PASSED UNIT                           ACTIVATES
+Fri 2026-12-25 17:10:00 CET      6min Fri 2026-12-25 17:00:00 CET 3min 57s ago sysstat-collect.timer          sysstat-collect.service
+Fri 2026-12-25 17:13:35 CET      9min Fri 2026-12-25 16:55:39 CET     8min ago fwupd-refresh.timer            fwupd-refresh.service
+Fri 2026-12-25 18:28:47 CET  1h 24min Fri 2026-12-25 08:55:39 CET       8h ago motd-news.timer                motd-news.service
+Sat 2026-12-26 00:00:00 CET        6h Fri 2026-12-25 08:55:39 CET       8h ago dpkg-db-backup.timer           dpkg-db-backup.service
+Sat 2026-12-26 00:00:00 CET        6h Fri 2026-12-25 08:55:39 CET       8h ago logrotate.timer                logrotate.service
+Sat 2026-12-26 00:07:00 CET        7h Fri 2026-12-25 08:55:39 CET       8h ago sysstat-summary.timer          sysstat-summary.service
+Sat 2026-12-26 04:17:22 CET       11h Thu 2026-12-24 16:51:14 CET      12h ago update-notifier-download.timer update-notifier-download.service
+ExecStart=/opt/ot-soc/hmi/.venv/bin/python hmi_poller.py --plc 10.50.10.10 --csv /var/log/ot-soc/hmi_baseline.csv
+
+[ot-hmi01 2026-12-25 17:04:14 CET] $ for t in 10:43:4[4-8] 11:21:4[0-3] 14:50:5[7-9] 14:51:0[01] 15:59:5[89] 16:00:0[0-2]; do grep "^2026-12-25T$t" /var/log/ot-soc/hmi_baseline.csv; done | awk -F, "{print \$1, \"rtt\", \$15}"
+2026-12-25T10:43:44.280+00:00 rtt 3.4
+2026-12-25T10:43:45.280+00:00 rtt 3.5
+2026-12-25T10:43:46.326+00:00 rtt 20.7
+2026-12-25T10:43:47.284+00:00 rtt 7.2
+2026-12-25T10:43:48.282+00:00 rtt 4.6
+2026-12-25T11:21:40.281+00:00 rtt 3.5
+2026-12-25T11:21:41.472+00:00 rtt 6.3
+2026-12-25T11:21:42.282+00:00 rtt 4.8
+2026-12-25T11:21:43.279+00:00 rtt 2.5
+2026-12-25T14:50:57.077+00:00 rtt 2.6
+2026-12-25T14:50:58.077+00:00 rtt 3.0
+2026-12-25T14:50:59.200+00:00 rtt 9.9
+2026-12-25T14:51:00.079+00:00 rtt 4.6
+2026-12-25T14:51:01.077+00:00 rtt 3.4
+2026-12-25T15:59:58.079+00:00 rtt 4.1
+2026-12-25T15:59:59.078+00:00 rtt 3.3
+2026-12-25T16:00:00.078+00:00 rtt 3.6
+2026-12-25T16:00:01.078+00:00 rtt 3.3
+2026-12-25T16:00:02.078+00:00 rtt 3.4
+
+# Le meme score, rejoue sur le trafic normal du reste de la journee
+[soc-zeek01 2026-12-25 17:04:25 CET] $ cd ~/depot-9d4afc7/ml; rm -f /tmp/apm.*; sudo sh -c "cd /opt/zeek/logs/2026-12-25; zcat modbus_detailed.11:34* modbus_detailed.12* modbus_detailed.13* modbus_detailed.14*" > /tmp/apm.log; nice python3 -B score_stream.py profil-normal.json /tmp/apm.log --rejeu --sortie /tmp/apm.score; echo "trafic normal de 11:34 a 15:00, $(wc -l < /tmp/apm.log) lignes"; jq -c "select(.type==\"anomalie\")|[(.ts|strflocaltime(\"%T\")),.score,.message]" /tmp/apm.score; rm /tmp/apm.log /tmp/apm.score
+trafic normal de 11:34 a 15:00, 25884 lignes
+["11:43:50",28.48,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_min 0.971 (normal 0.999), fc1_intervalle_max 1.029 (normal 1.001)"]
+["12:21:45",189.83,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_min 0.809 (normal 0.999), fc1_intervalle_max 1.19 (normal 1.001), fc1_ecart_type 0.062 (normal 0)"]
+
+[soc-zeek01 2026-12-25 17:04:25 CET] $ cd ~/depot-9d4afc7/ml; sudo sh -c "cd /opt/zeek/logs/2026-12-25; zcat modbus_detailed.15* modbus_detailed.16:00*" | jq -c "select(.ts>=1798209300)" > /tmp/apm.log; nice python3 -B score_stream.py profil-normal.json /tmp/apm.log --rejeu --sortie /tmp/apm.score; echo "trafic normal de 15:35 a 16:21, $(wc -l < /tmp/apm.log) lignes"; jq -c "select(.type==\"anomalie\")|[(.ts|strflocaltime(\"%T\")),.score,.message]" /tmp/apm.score; rm /tmp/apm.log /tmp/apm.score; free -m | sed -n 2p
+trafic normal de 15:35 a 16:21, 5822 lignes
+["15:51:00",121.27,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_max 1.122 (normal 1.001), fc1_ecart_type 0.027 (normal 0)"]
+Mem:             960         662         115           0         338         298
+
+# RAM libre de Windows, minimum : 16:39:35 641 Mo

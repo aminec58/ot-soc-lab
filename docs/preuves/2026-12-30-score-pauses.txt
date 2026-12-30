@@ -1,0 +1,288 @@
+# Une pause de la sonde n'est plus une anomalie : depot ot-soc-lab, branche feat/score-continu, commit d2ac3b5d83d4376e83d738a617df94c1d5b94cba
+# Mesure reprise le 2026-12-30 a 11:46:00 CET, cumul precedent 1 h 40 min. soc-elastic01 non demarree, memoire de Windows insuffisante : pipeline-ot-score.json et ajouter-score.sh restent a installer
+
+# 1. PC avant la reprise, 11:40:00 : alimentation Offline 26 %, 1741 Mo libres, seule MLAD-SENSOR en marche. Alimentation Online a 11:41:18
+# RAM libre de Windows : 1749 Mo avant soc-zeek01 (11:40:18), 872 avant ot-plc01 (11:40:29), 638 avant ot-hmi01 (11:41:37), 233 a 11:41:45, puis :
+11:42:53 318 Mo libres
+11:42:59 326 Mo libres
+11:43:04 327 Mo libres
+11:43:09 334 Mo libres
+11:43:14 331 Mo libres
+11:43:20 327 Mo libres
+11:43:25 330 Mo libres
+11:43:30 324 Mo libres
+11:43:35 319 Mo libres
+11:43:40 358 Mo libres
+11:46:16 alimentation Online 29 %, 477 Mo libres
+
+# 2. Apres la reprise, ot-plc01 n'a pas eu besoin d'un redemarrage
+[soc-zeek01 2026-12-30 11:41:20 CET] $ bash ~/rejeu-5b33eaa/etat.sh; df -h / | tail -1; ls ~/rejeu-5b33eaa; sudo wc -l /var/log/ot-score/score.log; ls -l /opt/zeek/logs/ 2>/dev/null; sudo ls /opt/zeek/logs/
+2026-12-30 11:41:20
+active
+active
+active
+NRestarts=0
+MemoryCurrent=12414976
+MemoryPeak=12795904
+CPUUsageNSec=12807479000
+ActiveEnterTimestamp=Fri 2026-12-25 17:59:12 CET
+2026-12-25T17:59:12+01:00 Stopping ot-score.service - Score des anomalies Modbus (lab OT-SOC)...
+2026-12-25T17:59:12+01:00 ot-score.service: Deactivated successfully.
+2026-12-25T17:59:12+01:00 Stopped ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+2026-12-25T17:59:12+01:00 ot-score.service: Consumed 2.878s CPU time, 9.0M memory peak, 0B memory swap peak.
+2026-12-25T17:59:12+01:00 Started ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+2026-12-25T17:59:13+01:00 etat illisible, ignore
+2026-12-25T17:59:13+01:00 premiere fenetre a 17:58:50
+               total        used        free      shared  buff/cache   available
+Mem:             960         596          92           0         431         364
+Swap:           2047          88        1959
+ 11:41:20 up 1 day, 15:36,  2 users,  load average: 2.66, 1.08, 0.45
+8b400de4d790f0a563a5deb4d4ed66c536c8844ad6a0284cf0bb43ffa22dc0e5  /opt/ot-score/score_stream.py
+memoire disponible, minimum par jour (sar, Ko)
+322104 14:40:02
+345244 09:50:02
+derniere lecture des consignes et de l etat
+/dev/sda2        39G  6.6G   30G  19% /
+etat.sh
+ml
+rejeu.sh
+releve.py
+7498 /var/log/ot-score/score.log
+2026-12-23
+2026-12-24
+2026-12-25
+2026-12-26
+current
+stats
+
+[ot-plc01 2026-12-30 11:41:24 CET] $ date "+%F %T"; uptime; ss -ltn | grep :502; free -m | sed -n 2p
+2026-12-30 11:41:24
+ 11:41:24 up  4:14,  1 user,  load average: 0.70, 0.27, 0.09
+LISTEN 0      100          0.0.0.0:502       0.0.0.0:*
+Mem:            1463         643         383           1         620         819
+
+[soc-zeek01 2026-12-30 11:42:33 CET] $ sudo jq -c "select(.ts>=1798279980 and .type==\"anomalie\")|[(.ts|strflocaltime(\"%F %T\")),.score,.message]" ~labadmin/score-2026-12-30/score-avant-d2ac3b5.log > /tmp/an; wc -l < /tmp/an; head -2 /tmp/an; tail -2 /tmp/an; rm /tmp/an; sudo jq -c "select(.ts>=1798279980 and .type==\"score\" and .anormales>0)|.ts" ~labadmin/score-2026-12-30/score-avant-d2ac3b5.log | wc -l; sudo jq -r ".type" ~labadmin/score-2026-12-30/score-avant-d2ac3b5.log | sort | uniq -c
+1157
+["2026-12-26 11:18:55",23.0,"Trafic inhabituel vers 10.50.10.10 : requetes 19 (normal 42)"]
+["2026-12-26 11:23:55",19000.84,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_min 20 (normal 0.999), fc1_intervalle_max 20 (normal 1.001), fonctions 0 (normal 2)"]
+["2026-12-30 11:33:55",19000.84,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_min 20 (normal 0.999), fc1_intervalle_max 20 (normal 1.001), fonctions 0 (normal 2)"]
+["2026-12-30 11:38:55",19000.84,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_min 20 (normal 0.999), fc1_intervalle_max 20 (normal 1.001), fonctions 0 (normal 2)"]
+5784
+   1347 anomalie
+   6921 score
+
+[soc-zeek01 2026-12-30 11:42:33 CET] $ sudo cat /opt/zeek/logs/current/notice.log | jq -c "[(.ts|strflocaltime(\"%F %T\")),.note,.msg]" | tail -5; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 or .quantity==5)|[(.ts|strflocaltime(\"%F %T\")),.address,.matched,.response_values]" | tail -4; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%F %T\")),.pkts_proc,.pkts_dropped]" | tail -3; sha256sum /opt/zeek/share/zeek/site/ot-soc/*.zeek ~/depot-d2ac3b5/ml/score_stream.py ~/depot-d2ac3b5/siem/elastic/pipeline-ot-score.json; cd ~/depot-d2ac3b5/ml && cmp fenetres.py /opt/ot-score/fenetres.py && cmp profil-normal.json /opt/ot-score/profil-normal.json && echo identiques; diff ~/depot-d2ac3b5/ml/service/ot-score.service /etc/systemd/system/ot-score.service && echo service identique
+cat: /opt/zeek/logs/current/notice.log: No such file or directory
+["2026-12-30 11:42:29",0,true,[303,9,115,1,5289]]
+["2026-12-30 11:42:30",0,true,[309,4,115,1,5290]]
+["2026-12-30 11:42:31",0,true,[317,4,115,1,5291]]
+["2026-12-30 11:42:32",0,true,[325,4,115,1,5292]]
+["2026-12-30 11:40:24",806,0]
+de23ed0422a5b1949a46fb2f95dd2f1285aa64a0bbb7dbf442c7e10b0664893e  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-detect.zeek
+d64b68d70990b52e6535dcfbb56f81692e5678fa0451d938cb6120b4d4b92907  /opt/zeek/share/zeek/site/ot-soc/ot-modbus-lab.zeek
+968bad41d8d23af399f467d013d7cb1dd3a2450e921c35f38352cf73fb6a9696  /home/labadmin/depot-d2ac3b5/ml/score_stream.py
+1b5d3d6106f976bfefb86b56783d84537f94ba4bc9c60d99d893a2ecfef845de  /home/labadmin/depot-d2ac3b5/siem/elastic/pipeline-ot-score.json
+identiques
+service identique
+
+[ot-hmi01 2026-12-30 11:42:35 CET] $ date "+%F %T"; journalctl -u hmi-poller --since "11:41" --no-pager -o cat; tail -3 /var/log/ot-soc/hmi_baseline.csv
+2026-12-30 11:42:35
+2026-12-30 11:41:42,352 ERROR Connection to (10.50.10.10, 502) failed: timed out
+2026-12-30 11:41:42,376 WARNING automate 10.50.10.10:502 injoignable, nouvel essai dans 2 s
+2026-12-30 11:41:44,385 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2026-12-30 11:41:44,407 INFO changement d'etat : niveau= 69.5% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=5244 sp=300/800/100/950 rtt=19.9ms
+2026-12-30 11:42:28,385 INFO changement d'etat : niveau= 30.0% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=5288 sp=300/800/100/950 rtt=5.1ms
+2026-12-30T10:42:32.390+00:00,32.5,1,1,0,0,4,115,1,5292,300,800,100,950,10.0
+2026-12-30T10:42:33.383+00:00,33.3,1,1,0,0,4,115,1,5293,300,800,100,950,3.7
+2026-12-30T10:42:34.390+00:00,34.1,1,1,0,0,4,115,1,5294,300,800,100,950,11.0
+
+# Horloges, horloge.py
+10.50.20.30 ecart avec le PC +1.6 ms, aller-retour 7.6 ms
+10.50.10.10 ecart avec le PC +1.8 ms, aller-retour 7.5 ms
+10.50.10.20 ecart avec le PC +2.2 ms, aller-retour 7.2 ms
+
+# 3. Correctif, redemarrage de ot-score seul
+[soc-zeek01 2026-12-30 11:42:45 CET] $ sudo mkdir /root/avant-score-d2ac3b5 && sudo cp -p /opt/ot-score/score_stream.py /root/avant-score-d2ac3b5/ && sudo sha256sum /root/avant-score-d2ac3b5/score_stream.py && sudo install -m 644 ~/depot-d2ac3b5/ml/score_stream.py /opt/ot-score/ && sha256sum /opt/ot-score/score_stream.py; echo code $?
+8b400de4d790f0a563a5deb4d4ed66c536c8844ad6a0284cf0bb43ffa22dc0e5  /root/avant-score-d2ac3b5/score_stream.py
+968bad41d8d23af399f467d013d7cb1dd3a2450e921c35f38352cf73fb6a9696  /opt/ot-score/score_stream.py
+code 0
+
+[soc-zeek01 2026-12-30 11:42:45 CET] $ date "+%F %T"; sudo systemctl restart ot-score; sleep 5; systemctl is-active ot-score zeek filebeat; sudo journalctl -u ot-score --since "-10s" --no-pager -o short-iso | cut -d" " -f1,4-; sudo cat /var/lib/ot-score/etat.json
+2026-12-30 11:42:45
+active
+active
+active
+2026-12-30T11:42:45+01:00 Stopping ot-score.service - Score des anomalies Modbus (lab OT-SOC)...
+2026-12-30T11:42:48+01:00 ot-score.service: Deactivated successfully.
+2026-12-30T11:42:48+01:00 Stopped ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+2026-12-30T11:42:48+01:00 ot-score.service: Consumed 13.629s CPU time, 12.2M memory peak, 0B memory swap peak.
+2026-12-30T11:42:48+01:00 Started ot-score.service - Score des anomalies Modbus (lab OT-SOC).
+2026-12-30T11:42:51+01:00 premiere fenetre a 11:42:25
+{"prochaine": 1798627355.0, "anormal": false, "dernier_rappel": 1798627135.0, "minute": 29977122.0, "resume": [1000.0, 1.0175918495861311, 1.0175918495861311, 1.0175918495861311, 1.0175918495861311, 1.0175918495861311, 0.7484216884982524, 2.970465550840573, 2.970465550840573, 2.970465550840573, 2.970465550840573], "signalees": 1, "suite": 0}
+
+# 4. Trois minutes apres
+[soc-zeek01 2026-12-30 11:46:15 CET] $ sudo jq -c "select(.ts>=1798627260)|[(.ts|strflocaltime(\"%T\")),.type,.score,.fenetres,.anormales,.message]" /var/log/ot-score/score.log; systemctl show ot-score -p ActiveState,NRestarts,MemoryCurrent,MemoryPeak,ActiveEnterTimestamp; free -m; df -h / | tail -1; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%F %T\")),.pkts_proc,.pkts_dropped]"; sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%F %T\")),.note,.msg]"; systemctl is-active zeek ot-score filebeat
+["11:41:00","score",19000.84,12,12,null]
+["11:42:00","score",19000.84,12,12,null]
+["11:43:00","score",1000.0,12,1,null]
+["11:44:00","score",3.37,12,0,null]
+["11:45:00","score",1.3,12,0,null]
+["11:46:00","score",1.65,12,0,null]
+NRestarts=0
+MemoryCurrent=8761344
+MemoryPeak=9023488
+ActiveState=active
+ActiveEnterTimestamp=Wed 2026-12-30 11:42:48 CET
+               total        used        free      shared  buff/cache   available
+Mem:             960         608          66           0         444         352
+Swap:           2047          88        1959
+/dev/sda2        39G  6.6G   30G  19% /
+["2026-12-30 11:40:24",806,0]
+["2026-12-30 11:45:24",1644,0]
+active
+active
+active
+
+[ot-hmi01 2026-12-30 11:46:15 CET] $ journalctl -u hmi-poller --since "11:42:30" --no-pager -o cat; tail -2 /var/log/ot-soc/hmi_baseline.csv
+2026-12-30 11:43:35,383 INFO changement d'etat : niveau= 79.2% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=5355 sp=300/800/100/950 rtt=3.5ms
+2026-12-30 11:44:30,384 INFO changement d'etat : niveau= 30.2% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=5410 sp=300/800/100/950 rtt=4.2ms
+2026-12-30 11:45:36,385 INFO changement d'etat : niveau= 79.7% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=5476 sp=300/800/100/950 rtt=5.4ms
+2026-12-30T10:46:14.391+00:00,45.5,0,1,0,0,9,116,2,5514,300,800,100,950,12.1
+2026-12-30T10:46:15.385+00:00,44.6,0,1,0,0,9,116,2,5515,300,800,100,950,5.0
+
+# 5. Releve de la mesure du 30/12, lecture seule. Cumul de trafic normal : 11 min (25/12) + 1 h 29 (26/12) + 4 h 31 (30/12) = 6 h 10, 0 anomalie
+[PC Windows 2026-12-30 16:16:02] alimentation Online, batterie 100 %, 1094 Mo libres, MLAD-SENSOR, soc-zeek01, ot-plc01 et ot-hmi01 en marche. Aucune veille ni pause depuis 11:46
+[soc-zeek01] $ bash < sonde2.sh
+2026-12-30 16:17:02
+fenetre 30/12 11:46:00.000 -> 30/12 16:16:30.000 , 4.51 h
+maitres {'10.50.10.20': 34083} | fonctions {'READ_COILS': 16230, 'READ_HOLDING_REGISTERS': 17853}
+ecritures 0 | exceptions 0 | lignes sans reponse 2 | consignes {'[300, 800, 100, 950]': 1623}
+FC1 16225 , premier 30/12 11:46:00.386 , dernier 30/12 16:16:29.381
+trafic reel 4.51 h , trous de 3 s ou plus 1
+  trou de 6.2 s, reprise a 30/12 11:59:04.561
+intervalles au-dessus de 1,015 s (hors trous) : 8
+  le plus long : 1.160 s a 30/12 16:08:04.541
+  1.031 s a 30/12 11:50:19.417
+  1.065 s a 30/12 11:59:45.446
+  1.093 s a 30/12 12:37:23.474
+  1.116 s a 30/12 14:21:20.497
+  1.109 s a 30/12 15:33:42.489
+  1.032 s a 30/12 15:44:51.413
+  1.125 s a 30/12 15:49:48.505
+  1.160 s a 30/12 16:08:04.541
+minutes attendues 270 , presentes 271 , en double 0
+  absentes []
+  moins de 12 fenetres []
+minutes au-dessus du seuil 12 , dont sans fenetre signalee 12
+   30/12 11:51:00 29.69 fenetres signalees 0
+   30/12 12:00:00 5176.85 fenetres signalees 0
+   30/12 12:01:00 64.27 fenetres signalees 0
+   30/12 12:38:00 92.26 fenetres signalees 0
+   30/12 14:22:00 115.53 fenetres signalees 0
+   30/12 15:34:00 108.63 fenetres signalees 0
+   30/12 15:35:00 108.63 fenetres signalees 0
+   30/12 15:45:00 31.72 fenetres signalees 0
+   30/12 15:46:00 31.72 fenetres signalees 0
+   30/12 15:50:00 123.7 fenetres signalees 0
+   30/12 15:51:00 123.7 fenetres signalees 0
+   30/12 16:09:00 159.47 fenetres signalees 0
+ANOMALIES 0
+notices {'OTModbus::Polling_Silence': 1, 'OTModbus::Polling_Too_Early': 1}
+   30/12 11:59:04.561 OTModbus::Polling_Silence Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 6.2 s
+   30/12 11:59:04.561 OTModbus::Polling_Too_Early Requete FC1 de 10.50.10.20 apres 0.000 s au lieu de 1.000 s
+stats 54 releves, paquets 102246 , perdus 0 , memoire Zeek max 261 Mo
+-- requetes FC1 autour du plus long intervalle, 11:59:20 a 12:00:10
+11:59:04 intervalle 0.000 s
+11:59:04 intervalle 0.000 s
+11:59:04 intervalle 0.000 s
+11:59:04 intervalle 0.000 s
+11:59:04 intervalle 0.000 s
+11:59:05 intervalle 0.825 s
+11:59:45 intervalle 1.065 s
+11:59:46 intervalle 0.935 s
+-- journal systeme de la sonde, 11:58:30 a 12:00:30
+Dec 30 12:00:01.603564 soc-zeek01 CRON[110681]: (root) CMD (/opt/zeek/bin/zeekctl cron)
+Dec 30 12:00:02.125999 soc-zeek01 systemd[1]: Starting sysstat-collect.service - system activity accounting tool...
+Dec 30 12:00:02.225815 soc-zeek01 systemd[1]: sysstat-collect.service: Deactivated successfully.
+Dec 30 12:00:02.228777 soc-zeek01 systemd[1]: Finished sysstat-collect.service - system activity accounting tool.
+["11:59:04","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 6.2 s"]
+["11:59:04","OTModbus::Polling_Too_Early","Requete FC1 de 10.50.10.20 apres 0.000 s au lieu de 1.000 s"]
+
+[ot-hmi01] $ bash < ihm3.sh
+2026-12-30T10:58:55.384+00:00 hb 6275 rtt 4.6
+2026-12-30T10:58:56.386+00:00 hb 6276 rtt 6.5
+2026-12-30T10:58:57.384+00:00 hb 6277 rtt 4.6
+2026-12-30T10:58:58.383+00:00 hb 6278 rtt 3.8
+2026-12-30T10:58:59.383+00:00 hb 6279 rtt 4.3
+2026-12-30T10:59:00.384+00:00 hb 6280 rtt 4.4
+2026-12-30T10:59:01.383+00:00 hb 6281 rtt 4.1
+2026-12-30T10:59:02.385+00:00 hb 6282 rtt 4.8
+2026-12-30T10:59:03.384+00:00 hb 6283 rtt 5.1
+2026-12-30T10:59:04.387+00:00 hb 6284 rtt 7.2
+2026-12-30T10:59:05.392+00:00 hb 6285 rtt 11.6
+2026-12-30T10:59:06.384+00:00 hb 6286 rtt 5.1
+2026-12-30T10:59:07.388+00:00 hb 6287 rtt 8.5
+-- les autres retards
+2026-12-30T10:50:18.387+00:00 hb 5758 rtt 7.4
+2026-12-30T10:50:19.443+00:00 hb 5760 rtt 38.6
+2026-12-30T10:50:20.392+00:00 hb 5760 rtt 12.4
+2026-12-30T11:37:22.384+00:00 hb 8582 rtt 4.6
+2026-12-30T11:37:23.478+00:00 hb 8583 rtt 7.1
+2026-12-30T11:37:24.386+00:00 hb 8584 rtt 6.6
+2026-12-30T13:21:19.384+00:00 hb 4819 rtt 4.6
+2026-12-30T13:21:20.504+00:00 hb 4820 rtt 9.4
+2026-12-30T13:21:21.385+00:00 hb 4821 rtt 5.6
+2026-12-30T14:33:41.383+00:00 hb 9161 rtt 3.6
+2026-12-30T14:33:42.497+00:00 hb 9162 rtt 9.1
+2026-12-30T14:33:43.382+00:00 hb 9163 rtt 3.2
+2026-12-30T14:44:50.385+00:00 hb 9830 rtt 5.2
+2026-12-30T14:44:51.431+00:00 hb 9831 rtt 18.9
+2026-12-30T14:44:52.385+00:00 hb 9832 rtt 5.8
+2026-12-30T14:49:47.384+00:00 hb 127 rtt 4.4
+2026-12-30T14:49:48.513+00:00 hb 128 rtt 9.7
+2026-12-30T14:49:49.385+00:00 hb 129 rtt 5.2
+2026-12-30T15:08:03.384+00:00 hb 1223 rtt 4.5
+2026-12-30T15:08:04.555+00:00 hb 1224 rtt 16.7
+2026-12-30T15:08:05.385+00:00 hb 1225 rtt 4.9
+# 11:59 : l'IHM a lu l'automate chaque seconde, la sonde a horodate ces requetes d'un coup apres 6,2 s. C'est la sonde qui s'est figee, pas l'IHM : la notice Polling_Silence est une fausse alerte
+
+[PC Windows] $ Get-WinEvent System, 11:58 a 12:01 : activite du disque au meme moment
+11:59:02 Volsnap 25, cliches instantanes de C: supprimes, charge d'E/S trop forte
+11:59:10 a 11:59:38 WindowsUpdateClient 44, sept telechargements demarres
+
+[soc-zeek01] etat et memoire
+active
+active
+active
+NRestarts=0
+MemoryCurrent=8818688
+MemoryPeak=9342976
+ActiveEnterTimestamp=Wed 2026-12-30 11:42:48 CET
+968bad41d8d23af399f467d013d7cb1dd3a2450e921c35f38352cf73fb6a9696  /opt/ot-score/score_stream.py
+               total        used        free      shared  buff/cache   available
+Mem:             960         609          94           0         417         351
+Swap:           2047          88        1959
+/dev/sda2        39G  6.6G   30G  19% /
+-- memoire disponible la plus basse depuis 11:46 (Ko)
+353892 15:50:02
+-- derniere lecture : consignes, puis etat
+["2026-12-30 16:16:14",[300,800,100,950]]
+["2026-12-30 16:16:18",[767,4,237,1,1718]]
+
+[ot-hmi01] $ bash < ihm.sh
+2026-12-30 16:16:23
+active
+erreurs depuis 11:46 : 0
+2026-12-30T15:16:22.383+00:00,79.9,1,1,0,0,4,237,1,1722,300,800,100,950,4.0
+2026-12-30T15:16:23.386+00:00,79.7,0,1,0,0,4,237,2,1723,300,800,100,950,6.0
+
+# sonde2.sh
+# soc-zeek01, lecture seule : meme releve, archives du 30/12 comprises
+date '+%F %T'
+fin=$(( $(date +%s) / 60 * 60 - 30 ))
+sed 's/2026-12-2\[56\]/2026-12-30/' /home/labadmin/rejeu-5b33eaa/releve2.py | sudo nice python3 -I - $fin 1798627560
+echo '-- requetes FC1 autour du plus long intervalle, 11:59:20 a 12:00:10'
+for f in $(sudo find /opt/zeek/logs/2026-12-30 -name 'modbus_detailed.1[12]*'); do sudo zcat $f; done | jq -r 'select(.func=="READ_COILS" and .ts>=1798628340 and .ts<=1798628430)|.ts' | sort -n | awk 'p && ($1-p>1.01 || $1-p<0.99) {printf "%s intervalle %.3f s\n", strftime("%T", $1), $1-p} {p=$1}'
+echo '-- journal systeme de la sonde, 11:58:30 a 12:00:30'
+sudo journalctl --since '2026-12-30 11:58:30' --until '2026-12-30 12:00:30' --no-pager -o short-precise | grep -vE 'filebeat|sshd|sudo|pam_unix' | cut -c1-160 | tail -20
+sudo find /opt/zeek/logs/2026-12-30 -type f -name 'notice*' -exec sh -c 'zcat "$1" | jq -c "[(.ts|strflocaltime(\"%T\")),.note,.msg]"' _ {} \;

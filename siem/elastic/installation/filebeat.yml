@@ -1,9 +1,12 @@
-# Sur la sonde soc-zeek01. Envoie deux journaux de Zeek vers Elasticsearch, rien d'autre.
+# Sur la sonde soc-zeek01. Envoie deux journaux de Zeek et le score du trafic vers Elasticsearch.
 #
 # Le SIEM n'est allume qu'a la demande. Zeek, lui, compresse ses journaux toutes les heures
 # dans logs/AAAA-MM-JJ/ : Filebeat lit donc aussi ces archives, pour rattraper son retard.
 # Un fichier deja lu puis compresse garde la meme empreinte (son debut, decompresse) :
 # il n'est pas relu.
+#
+# ignore_older, 30 jours : au-dela, Filebeat marque l'archive comme lue sans l'envoyer. Allonger
+# le delai apres coup ne la recupere pas en entier : le regler avant une longue absence du SIEM.
 #
 # Empreinte de 64 Ko pour modbus_detailed.log : ICSNPP recopie de vieilles requetes sans
 # reponse en tete de plusieurs journaux. Trop courte, elle confond ces archives et des
@@ -17,7 +20,7 @@ filebeat.inputs:
     index: logs-ot.modbus-default
     compression: auto
     harvester_limit: 2
-    ignore_older: 168h
+    ignore_older: 720h
     file_identity.fingerprint: {growing: true}
     prospector.scanner:
       check_interval: 10s
@@ -31,9 +34,21 @@ filebeat.inputs:
       - /opt/zeek/logs/20*/notice.*.log.gz
     index: logs-zeek.notice-default
     compression: auto
-    ignore_older: 168h
+    ignore_older: 720h
     prospector.scanner:
       check_interval: 2s
+      fingerprint: {enabled: true, offset: 0, length: 64}
+    backoff.max: 2s
+
+  # Ecrit par ml/score_stream.py. Sans ce programme, le fichier manque et rien n'est envoye.
+  - type: filestream
+    id: ot-score
+    paths: [/var/log/ot-score/score.log*]
+    index: logs-ot.score-default
+    compression: auto
+    ignore_older: 720h
+    prospector.scanner:
+      check_interval: 5s
       fingerprint: {enabled: true, offset: 0, length: 64}
     backoff.max: 2s
 
