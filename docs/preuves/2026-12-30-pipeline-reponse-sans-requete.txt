@@ -1,0 +1,8 @@
+# pipeline-ot-modbus.json, _ingest/pipeline/_simulate, Elasticsearch 9.5.8 en conteneur, 30/12/2026. Avant : main 616d812
+# colonnes : version | ligne | event.kind | erreur | registres nommes
+vraie ligne : {"ts":1798627302.297758,"uid":"CBYOmk1JyqgPyT6DC7","id.orig_h":"10.50.10.20","id.orig_p":42918,"id.resp_h":"10.50.10.10","id.resp_p":502,"tid":21334,"unit":1,"func":"READ_HOLDING_REGISTERS","quantity":5,"response_values":[375,4,114,1,5178],"matched":false}
+
+avant | vraie ligne, sans adresse | pipeline_error | ['conditional : cannot access method/field [toString] from a null def reference'] | station null
+avant | meme ligne avec address 0 | event | None | station {"debit_sortie": 4, "nb_demarrages": 114, "heartbeat": 5178, "niveau": 375, "etat": 1}
+apres | vraie ligne, sans adresse | event | None | station null
+apres | meme ligne avec address 0 | event | None | station {"debit_sortie": 4, "nb_demarrages": 114, "heartbeat": 5178, "niveau": 375, "etat": 1}
