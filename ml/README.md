@@ -55,7 +55,7 @@ Comparaison complète avec les règles, délais et écarts jamais vus : [évalua
 - **Zeek n'est pas ralenti.** Le programme lit son journal, rien de plus : priorité la plus basse, un dixième de processeur et 64 Mo au plus. Il n'a pas accès au réseau.
 - **Rien à installer** : Python seul. `profil-normal.json` contient les moyennes apprises sur les 23 h, écrites par `entrainer.py -o`.
 - **Pas d'alerte critique** : niveau 7 dans Wazuh, « signal » dans Kibana. Il dit « inhabituel », les règles disent pourquoi.
-- **Une pause n'est pas une anomalie.** Quand la sonde a été suspendue ou éteinte, une ligne « reprise » donne la durée non surveillée. La première version y voyait une IHM muette ([avant et après](../docs/preuves/2026-12-26-score-pause.txt)). Correction sur la sonde depuis le 30/12/2026, pas encore éprouvée par une vraie pause.
+- **Une pause n'est pas une anomalie.** Quand la sonde a été suspendue ou éteinte, une ligne « reprise » donne la durée non surveillée. La première version y voyait une IHM muette ([avant et après](../docs/preuves/2026-12-26-score-pause.txt)). Correction vérifiée le 30/12/2026 sur deux vraies veilles du PC : une seule ligne « reprise » à chaque fois ([relevé](../docs/preuves/2026-12-30-rattrapage-kibana.txt)).
 - **Un score par minute, même sans anomalie.** Sinon, un programme arrêté ressemblerait à un trafic normal.
 
 **Sur la sonde depuis le 25/12/2026.** Une écriture envoyée par `ot-test01` à 16 h 32 apparaît dans Kibana 7 secondes plus tard, avec sa cause : « ecritures 1, maitres 2, fonctions 3 ». Le programme occupe 9 Mo, Zeek n'a perdu aucun paquet ([mesures](../docs/preuves/2026-12-25-score-en-service.txt), [essai préalable](../docs/preuves/2026-12-25-score-continu.txt)).
