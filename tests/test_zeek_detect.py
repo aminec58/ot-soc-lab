@@ -222,6 +222,11 @@ SCENARIOS = {
     # Debit (D11) et etat de l'automate (D14a)
     "flood": (inondation, {"Request_Flood": 1}),
     "heartbeat-fige": (lambda: Trafic(fige_a=30), {"Heartbeat_Frozen": 1}),
+    # Vu sur le lab le 30/12 : l'automate repart avec la valeur lue avant une longue coupure.
+    "heartbeat-apres-coupure": (
+        lambda: Trafic(silence=30, trou=60, vie=lambda n: n - (n >= 30)), {"Polling_Silence": 1}),
+    "heartbeat-fige-apres-coupure": (lambda: Trafic(silence=30, trou=60, fige_a=29),
+                                     {"Polling_Silence": 1, "Heartbeat_Frozen": 1}),
     "redemarrage": (lambda: Trafic(vie=lambda n: 500 + n if n < 30 else n - 30),
                     {"PLC_Restarted": 1}),
     "rebouclage-9999": (lambda: Trafic(vie=lambda n: (9970 + n) % 10000), {}),

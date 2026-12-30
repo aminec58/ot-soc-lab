@@ -1,0 +1,20 @@
+# Heartbeat_Frozen apres une coupure, regles de main 616d812 puis corrigees. Zeek 9.0.2 en conteneur, trafic SYNTHETIQUE, 30/12/2026
+# Declencheur reel, sonde du lab le 30/12 a 20:21:10 (2026-12-30-rattrapage-kibana.txt) :
+["20:21:10","OTModbus::Heartbeat_Frozen","Heartbeat de 10.50.10.10 fige a 0 depuis 5926.4 s"]
+
+$ python3 -m unittest tests.test_zeek_detect   # avant
+  heartbeat-fige                 {'Heartbeat_Frozen': 1}
+  heartbeat-apres-coupure        {'Polling_Silence': 1, 'Heartbeat_Frozen': 1}
+F  heartbeat-fige-apres-coupure   {'Polling_Silence': 1, 'Heartbeat_Frozen': 1}
+  pompe-apres-coupure            {'Polling_Silence': 1}
+FAIL: test_scenarios (tests.test_zeek_detect.TestZeek.test_scenarios) [heartbeat-apres-coupure]
+Ran 3 tests in 12.151s
+FAILED (failures=1)
+
+$ python3 -m unittest tests.test_zeek_detect   # apres
+  heartbeat-fige                 {'Heartbeat_Frozen': 1}
+  heartbeat-apres-coupure        {'Polling_Silence': 1}
+  heartbeat-fige-apres-coupure   {'Polling_Silence': 1, 'Heartbeat_Frozen': 1}
+  pompe-apres-coupure            {'Polling_Silence': 1}
+Ran 3 tests in 5.896s
+OK
