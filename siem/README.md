@@ -43,11 +43,18 @@ Un balayage TCP ou une saturation des sessions (D12) n'envoie aucune requête Mo
 FROM logs-zeek.conn-default
 | WHERE destination.ip == "10.50.10.10" AND destination.port == 502
     AND (zeek.conn.orig_bytes == 0 OR zeek.conn.conn_state == "RSTO")
+    AND zeek.conn.conn_state NOT IN ("REJ", "S0")
 | STATS connexions = COUNT(*), debut = MIN(@timestamp), fin = MAX(@timestamp)
     BY source.ip, zeek.conn.conn_state
 ```
 
-Sur le vrai journal de l'essai du 25/12, elle sort 21 connexions, toutes de `10.50.10.66` ([essai hors du lab](../docs/preuves/2026-12-31-siem-connexions.txt)). **Pas encore installé sur le lab.** `conn.log` contient aussi le trafic de Windows, dont son adresse IPv6 locale : la masquer avant de publier une capture.
+![Discover, le 25/12 de 9 h 40 à 10 h 05 : 15 sessions vides et 6 connexions coupées, toutes de 10.50.10.66](../docs/images/kibana-connexions-d12.png)
+
+*Les 21 connexions de l'essai du 25/12, dans le Kibana du lab. Capture faite avant l'ajout du filtre `REJ` et `S0`, essayé seulement hors du lab.*
+
+**Pourquoi écarter `REJ` et `S0`.** Ce sont les tentatives refusées ou sans réponse. Quand l'automate est éteint, l'IHM continue d'essayer : 1 128 refus en 8 jours cachaient l'essai. Contrepartie : un balayage lancé pendant que l'automate est éteint n'apparaît pas ici.
+
+En service sur le lab depuis le 31/12/2026 : 6 799 connexions, 567 sessions TLS et 29 machines Modbus relevées depuis le 23/12, sans écart avec la sonde ([comptes](../docs/preuves/2026-12-31-connexions-kibana.txt), [essai préalable](../docs/preuves/2026-12-31-siem-connexions.txt)). `conn.log` contient aussi le trafic de Windows, dont son adresse IPv6 locale : la masquer avant de publier une capture.
 
 ## Kibana : la cellule en 10 secondes
 

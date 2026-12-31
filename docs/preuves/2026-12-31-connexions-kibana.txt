@@ -1,0 +1,218 @@
+# Connexions, sessions TLS et machines Modbus dans Kibana, sur le lab : depot ot-soc-lab, feat/connexions-siem, commit ebd3193
+
+# 1. Arret de l'IHM et de l'automate (PC Windows), Filebeat arrete, soc-elastic01 allumee
+2026-12-31 20:44:43 RAM libre 1478 Mo
+20:45:14 vmrun stop C:\LAB-OT\ot-hmi01\ot-hmi01.vmx soft, code 0
+20:45:24 vmrun stop C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx soft, code 0
+20:45:28 RAM libre 2151 Mo
+Total running VMs: 1
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+
+[soc-zeek01 2026-12-31 21:53:25 CET] $ sudo systemctl stop filebeat; systemctl is-active filebeat zeek ot-score; date +%T
+inactive
+active
+active
+21:53:28
+
+2026-12-31 21:53:29 vmrun start soc-elastic01 nogui
+code 0 21:53:31
+
+# 2. mettre-a-jour.sh sur soc-elastic01
+[soc-elastic01 2026-12-31 21:54:54 CET] $ cd ~ && ls -d depot-ebd3193 && sha256sum depot-ebd3193/siem/elastic/installation/mettre-a-jour.sh && free -m | sed -n 2p
+depot-ebd3193
+a00b378efc6b3c359ab5c293c52cf9c3d3957f0b35772800e90f618365225285  depot-ebd3193/siem/elastic/installation/mettre-a-jour.sh
+Mem:            2468        1637         255           1         747         830
+
+[soc-elastic01 2026-12-31 21:54:55 CET] $ cd ~/depot-ebd3193 && sudo bash siem/elastic/installation/mettre-a-jour.sh 2>&1 | cut -c1-200; echo "code ${PIPESTATUS[0]}"; date +%T
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"acknowledged":true}
+{"role":{"created":false}}
+{"updated":true}
+code 0
+21:55:19
+
+[soc-elastic01 2026-12-31 21:55:19 CET] $ for n in zeek-reseau ot-modbus; do sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets "https://127.0.0.1:9200/_ingest/pipeline/$n?filter_path=*.description" ; echo; done; sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets "https://127.0.0.1:9200/_ingest/pipeline/ot-modbus" | grep -c "address != null"; sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets "https://127.0.0.1:9200/_index_template/zeek-reseau?filter_path=index_templates.name"
+{"zeek-reseau":{"description":"conn.log, ssl.log et known_modbus.log de soc-zeek01 : un index par journal, un seul pipeline"}}
+{"ot-modbus":{"description":"Journaux modbus_*.log d'ICSNPP-Modbus (soc-zeek01) vers des champs types"}}
+1
+{"index_templates":[{"name":"zeek-reseau"}]}
+
+# 3. Nouveau filebeat.yml sur soc-zeek01
+[soc-zeek01 2026-12-31 21:55:38 CET] $ sudo sha256sum /etc/filebeat/filebeat.yml; sudo cp -pn /etc/filebeat/filebeat.yml /root/filebeat.yml.avant-ebd3193 2>/dev/null; sudo sha256sum /root/filebeat.yml.avant-ebd3193; sha256sum filebeat-ebd3193.yml; sudo install -m 600 -o root -g root filebeat-ebd3193.yml /etc/filebeat/filebeat.yml; sudo ls -l /etc/filebeat/filebeat.yml
+84ec3b856065d7fdc94ae5846585c47db2c307dffdfe02f5fbeb93fcc4cf26d7  /etc/filebeat/filebeat.yml
+84ec3b856065d7fdc94ae5846585c47db2c307dffdfe02f5fbeb93fcc4cf26d7  /root/filebeat.yml.avant-ebd3193
+4c115fa6a5dbc30691ad978e2e5a4b58d2e5802cdeba38fc3bca965d394323a7  filebeat-ebd3193.yml
+-rw------- 1 root root 3784 Dec 31 21:55 /etc/filebeat/filebeat.yml
+
+[soc-zeek01 2026-12-31 21:55:39 CET] $ if sudo filebeat test config && sudo filebeat test output | grep -vi key; then sudo systemctl start filebeat; echo "nouveau fichier, demarre"; else sudo install -m 600 /root/filebeat.yml.avant-ebd3193 /etc/filebeat/filebeat.yml; sudo systemctl start filebeat; echo "ECHEC : ancien fichier remis"; fi; sleep 3; systemctl is-active filebeat; date +%T; systemctl show filebeat -p MemoryCurrent,MemoryMax,MemoryHigh
+Config OK
+elasticsearch: https://10.50.20.10:9200...
+  parse url... OK
+  connection...
+    parse host... OK
+    dns lookup... OK
+    addresses: 10.50.20.10
+    dial up... OK
+  TLS...
+    security: server's certificate chain verification is enabled
+    handshake... OK
+    TLS version: TLSv1.3
+    dial up... OK
+  talk to server... OK
+  version: 9.5.8
+nouveau fichier, demarre
+active
+21:55:45
+MemoryCurrent=82710528
+MemoryHigh=infinity
+MemoryMax=230686720
+
+# 4. Comptes jusqu'au 31/12 a 21:50. conn, ssl et known_modbus depuis le premier journal, le reste depuis le 30/12 a 20:17
+# La ligne pipeline_error d'ot.modbus est celle du 30/12 a 11:41:42, d'avant la correction
+# conn : 6832 lignes brutes, premiere archive 2026-12-23/conn.11:02:48-11:04:03.log.gz
+# ssl : 567 lignes brutes, premiere archive 2026-12-23/ssl.15:16:07-15:29:39.log.gz
+# known_modbus : 29 lignes brutes, premiere archive 2026-12-23/known_modbus.11:07:13-14:45:28.log.gz
+# zeek.conn : 6832 documents en tout, 0 pipeline_error
+# zeek.ssl : 567 documents en tout, 0 pipeline_error
+# zeek.known_modbus : 29 documents en tout, 0 pipeline_error
+# ot.modbus : 356383 documents en tout, 1 pipeline_error
+# zeek.notice : 115 documents en tout, 0 pipeline_error
+# ot.score : 9376 documents en tout, 0 pipeline_error
+# type, jour, sonde, Elasticsearch, ecart
+conn 2026-12-23 1947 1947 0
+conn 2026-12-24 1686 1686 0
+conn 2026-12-25 999 999 0
+conn 2026-12-26 113 113 0
+conn 2026-12-30 872 872 0
+conn 2026-12-31 1182 1182 0
+echanges 2026-12-30 3126 3126 0
+echanges 2026-12-31 15643 15643 0
+known_modbus 2026-12-23 12 12 0
+known_modbus 2026-12-24 2 2 0
+known_modbus 2026-12-25 9 9 0
+known_modbus 2026-12-30 2 2 0
+known_modbus 2026-12-31 4 4 0
+notices 2026-12-30 10 10 0
+notices 2026-12-31 33 33 0
+score 2026-12-30 117 117 0
+score 2026-12-31 521 521 0
+ssl 2026-12-23 566 566 0
+ssl 2026-12-25 1 1 0
+
+[soc-zeek01 2026-12-31 21:56:58 CET] $ systemctl show filebeat -p MemoryCurrent,MemoryPeak,MemoryMax,NRestarts; free -m | sed -n 2p; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -2; systemctl is-active zeek ot-score filebeat
+NRestarts=0
+MemoryCurrent=71172096
+MemoryPeak=97894400
+MemoryMax=230686720
+Mem:             960         629         106           0         383         331
+["21:47:39",24,0]
+["21:52:39",34,0]
+active
+active
+active
+
+# 5. Requete D12 sans limite de date. L'essai du 25/12 (09:42 a 10:01) donne les 21 connexions attendues, voir la capture
+# En plus : 2 controles de 10.50.10.66 a 10:34 et 16:32 le 25/12, et les refus recus par l'IHM quand l'automate est bloque ou eteint
+FROM logs-zeek.conn-default
+| WHERE destination.ip == "10.50.10.10" AND destination.port == 502
+    AND (zeek.conn.orig_bytes == 0 OR zeek.conn.conn_state == "RSTO")
+| STATS connexions = COUNT(*), debut = MIN(@timestamp), fin = MAX(@timestamp)
+    BY source.ip, zeek.conn.conn_state
+
+[soc-elastic01 2026-12-31 21:56:57 CET] requete D12 de siem/README.md, ES|QL
+  connexions   |            debut            |             fin             |   source.ip   |zeek.conn.conn_state
+---------------+-----------------------------+-----------------------------+---------------+--------------------
+1128           |2026-12-23T14:45:34.106+01:00|2026-12-31T20:44:40.914+01:00|10.50.10.20    |REJ
+17             |2026-12-25T09:42:26.514+01:00|2026-12-25T16:32:47.353+01:00|10.50.10.66    |SF
+12             |2026-12-23T14:53:06.205+01:00|2026-12-25T18:10:07.089+01:00|10.50.10.20    |S0
+1              |2026-12-30T11:41:42.297+01:00|2026-12-30T11:41:42.297+01:00|10.50.10.20    |SF
+5              |2026-12-23T16:10:55.454+01:00|2026-12-23T16:10:57.492+01:00|10.50.10.1     |REJ
+6              |2026-12-25T09:58:50.235+01:00|2026-12-25T09:58:52.746+01:00|10.50.10.66    |RSTO
+
+# 6. Capture, puis arret de soc-elastic01 par le garde-fou (RAM libre de Windows sous 400 Mo, minimum 219 Mo). vmware.log : softPowerOff = TRUE a 21:57:41
+21:57:34 ALERTE RAM 349 Mo ou secteur Online, extinction
+
+# 7. Remise en etat. A ecarter des captures : 31/12 de 14:00 a 22:01
+2026-12-31 21:58:17 soc-elastic01 eteinte, RAM libre 3598 Mo
+21:58:19 vmrun start C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx nogui, code 0
+21:58:31 vmrun start C:\LAB-OT\ot-hmi01\ot-hmi01.vmx nogui, code 0
+21:58:41 RAM libre 2607 Mo
+Total running VMs: 3
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+
+[soc-zeek01 2026-12-31 22:00:29 CET] $ systemctl is-active zeek ot-score filebeat; echo "-- score depuis 21:56"; sudo jq -c "select(.ts>=1798750560)|[(.ts|strflocaltime(\"%T\")),.type,.score,.anormales,.message]" /var/log/ot-score/score.log; echo "-- alertes depuis 12:11 (regle corrigee en service)"; sudo sh -c "zcat /opt/zeek/logs/2026-12-31/notice.*.gz; cat /opt/zeek/logs/current/notice.log 2>/dev/null" | jq -c "select(.ts>=1798715480)|[(.ts|strflocaltime(\"%T\")),.note,.msg]" | grep OTModbus
+active
+active
+active
+-- score depuis 21:56
+["21:56:00","score",19000.84,12,null]
+["21:57:00","score",19000.84,12,null]
+["21:58:00","score",19000.84,12,null]
+["21:58:05","anomalie",19000.84,null,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_min 20 (normal 0.999), fc1_intervalle_max 20 (normal 1.001), fonctions 0 (normal 2)"]
+["21:59:00","score",19000.84,12,null]
+["22:00:00","score",27.0,2,null]
+-- alertes depuis 12:11 (regle corrigee en service)
+["13:41:18","OTModbus::Polling_Too_Early","Requete FC1 de 10.50.10.20 apres 0.772 s au lieu de 1.000 s"]
+["14:00:51","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 5.6 s"]
+["14:05:06","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 255.2 s"]
+
+[soc-zeek01 2026-12-31 22:00:29 CET] $ sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024)|[(.ts|strflocaltime(\"%T\")),.response_values]" | tail -1; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -2; free -m | sed -n 2p; systemctl show filebeat -p MemoryPeak,NRestarts
+["22:00:23",[300,800,100,950]]
+cat: /opt/zeek/logs/current/stats.log: No such file or directory
+Mem:             960         656          76           0         387         304
+NRestarts=0
+MemoryPeak=97894400
+
+[ot-hmi01 2026-12-31 22:00:30 CET] $ uptime; systemctl is-active hmi-poller; journalctl -u hmi-poller -b --no-pager -o cat | tail -8; tail -3 /var/log/ot-soc/hmi_baseline.csv
+ 22:00:30 up 1 min,  1 user,  load average: 0.25, 0.19, 0.08
+active
+Started hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline).
+2026-12-31 21:58:53,855 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2026-12-31 21:58:53,863 INFO changement d'etat : niveau= 49.1% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=2 sp=300/800/100/950 rtt=7.2ms
+2026-12-31 21:59:41,849 INFO changement d'etat : niveau= 30.3% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=50 sp=300/800/100/950 rtt=3.4ms
+2026-12-31T21:00:27.852+00:00,49.0,1,1,0,0,9,1,1,96,300,800,100,950,5.7
+2026-12-31T21:00:28.850+00:00,49.3,1,1,0,0,9,1,1,97,300,800,100,950,3.6
+2026-12-31T21:00:29.850+00:00,49.6,1,1,0,0,9,1,1,98,300,800,100,950,3.8
+
+[soc-zeek01 2026-12-31 22:03:16 CET] $ sudo tail -n 3 /var/log/ot-score/score.log | cut -c1-140; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -2; sudo cat /opt/zeek/logs/current/notice.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.note]" | tail -3; systemctl is-active zeek ot-score filebeat
+{"ts": 1798750860.0, "type": "score", "automate": "10.50.10.10", "score": 2.05, "seuil": 14.42, "fenetres": 12, "anormales": 0}
+{"ts": 1798750920.0, "type": "score", "automate": "10.50.10.10", "score": 2.19, "seuil": 14.42, "fenetres": 12, "anormales": 0}
+{"ts": 1798750980.0, "type": "score", "automate": "10.50.10.10", "score": 2.29, "seuil": 14.42, "fenetres": 12, "anormales": 0}
+["22:02:39",1464,0]
+active
+active
+active
+
+# cs.sh, compte sur la sonde
+# soc-zeek01, lecture seule : lignes distinctes, par jour. conn, ssl et known_modbus depuis le premier journal, le reste depuis le 30/12 a 20:17
+export LC_ALL=C A=1798658220 T=@T@
+W=$(mktemp -d)
+for n in conn ssl known_modbus; do
+  sudo sh -c "cd /opt/zeek/logs; find 20* -name '$n.*.log.gz' -exec zcat {} +; cat current/$n.log 2>/dev/null" > $W/l
+  echo "# $n : $(wc -l < $W/l) lignes brutes, premiere archive $(sudo sh -c "cd /opt/zeek/logs; ls -d 20*/$n.*.log.gz" | head -1)" >&2
+  nice sort -u -S 30M -T $W $W/l | jq -r --argjson T $T 'select(.ts<$T)|(.ts|strflocaltime("%F"))' | sort | uniq -c | awk -v n=$n '{print n, $2, $1}'
+done
+sudo sh -c 'cd /opt/zeek/logs; for d in 2026-12-30 2026-12-31; do [ -d $d ] && find $d -name "modbus_detailed.*.gz" -exec zcat {} +; done; cat current/modbus_detailed.log 2>/dev/null' | nice jq -r --argjson A $A --argjson T $T 'select(.ts>=$A and .ts<$T)|[(.ts|strflocaltime("%F")),.uid,.tid,.ts,.func]|@tsv' > $W/l
+nice sort -u -S 30M -T $W $W/l | cut -f1 | uniq -c | awk '{print "echanges", $2, $1}'
+sudo sh -c 'cd /opt/zeek/logs; for d in 2026-12-30 2026-12-31; do [ -d $d ] && find $d -name "notice.*.gz" -exec zcat {} +; done; cat current/notice.log 2>/dev/null' | sort -u | jq -r --argjson A $A --argjson T $T 'select(.ts>=$A and .ts<$T)|(.ts|strflocaltime("%F"))' | sort | uniq -c | awk '{print "notices", $2, $1}'
+sudo sh -c 'cd /var/log/ot-score; ls | grep -q gz && zcat *.gz; cat score.log $(ls score.log.[0-9] 2>/dev/null)' | sort -u | jq -r --argjson A $A --argjson T $T 'select(.ts>=$A and .ts<$T)|(.ts|strflocaltime("%F"))' | sort | uniq -c | awk '{print "score", $2, $1}'
+rm -f $W/l; rmdir $W
+
+# ce.sh, compte dans Elasticsearch
+# soc-elastic01, lecture seule : les memes comptes dans Elasticsearch
+es(){ sudo curl -s --cacert /opt/elasticsearch/config/certs/http.crt -K /root/elastic-secrets -H "Content-Type: application/json" "https://127.0.0.1:9200$1" -d "$2"; }
+H='"aggs":{"h":{"date_histogram":{"field":"@timestamp","calendar_interval":"1d","format":"yyyy-MM-dd","time_zone":"Europe/Paris","min_doc_count":1}}}'
+es /_refresh '' >/dev/null
+for c in conn:zeek.conn:0 ssl:zeek.ssl:0 known_modbus:zeek.known_modbus:0 echanges:ot.modbus:1798658220000 notices:zeek.notice:1798658220000 score:ot.score:1798658220000; do
+  IFS=: read n i a <<<"$c"
+  es "/logs-$i-default/_search" "{\"size\":0,\"query\":{\"range\":{\"@timestamp\":{\"gte\":\"$a\",\"lt\":\"@T@000\",\"format\":\"epoch_millis\"}}},$H}" | jq -r --arg n $n '.aggregations.h.buckets[]|"\($n) \(.key_as_string) \(.doc_count)"'
+  es "/logs-$i-default/_search" '{"size":0,"track_total_hits":true,"aggs":{"e":{"filter":{"term":{"event.kind":"pipeline_error"}}}}}' | jq -r --arg i $i '"# \($i) : \(.hits.total.value) documents en tout, \(.aggregations.e.doc_count) pipeline_error"' >&2
+done
