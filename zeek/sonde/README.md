@@ -39,6 +39,8 @@ sudo /opt/zeek/bin/zeekctl status                      # running
 
 Après un changement de règles : `zeekctl check`, puis `zeekctl deploy`, puis vérifier `loaded_scripts.log` ([exemple](../../docs/preuves/2026-12-25-regles-en-direct.txt)).
 
+Après un démarrage à froid, tout repart seul : Zeek écoute 15 s après la VM, `ot-span` n'a pas d'adresse et n'émet rien ([relevé](../../docs/preuves/2026-12-31-sonde-apres-demarrage.txt)).
+
 Sorties réelles : [carte d'écoute](../../docs/preuves/2026-12-23-sonde-carte-ecoute.txt), [statut](../../docs/preuves/2026-12-23-sonde-zeek-statut.txt), [configuration](../../docs/preuves/2026-12-23-sonde-config.txt).
 
 ## À savoir
@@ -49,6 +51,8 @@ Sorties réelles : [carte d'écoute](../../docs/preuves/2026-12-23-sonde-carte-e
 - `policy/protocols/modbus/track-memmap` n'est pas chargé : bruyant, et inadapté à la détection d'écriture.
 - L'horloge suit celle de Windows par VMware Tools, comme l'automate et l'IHM ; `systemd-timesyncd` est désactivé. Les journaux d'avant le 23/12/2026 à 15:29 ont environ 1,2 s d'avance.
 - Dans `local.zeek`, `frameworks/files/detect-MHR` est désactivé, car il interroge un service externe. `digest_salt` a une valeur aléatoire propre à la VM, à générer à l'installation et à ne jamais publier ([différences](../../docs/preuves/2026-12-23-sonde-local-zeek.txt)).
+- `zeekctl netstats` ne marche pas ici : il manque un module Python. Les paquets perdus se lisent dans `stats.log`, champ `pkts_dropped`.
+- À l'extinction du 30/12, Zeek n'a pas été arrêté par `zeekctl` : au démarrage suivant, il a annoncé un arrêt brutal. Aucun journal perdu ; cause à trouver.
 - La sonde n'a pas Internet. Pour une mise à jour, lui rendre un accès temporaire, hors capture.
 
 **Pourquoi la gestion n'est plus sur le NAT de VMware.** Le service NAT ouvre les connexions depuis Windows, qui a une carte dans la cellule OT. La sonde pouvait donc joindre 10.50.10.1, alors que son routage était à 0. Vu de la cellule, ce trafic aurait eu l'adresse du poste d'ingénierie. La gestion est passée sur VMnet11, un réseau host-only sans NAT, et une route `unreachable` bloque la cellule en plus. Preuve : [avant et après](../../docs/preuves/2026-12-23-isolement-sonde.txt).

@@ -10,6 +10,7 @@ Ce qu'il faut pour amener les journaux de la sonde dans le SIEM. **Elastic est e
 | [elastic/pipeline-ot-modbus.json](elastic/pipeline-ot-modbus.json) | Ingest pipeline `ot-modbus` | Elasticsearch 9.5.8 |
 | [elastic/modele-ot-modbus.json](elastic/modele-ot-modbus.json) | Index template `ot-modbus` | Elasticsearch 9.5.8 |
 | [elastic/pipeline-zeek-notice.json](elastic/pipeline-zeek-notice.json), [elastic/modele-zeek-notice.json](elastic/modele-zeek-notice.json) | Les mêmes, pour les alertes `notice.log` | Elasticsearch 9.5.8 |
+| [elastic/pipeline-zeek-reseau.json](elastic/pipeline-zeek-reseau.json), [elastic/modele-zeek-reseau.json](elastic/modele-zeek-reseau.json) | Les mêmes, pour `conn.log`, `ssl.log` et `known_modbus.log` | Elasticsearch 9.5.8 |
 | [elastic/pipeline-ot-score.json](elastic/pipeline-ot-score.json), [elastic/modele-ot-score.json](elastic/modele-ot-score.json) | Les mêmes, pour le [score en continu](../ml/README.md#en-continu-sur-la-sonde) | Elasticsearch 9.5.8 |
 | [elastic/tableau-de-bord-ot.ndjson](elastic/tableau-de-bord-ot.ndjson) | Kibana, « Saved objects », « Import » | Kibana 9.5.8 |
 
@@ -25,7 +26,7 @@ Après une disparition ou une rotation du fichier, rien n'est perdu, mais l'agen
 
 ## Elastic : les journaux d'ICSNPP
 
-L'[intégration Zeek](https://www.elastic.co/docs/reference/integrations/zeek) d'Elastic ne connaît pas les `modbus_*.log` d'ICSNPP, et son agent demande plus de mémoire. Filebeat envoie donc directement deux journaux, `modbus_detailed.log` et `notice.log`, chacun avec son pipeline.
+L'[intégration Zeek](https://www.elastic.co/docs/reference/integrations/zeek) d'Elastic ne connaît pas les `modbus_*.log` d'ICSNPP, et son agent demande plus de mémoire. Filebeat envoie donc directement les journaux : `modbus_detailed.log`, `notice.log`, `conn.log`, `ssl.log` et `known_modbus.log`.
 
 - `@timestamp` est l'heure de Zeek, pas celle de l'ingestion.
 - Adresses, quantités et valeurs sont des entiers : on peut chercher « valeur écrite supérieure à 1000 ».
@@ -33,6 +34,20 @@ L'[intégration Zeek](https://www.elastic.co/docs/reference/integrations/zeek) d
 - Une ligne illisible n'est pas perdue : elle garde son texte dans `event.original` et porte `event.kind: pipeline_error`.
 
 Essai sur 2 031 lignes : [sorties](../docs/preuves/2026-12-23-elastic-pipeline-ot-modbus.txt).
+
+### Les connexions sans échange
+
+Un balayage TCP ou une saturation des sessions (D12) n'envoie aucune requête Modbus : seul `conn.log` les montre. Dans Kibana, « Discover », mode ES|QL :
+
+```text
+FROM logs-zeek.conn-default
+| WHERE destination.ip == "10.50.10.10" AND destination.port == 502
+    AND (zeek.conn.orig_bytes == 0 OR zeek.conn.conn_state == "RSTO")
+| STATS connexions = COUNT(*), debut = MIN(@timestamp), fin = MAX(@timestamp)
+    BY source.ip, zeek.conn.conn_state
+```
+
+Sur le vrai journal de l'essai du 25/12, elle sort 21 connexions, toutes de `10.50.10.66` ([essai hors du lab](../docs/preuves/2026-12-31-siem-connexions.txt)). **Pas encore installé sur le lab.** `conn.log` contient aussi le trafic de Windows, dont son adresse IPv6 locale : la masquer avant de publier une capture.
 
 ## Kibana : la cellule en 10 secondes
 

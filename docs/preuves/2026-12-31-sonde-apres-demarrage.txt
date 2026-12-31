@@ -1,0 +1,96 @@
+# Sonde soc-zeek01 apres un demarrage a froid, lecture seule. Adresses MAC et empreinte de la cle SSH remplacees par [masqué]. Lignes trop longues coupees a 170 caracteres
+# VM demarree a 11:55:39, Zeek lance par systemd a 11:55:54, premiere connexion SSH a 11:58:16 : aucune action manuelle n'a lance Zeek
+
+# 1. Premiere mesure
+[soc-zeek01 2026-12-31 11:58:46 CET] $ echo "tx_packets $(cat /sys/class/net/ot-span/statistics/tx_packets), rx_packets $(cat /sys/class/net/ot-span/statistics/rx_packets), rx_dropped $(cat /sys/class/net/ot-span/statistics/rx_dropped)"; for f in modbus modbus_detailed conn stats; do printf "%s.log : " $f; if sudo test -f /opt/zeek/logs/current/$f.log; then sudo cat /opt/zeek/logs/current/$f.log | wc -l; else echo absent; fi; done
+tx_packets 0, rx_packets 891, rx_dropped 0
+modbus.log : 556
+modbus_detailed.log : 278
+conn.log : 5
+stats.log : 1
+
+[soc-zeek01 2026-12-31 11:58:46 CET] $ sudo /opt/zeek/bin/zeekctl netstats; sudo cat /opt/zeek/logs/current/stats.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]"
+Error: option UseWebSocket is set, but the websockets module is non-functional: Failed to import websockets module (ModuleNotFoundError("No module named 'websockets'")) - please install the Python websockets package (python3-websockets)
+["11:56:09",0,0]
+
+# 2. Carte d'ecoute et Zeek
+[soc-zeek01 2026-12-31 11:58:46 CET] $ uptime -s; last -x reboot shutdown 2>/dev/null | head -4
+2026-12-31 11:55:39
+reboot   system boot  6.8.0-163-generi Thu Dec 31 11:55   still running
+shutdown system down  6.8.0-163-generi Wed Dec 30 23:27 - 11:55  (12:27)
+reboot   system boot  6.8.0-163-generi Wed Dec 23 16:45 - 23:27 (7+06:42)
+shutdown system down  6.8.0-163-generi Wed Dec 23 16:45 - 16:45  (00:00)
+
+[soc-zeek01 2026-12-31 11:58:46 CET] $ ip -d link show ot-span; echo; ip addr show ot-span; echo "adresses sur ot-span : $(ip -o addr show dev ot-span | wc -l)"; cat /proc/sys/net/ipv6/conf/ot-span/disable_ipv6
+3: ot-span: <BROADCAST,NOARP,PROMISC,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT group default qlen 1000
+    link/ether [masqué] brd [masqué] promiscuity 2  allmulti 0 minmtu 60 maxmtu 9000 addrgenmode none numtxqueues 2 numrxqueues 2 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 parentbus pci parentdev 0000:0b:00.0
+    altname enp11s0
+
+3: ot-span: <BROADCAST,NOARP,PROMISC,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 1000
+    link/ether [masqué] brd [masqué]
+    altname enp11s0
+adresses sur ot-span : 0
+1
+
+[soc-zeek01 2026-12-31 11:58:46 CET] $ ethtool -k ot-span | grep -E "generic-receive-offload|large-receive-offload|generic-segmentation-offload|^tcp-segmentation-offload"
+tcp-segmentation-offload: off
+generic-segmentation-offload: off
+generic-receive-offload: off
+large-receive-offload: off
+
+[soc-zeek01 2026-12-31 11:58:46 CET] $ sudo /opt/zeek/bin/zeekctl status; systemctl show zeek -p ActiveState,ActiveEnterTimestamp,ExecMainStartTimestamp,UnitFileState; systemctl cat zeek --no-pager | grep -vE "^$"
+Name         Type       Host          Status    Pid    Started
+zeek         standalone localhost     running   1462   31 Dec 11:56:05
+ExecMainStartTimestamp=Thu 2026-12-31 11:55:54 CET
+ActiveState=active
+UnitFileState=enabled
+ActiveEnterTimestamp=Thu 2026-12-31 11:56:09 CET
+# /etc/systemd/system/zeek.service
+[Unit]
+Description=Sonde Zeek du lab OT-SOC (zeekctl)
+After=network.target sys-subsystem-net-devices-ot\x2dspan.device
+Wants=sys-subsystem-net-devices-ot\x2dspan.device
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/zeek/bin/zeekctl start
+ExecStop=/opt/zeek/bin/zeekctl stop
+TimeoutStartSec=180
+[Install]
+WantedBy=multi-user.target
+
+[soc-zeek01 2026-12-31 11:58:48 CET] $ sudo journalctl -b -u zeek --no-pager -o short-precise; echo; echo "-- commandes sudo et connexions depuis le demarrage"; sudo journalctl -b --no-pager -o short-precise | grep -E "sudo.*COMMAND|sshd.*Accepted" | grep -iE "zeekctl|systemctl|zeek|Accepted" | cut -c1-170 | head -12
+Dec 31 11:55:54.395829 soc-zeek01 systemd[1]: Starting zeek.service - Sonde Zeek du lab OT-SOC (zeekctl)...
+Dec 31 11:56:04.768407 soc-zeek01 zeekctl[1086]: Error: error occurred while trying to send mail: send-mail: /usr/sbin/sendmail not found
+Dec 31 11:56:08.961262 soc-zeek01 zeekctl[1086]: starting zeek ...
+Dec 31 11:56:08.961262 soc-zeek01 zeekctl[1086]: creating crash report for previously crashed nodes: zeek
+Dec 31 11:56:09.068816 soc-zeek01 systemd[1]: Finished zeek.service - Sonde Zeek du lab OT-SOC (zeekctl).
+
+-- commandes sudo et connexions depuis le demarrage
+Dec 31 11:58:16.560070 soc-zeek01 sshd[1879]: Accepted publickey for labadmin from 10.50.20.1 port 51647 ssh2: ED25519 [masqué]
+Dec 31 11:58:19.318856 soc-zeek01 sudo[1984]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/jq -c select(.ts>=1798714500)|[(.ts|strflocaltime("%T")),.type,
+Dec 31 11:58:19.471430 soc-zeek01 sudo[1988]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/cat /opt/zeek/logs/current/notice.log
+Dec 31 11:58:19.508701 soc-zeek01 sudo[1991]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/cat /opt/zeek/logs/current/modbus_detailed.log
+Dec 31 11:58:19.550891 soc-zeek01 sudo[1995]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/cat /opt/zeek/logs/current/stats.log
+Dec 31 11:58:45.891189 soc-zeek01 sshd[2041]: Accepted publickey for labadmin from 10.50.20.1 port 51722 ssh2: ED25519 [masqué]
+Dec 31 11:58:45.893462 soc-zeek01 sshd[2042]: Accepted publickey for labadmin from 10.50.20.1 port 51723 ssh2: ED25519 [masqué]
+Dec 31 11:58:46.663245 soc-zeek01 sudo[2168]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/test -f /opt/zeek/logs/current/modbus.log
+Dec 31 11:58:46.707059 soc-zeek01 sudo[2171]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/cat /opt/zeek/logs/current/modbus.log
+Dec 31 11:58:46.733800 soc-zeek01 sudo[2179]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/test -f /opt/zeek/logs/current/modbus_detailed.log
+Dec 31 11:58:46.761277 soc-zeek01 sudo[2186]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/cat /opt/zeek/logs/current/modbus_detailed.log
+Dec 31 11:58:46.786359 soc-zeek01 sudo[2194]: labadmin : PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/test -f /opt/zeek/logs/current/conn.log
+
+# 3. Seconde mesure, plus de 5 minutes apres
+[soc-zeek01 2026-12-31 12:04:02 CET] $ echo "tx_packets $(cat /sys/class/net/ot-span/statistics/tx_packets), rx_packets $(cat /sys/class/net/ot-span/statistics/rx_packets), rx_dropped $(cat /sys/class/net/ot-span/statistics/rx_dropped)"; for f in modbus modbus_detailed conn stats; do printf "%s.log : " $f; if sudo test -f /opt/zeek/logs/current/$f.log; then sudo cat /opt/zeek/logs/current/$f.log | wc -l; else echo absent; fi; done
+tx_packets 0, rx_packets 2859, rx_dropped 0
+modbus.log : 1016
+modbus_detailed.log : 508
+conn.log : 3
+stats.log : 1
+
+[soc-zeek01 2026-12-31 12:04:02 CET] $ sudo /opt/zeek/bin/zeekctl netstats; sudo cat /opt/zeek/logs/current/stats.log 2>/dev/null | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]"
+Error: option UseWebSocket is set, but the websockets module is non-functional: Failed to import websockets module (ModuleNotFoundError("No module named 'websockets'")) - please install the Python websockets package (python3-websockets)
+["12:01:09",1783,0]
+
+# 4. « previously crashed nodes » au demarrage : Zeek n'a pas ete arrete par zeekctl le 30/12 a 23:27. Les journaux sont archives sans trou jusqu'a 23:27, rien n'est perdu
+[soc-zeek01 2026-12-31 11:58:58 CET] $ sudo ls -l /opt/zeek/logs/2026-12-30 | grep -E "\.(2[0-3]):" | cut -c24-; echo "-- 31/12"; sudo ls -l /opt/zeek/logs/2026-12-31 2>&1 | cut -c1-140; echo "

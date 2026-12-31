@@ -1,0 +1,46 @@
+# conn.log, ssl.log et known_modbus.log dans Elasticsearch 9.5.8, essaye HORS DU LAB (conteneurs) le 31/12/2026
+# conn.log : vrai journal de l'essai du 25/12, non publie. ssl.log et known_modbus.log : produits par Zeek 9.0.2 en conteneur
+# SIEM installe avec la version de main 4d5e693, puis mis a jour par mettre-a-jour.sh
+
+# Filebeat avec la configuration de main. Colonnes : index [lignes, lignes en erreur]
+logs-ot.modbus-default [1101,0]
+logs-zeek.notice-default [18,0]
+logs-zeek.conn-default [null,null]
+logs-zeek.ssl-default [null,null]
+logs-zeek.known_modbus-default [null,null]
+
+# Nouvelle configuration, meme registre. Lignes a envoyer : conn 80, ssl 1, known_modbus 2
+logs-ot.modbus-default [1101,0]
+logs-zeek.notice-default [18,0]
+logs-zeek.conn-default [80,0]
+logs-zeek.ssl-default [1,0]
+logs-zeek.known_modbus-default [2,0]
+
+# Filebeat arrete, conn.log archive et remplace, Filebeat relance. Total de conn.log : 107
+logs-ot.modbus-default [1101,0]
+logs-zeek.notice-default [18,0]
+logs-zeek.conn-default [107,0]
+logs-zeek.ssl-default [1,0]
+logs-zeek.known_modbus-default [2,0]
+
+# D12 : connexions sans echange vers le port Modbus, avec le compte de lecture seule de Kibana
+FROM logs-zeek.conn-default | WHERE destination.ip == "10.50.10.10" AND destination.port == 502 AND (zeek.conn.orig_bytes == 0 OR zeek.conn.conn_state == "RSTO") | STATS connexions = COUNT(*), debut = MIN(@timestamp), fin = MAX(@timestamp) BY source.ip, zeek.conn.conn_state | SORT debut
+  connexions   |         debut          |          fin           |   source.ip   |zeek.conn.conn_state
+---------------+------------------------+------------------------+---------------+--------------------
+15             |2026-12-25T08:42:26.514Z|2026-12-25T09:00:00.868Z|10.50.10.66    |SF                  
+6              |2026-12-25T08:58:50.235Z|2026-12-25T08:58:52.746Z|10.50.10.66    |RSTO                
+
+# Le meme compte dans conn.log
+      6 10.50.10.66	RSTO
+     15 10.50.10.66	SF
+
+cle de la sonde, lecture de logs-zeek.conn-default : HTTP 403
+memoire de Filebeat, maximum : 127 Mo avant, 126 Mo apres
+
+$ install-elastic.sh de cette branche, sur une machine neuve
+1. Archives
+2. Elasticsearch
+3. Comptes, pipelines et droits
+4. Kibana
+5. Tableau de bord
+Pret : http://10.50.20.10:5601/app/dashboards?auth_provider_hint=lecture#/view/ot-cellule

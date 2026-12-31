@@ -1,4 +1,4 @@
-# Sur la sonde soc-zeek01. Envoie deux journaux de Zeek et le score du trafic vers Elasticsearch.
+# Sur la sonde soc-zeek01. Envoie cinq journaux de Zeek et le score du trafic vers Elasticsearch.
 #
 # Le SIEM n'est allume qu'a la demande. Zeek, lui, compresse ses journaux toutes les heures
 # dans logs/AAAA-MM-JJ/ : Filebeat lit donc aussi ces archives, pour rattraper son retard.
@@ -39,6 +39,46 @@ filebeat.inputs:
       check_interval: 2s
       fingerprint: {enabled: true, offset: 0, length: 64}
     backoff.max: 2s
+
+  # Qui se connecte a quoi, sessions TLS du port 8443, machines Modbus vues. Moins urgent.
+  - type: filestream
+    id: zeek-conn
+    paths:
+      - /opt/zeek/logs/current/conn.log
+      - /opt/zeek/logs/20*/conn.*.log.gz
+    index: logs-zeek.conn-default
+    compression: auto
+    ignore_older: 720h
+    prospector.scanner:
+      check_interval: 10s
+      fingerprint: {enabled: true, offset: 0, length: 64}
+    backoff.max: 10s
+
+  - type: filestream
+    id: zeek-ssl
+    paths:
+      - /opt/zeek/logs/current/ssl.log
+      - /opt/zeek/logs/20*/ssl.*.log.gz
+    index: logs-zeek.ssl-default
+    compression: auto
+    ignore_older: 720h
+    prospector.scanner:
+      check_interval: 10s
+      fingerprint: {enabled: true, offset: 0, length: 64}
+    backoff.max: 10s
+
+  - type: filestream
+    id: zeek-known_modbus
+    paths:
+      - /opt/zeek/logs/current/known_modbus.log
+      - /opt/zeek/logs/20*/known_modbus.*.log.gz
+    index: logs-zeek.known_modbus-default
+    compression: auto
+    ignore_older: 720h
+    prospector.scanner:
+      check_interval: 10s
+      fingerprint: {enabled: true, offset: 0, length: 64}
+    backoff.max: 10s
 
   # Ecrit par ml/score_stream.py. Sans ce programme, le fichier manque et rien n'est envoye.
   - type: filestream
