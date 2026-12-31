@@ -21,7 +21,7 @@
     { "set": { "field": "event.category", "value": ["network"] } },
     { "script": {
         "description": "Nomme les registres lus par l'IHM, selon docs/carte-modbus.md",
-        "if": "ctx.ot.modbus.func == 'READ_HOLDING_REGISTERS' && ctx.ot.modbus.unit == 1 && ctx.ot.modbus.response_values != null",
+        "if": "ctx.ot.modbus.func == 'READ_HOLDING_REGISTERS' && ctx.ot.modbus.unit == 1 && ctx.ot.modbus.address != null && ctx.ot.modbus.response_values != null",
         "params": {
           "0": ["niveau", "debit_sortie", "nb_demarrages", "etat", "heartbeat"],
           "1024": ["sp_bas", "sp_haut", "sp_tb", "sp_th"]

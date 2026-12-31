@@ -147,6 +147,7 @@ type Polling: record {
 type Heartbeat: record {
 	value: count;
 	since: time;
+	last_read: time;
 };
 
 ## Démarrages de la pompe, comptés par l'automate.
@@ -700,9 +701,17 @@ event modbus_read_holding_registers_response(c: connection, headers: ModbusHeade
 		if ( plc !in heartbeats || heartbeats[plc]$value != v )
 			{
 			check_restart(c, plc, v);
-			heartbeats[plc] = Heartbeat($value=v, $since=network_time());
+			heartbeats[plc] = Heartbeat($value=v, $since=network_time(), $last_read=network_time());
+			next;
 			}
-		else if ( network_time() - heartbeats[plc]$since >= heartbeat_max )
+
+		# Après un trou de lecture, la même valeur ne prouve rien : le programme a pu
+		# tourner, ou redémarrer. La durée repart de zéro.
+		if ( network_time() - heartbeats[plc]$last_read >= silence_max )
+			heartbeats[plc]$since = network_time();
+		heartbeats[plc]$last_read = network_time();
+
+		if ( network_time() - heartbeats[plc]$since >= heartbeat_max )
 			NOTICE([$note=Heartbeat_Frozen, $conn=c,
 			        $msg=fmt("Heartbeat de %s fige a %d depuis %.1f s", plc, v,
 			                 interval_to_double(network_time() - heartbeats[plc]$since)),

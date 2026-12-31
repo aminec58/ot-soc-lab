@@ -60,7 +60,7 @@ Le dossier d'origine, avec les seules adresses IP remplacées, a été exécuté
 3. **Sonde aveuglée par une trame corrompue.** À la première trame illisible, Zeek abandonne l'analyse Modbus de la connexion : l'écriture suivante passait sans notice. L'analyseur reste désormais actif, et la trame est signalée.
 4. **Règles Wazuh refusées au chargement.** La règle 110614 utilisait `frequency` sans `if_matched_sid`, ce qui empêche le manager de charger tout le fichier.
 5. **Silence de l'IHM invisible.** Seules les requêtes trop rapprochées étaient vues. Un minuteur détecte maintenant l'absence de requête.
-6. **Faux gel du heartbeat.** Cinq lectures rapprochées suffisaient. On mesure à présent une durée de 5 s.
+6. **Faux gel du heartbeat.** Cinq lectures rapprochées suffisaient. On mesure à présent une durée de 5 s. Après une coupure des lectures, elle repart de zéro : le 30/12, l'automate redémarré avait été annoncé « figé depuis 5926 s » ([avant et après](preuves/2026-12-30-heartbeat-apres-coupure.txt), trafic synthétique).
 7. **Fausse rupture de rythme après un retard.** Après un retard, l'IHM rattrape son échéance et l'intervalle suivant est court : ce cas est toléré.
 
 **Défaut trouvé ensuite, dans mes propres règles**

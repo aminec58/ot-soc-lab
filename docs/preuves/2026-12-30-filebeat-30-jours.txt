@@ -1,0 +1,189 @@
+# Rattrapage de Filebeat porte de 7 a 30 jours sur la sonde : depot ot-soc-lab, commit da71e29a490f560b7672bbadd9ca0f5d9c763840, meme fichier sur main 616d812
+# soc-elastic01 n'a pas ete allumee, faute de memoire : le rattrapage dans Kibana et la fin de d2ac3b5 restent a faire
+
+# 1. Filebeat, seul service redemarre
+[soc-zeek01 2026-12-30 16:43:52 CET] $ sha256sum ~/filebeat.yml.da71e29; sudo diff /etc/filebeat/filebeat.yml ~/filebeat.yml.da71e29
+84ec3b856065d7fdc94ae5846585c47db2c307dffdfe02f5fbeb93fcc4cf26d7  /home/labadmin/filebeat.yml.da71e29
+7a8,10
+> # ignore_older, 30 jours : au-dela, Filebeat marque l'archive comme lue sans l'envoyer. Allonger
+> # le delai apres coup ne la recupere pas en entier : le regler avant une longue absence du SIEM.
+> #
+20c23
+<     ignore_older: 168h
+---
+>     ignore_older: 720h
+34c37
+<     ignore_older: 168h
+---
+>     ignore_older: 720h
+46c49
+<     ignore_older: 168h
+---
+>     ignore_older: 720h
+
+[soc-zeek01 2026-12-30 16:43:52 CET] $ sudo cp -p /etc/filebeat/filebeat.yml /root/filebeat.yml.avant-da71e29 && sudo install -m 600 ~/filebeat.yml.da71e29 /etc/filebeat/filebeat.yml && sudo filebeat test config -c /etc/filebeat/filebeat.yml; echo code $?; sudo sha256sum /root/filebeat.yml.avant-da71e29 /etc/filebeat/filebeat.yml; sudo ls -l /etc/filebeat/filebeat.yml
+Config OK
+code 0
+62c83537fba7d8949055f6975fcd0d411b446a05ef36004303e2359ccdf64c1a  /root/filebeat.yml.avant-da71e29
+84ec3b856065d7fdc94ae5846585c47db2c307dffdfe02f5fbeb93fcc4cf26d7  /etc/filebeat/filebeat.yml
+-rw------- 1 root root 2645 Dec 30 16:43 /etc/filebeat/filebeat.yml
+
+[soc-zeek01 2026-12-30 16:43:55 CET] $ sudo systemctl restart filebeat; sleep 4; systemctl is-active filebeat zeek ot-score; systemctl show filebeat -p NRestarts,ActiveEnterTimestamp; free -m | sed -n 2p
+active
+active
+active
+NRestarts=0
+ActiveEnterTimestamp=Wed 2026-12-30 16:43:58 CET
+Mem:             960         596          81           0         442         363
+
+# 2. Arret propre de l'IHM et de l'automate pour liberer de la memoire (PC Windows)
+2026-12-30 16:44:16 RAM libre 998 Mo, vmrun stop C:\LAB-OT\ot-hmi01\ot-hmi01.vmx soft
+code 0 16:44:24
+2026-12-30 16:44:24 RAM libre 1447 Mo, vmrun stop C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx soft
+code 0 16:44:35
+16:44:39 RAM libre 1735 Mo
+16:44:44 RAM libre 1757 Mo
+16:44:48 RAM libre 1755 Mo
+16:44:52 RAM libre 1759 Mo
+Total running VMs: 2
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+# soc-elastic01 prend environ 2100 Mo (1115 Mo libres avant son arret le 25/12 a 18:05, 3196 apres). Avec 1759 Mo libres, elle ne tient pas avec 400 Mo de marge
+
+# 3. Remise en marche de l'automate, puis de l'IHM (PC Windows)
+alimentation Online
+2026-12-30 16:45:16 RAM libre 1792 Mo, vmrun start C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx nogui
+code 0
+2026-12-30 16:45:30 RAM libre 1474 Mo, vmrun start C:\LAB-OT\ot-hmi01\ot-hmi01.vmx nogui
+code 0
+16:45:44 RAM libre 593 Mo
+Total running VMs: 4
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+
+# 4. Etat apres la remise en marche. A ecarter des mesures et des captures : 16:44 a 16:47, arret voulu
+[soc-zeek01 2026-12-30 16:48:12 CET] $ systemctl is-active zeek ot-score filebeat; sudo jq -c "select(.ts>=1798645380)|[(.ts|strflocaltime(\"%T\")),.type,.score,.anormales,.message]" /var/log/ot-score/score.log; sudo cat /opt/zeek/logs/current/notice.log | jq -c "select(.ts>=1798645380)|[(.ts|strflocaltime(\"%T\")),.note,.msg]"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024 or .quantity==5)|[(.ts|strflocaltime(\"%T\")),.address,.response_values]" | tail -4; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -2; free -m | sed -n 2p
+active
+active
+active
+["16:43:00","score",1.38,0,null]
+["16:44:00","score",1.4,0,null]
+["16:44:30","anomalie",23.0,null,"Trafic inhabituel vers 10.50.10.10 : requetes 19 (normal 42)"]
+["16:45:00","score",19000.84,6,null]
+["16:46:00","score",19000.84,12,null]
+["16:47:00","score",21.0,3,null]
+["16:48:00","score",3.46,0,null]
+["16:44:21","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s"]
+["16:45:50","OTModbus::PLC_Restarted","Programme de 10.50.10.10 redemarre : heartbeat passe de 3397 a 4 en 92.5 s"]
+["16:48:10",0,[749,4,1,1,143]]
+["16:48:11",0,[757,4,1,1,144]]
+["16:48:11",1024,[300,800,100,950]]
+["16:48:12",0,[765,4,1,1,145]]
+["16:40:24",1885,0]
+["16:45:24",1464,0]
+Mem:             960         616          69           0         433         343
+
+[ot-hmi01 2026-12-30 16:48:12 CET] $ uptime; systemctl is-active hmi-poller; journalctl -u hmi-poller -b --no-pager -o cat | tail -8; tail -3 /var/log/ot-soc/hmi_baseline.csv
+ 16:48:12 up 2 min,  1 user,  load average: 0.09, 0.12, 0.05
+active
+Started hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline).
+2026-12-30 16:45:51,206 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2026-12-30 16:45:51,216 INFO changement d'etat : niveau= 48.3% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=4 sp=300/800/100/950 rtt=6.7ms
+2026-12-30 16:46:37,194 INFO changement d'etat : niveau= 30.4% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=50 sp=300/800/100/950 rtt=3.3ms
+2026-12-30T15:48:10.193+00:00,74.9,1,1,0,0,4,1,1,143,300,800,100,950,2.7
+2026-12-30T15:48:11.196+00:00,75.7,1,1,0,0,4,1,1,144,300,800,100,950,4.7
+2026-12-30T15:48:12.194+00:00,76.5,1,1,0,0,4,1,1,145,300,800,100,950,2.9
+
+# 5. Second essai, meme jour : soc-elastic01 allumee 80 s, puis eteinte proprement faute de memoire. Chrome etait encore ouvert (1,4 Go)
+2026-12-30 16:49:49 alimentation Online 100 %, chrome : 19 processus
+16:49:49 RAM libre 634 Mo, vmrun stop C:\LAB-OT\ot-hmi01\ot-hmi01.vmx soft
+code 0 16:49:53
+16:49:53 RAM libre 1218 Mo, vmrun stop C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx soft
+code 0 16:49:58
+16:50:02 RAM libre 2419 Mo
+16:50:06 RAM libre 2412 Mo
+16:50:11 RAM libre 2353 Mo
+Total running VMs: 2
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+
+[soc-zeek01 2026-12-30 16:50:59 CET] $ sudo systemctl stop filebeat; systemctl is-active filebeat zeek ot-score; date +%T
+inactive
+active
+active
+16:51:02
+
+2026-12-30 16:51:18 vmrun start C:\LAB-OT\soc-elastic01\soc-elastic01.vmx nogui
+code 0 16:51:20
+# RAM libre de Windows (Mo), releve toutes les 4 s. Arret propre sous 400 Mo
+16:51:03 2389
+16:51:08 2367
+16:51:12 2390
+16:51:16 2398
+16:51:20 2310
+16:51:24 2139
+16:51:29 2034
+16:51:33 1991
+16:51:37 1810
+16:51:41 1589
+16:51:45 1216
+16:51:50 1065
+16:51:54 919
+16:51:58 765
+16:52:02 719
+16:52:06 619
+16:52:11 551
+16:52:15 456
+16:52:19 384
+16:52:23 361
+16:52:27 346
+16:52:40 ARRET 346 Mo, code 0
+# Elasticsearch n'a pas eu le temps de repondre : ajouter-score.sh n'a pas ete lance, la fin de d2ac3b5 n'est pas installee
+
+# 6. Remise en etat. A ecarter des mesures et des captures : 16:49 a 16:57, arret voulu
+2026-12-30 16:55:53 RAM libre 2485 Mo, vmrun start C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx nogui
+code 0
+2026-12-30 16:56:05 RAM libre 2098 Mo, vmrun start C:\LAB-OT\ot-hmi01\ot-hmi01.vmx nogui
+code 0
+16:56:16 RAM libre 1297 Mo
+Total running VMs: 4
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+
+[soc-zeek01 2026-12-30 16:58:18 CET] $ sudo systemctl start filebeat; sleep 2; systemctl is-active zeek ot-score filebeat; sudo jq -c "select(.ts>=1798645740)|[(.ts|strflocaltime(\"%T\")),.type,.score,.anormales,.message]" /var/log/ot-score/score.log; sudo cat /opt/zeek/logs/current/notice.log | jq -c "select(.ts>=1798645740)|[(.ts|strflocaltime(\"%T\")),.note,.msg]"; sudo cat /opt/zeek/logs/current/modbus_detailed.log | jq -c "select(.address==1024)|[(.ts|strflocaltime(\"%T\")),.response_values]" | tail -1; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -2; free -m | sed -n 2p
+active
+active
+active
+["16:49:00","score",2.8,0,null]
+["16:50:00","anomalie",19.0,null,"Trafic inhabituel vers 10.50.10.10 : requetes 23 (normal 42)"]
+["16:50:00","score",9.0,0,null]
+["16:51:00","score",19000.84,12,null]
+["16:52:00","score",19000.84,12,null]
+["16:53:00","score",19000.84,12,null]
+["16:54:00","score",19000.84,12,null]
+["16:55:00","anomalie",19000.84,null,"Trafic inhabituel vers 10.50.10.10 : fc1_intervalle_min 20 (normal 0.999), fc1_intervalle_max 20 (normal 1.001), fonctions 0 (normal 2)"]
+["16:55:00","score",19000.84,12,null]
+["16:56:00","score",19000.84,12,null]
+["16:57:00","score",19000.84,8,null]
+["16:58:00","score",2.08,0,null]
+["16:49:53","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s"]
+["16:56:25","OTModbus::PLC_Restarted","Programme de 10.50.10.10 redemarre : heartbeat passe de 243 a 3 en 395.1 s"]
+["16:58:15",[300,800,100,950]]
+["16:50:24",1567,0]
+["16:55:24",14,0]
+Mem:             960         594          98           0         427         366
+
+[ot-hmi01 2026-12-30 16:58:18 CET] $ uptime; systemctl is-active hmi-poller; journalctl -u hmi-poller -b --no-pager -o cat | tail -8; tail -3 /var/log/ot-soc/hmi_baseline.csv
+ 16:58:18 up 2 min,  1 user,  load average: 0.14, 0.12, 0.05
+active
+Started hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline).
+2026-12-30 16:56:25,440 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2026-12-30 16:56:25,449 INFO changement d'etat : niveau= 48.8% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=3 sp=300/800/100/950 rtt=8.0ms
+2026-12-30 16:57:12,434 INFO changement d'etat : niveau= 30.2% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=50 sp=300/800/100/950 rtt=3.2ms
+2026-12-30T15:58:16.434+00:00,54.3,1,1,0,0,9,1,1,114,300,800,100,950,4.1
+2026-12-30T15:58:17.433+00:00,54.6,1,1,0,0,9,1,1,115,300,800,100,950,2.6
+2026-12-30T15:58:18.434+00:00,54.9,1,1,0,0,9,1,1,116,300,800,100,950,3.8
