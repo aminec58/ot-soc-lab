@@ -25,7 +25,7 @@ Versions en service : Zeek 9.0.2 (paquet `zeek-9.0` du [dépôt officiel](https:
 
 ```bash
 sudo /opt/zeek/bin/zkg install icsnpp-modbus --version v2.0.0
-sudo /opt/zeek/bin/zeekctl deploy
+sudo /opt/zeek/bin/zeekctl install
 sudo systemctl enable --now zeek
 ```
 
@@ -37,7 +37,9 @@ cat /sys/class/net/ot-span/statistics/tx_packets       # 0 : rien n'est émis
 sudo /opt/zeek/bin/zeekctl status                      # running
 ```
 
-Après un changement de règles : `zeekctl check`, puis `zeekctl deploy`, puis vérifier `loaded_scripts.log` ([exemple](../../docs/preuves/2026-12-25-regles-en-direct.txt)).
+Après un changement de règles : `zeekctl check`, `zeekctl install`, `systemctl restart zeek`, puis vérifier `loaded_scripts.log` ([exemple](../../docs/preuves/2026-12-31-regle-coupures.txt)).
+
+**Pourquoi pas `zeekctl deploy`.** Lancé en SSH, il rattache Zeek à cette session et non à `zeek.service`. À l'extinction du 30/12, la session s'est fermée la première : Zeek a été coupé 6 s trop tôt et a annoncé un arrêt brutal, sans perte de journaux ([relevé](../../docs/preuves/2026-12-31-regle-coupures.txt)). La tâche `zeekctl cron` pourrait avoir le même effet si elle relance Zeek : pas vérifié.
 
 Après un démarrage à froid, tout repart seul : Zeek écoute 15 s après la VM, `ot-span` n'a pas d'adresse et n'émet rien ([relevé](../../docs/preuves/2026-12-31-sonde-apres-demarrage.txt)).
 
@@ -45,14 +47,13 @@ Sorties réelles : [carte d'écoute](../../docs/preuves/2026-12-23-sonde-carte-e
 
 ## À savoir
 
-- **Version des règles en service : commit `9d4afc7`**, avec D17, D18 et `Polling_Too_Slow`, depuis le 25/12/2026 à 16:21 ([mise en service](../../docs/preuves/2026-12-25-score-en-service.txt)).
+- **Version des règles en service : commit `4d5e693`**, depuis le 31/12/2026 à 12:11 ([mise en service](../../docs/preuves/2026-12-31-regle-coupures.txt)) : une coupure n'y compte plus comme un heartbeat figé.
 - **Rejouer une capture sur la sonde : `REGLES= scripts/replay.sh capture.pcap`.** `local.zeek` charge déjà les règles ; sans `REGLES=` vide, elles seraient chargées deux fois.
 - `capture_loss.log` affiche 0 %, mais sans avoir compté un seul accusé TCP : il ne prouve pas l'absence de perte.
 - `policy/protocols/modbus/track-memmap` n'est pas chargé : bruyant, et inadapté à la détection d'écriture.
 - L'horloge suit celle de Windows par VMware Tools, comme l'automate et l'IHM ; `systemd-timesyncd` est désactivé. Les journaux d'avant le 23/12/2026 à 15:29 ont environ 1,2 s d'avance.
 - Dans `local.zeek`, `frameworks/files/detect-MHR` est désactivé, car il interroge un service externe. `digest_salt` a une valeur aléatoire propre à la VM, à générer à l'installation et à ne jamais publier ([différences](../../docs/preuves/2026-12-23-sonde-local-zeek.txt)).
 - `zeekctl netstats` ne marche pas ici : il manque un module Python. Les paquets perdus se lisent dans `stats.log`, champ `pkts_dropped`.
-- À l'extinction du 30/12, Zeek n'a pas été arrêté par `zeekctl` : au démarrage suivant, il a annoncé un arrêt brutal. Aucun journal perdu ; cause à trouver.
 - La sonde n'a pas Internet. Pour une mise à jour, lui rendre un accès temporaire, hors capture.
 
 **Pourquoi la gestion n'est plus sur le NAT de VMware.** Le service NAT ouvre les connexions depuis Windows, qui a une carte dans la cellule OT. La sonde pouvait donc joindre 10.50.10.1, alors que son routage était à 0. Vu de la cellule, ce trafic aurait eu l'adresse du poste d'ingénierie. La gestion est passée sur VMnet11, un réseau host-only sans NAT, et une route `unreachable` bloque la cellule en plus. Preuve : [avant et après](../../docs/preuves/2026-12-23-isolement-sonde.txt).
