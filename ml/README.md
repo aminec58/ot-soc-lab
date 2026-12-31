@@ -71,7 +71,7 @@ Comparaison complète avec les règles, délais et écarts jamais vus : [évalua
 
 ```bash
 # Sur soc-elastic01 : l'index, et le droit d'y écrire
-sudo siem/elastic/installation/ajouter-score.sh
+sudo siem/elastic/installation/mettre-a-jour.sh
 # Sur soc-zeek01
 sudo install -D -m 644 -t /opt/ot-score ml/score_stream.py ml/fenetres.py ml/profil-normal.json
 sudo install -m 644 ml/service/ot-score.service /etc/systemd/system/

@@ -1,0 +1,31 @@
+{
+  "description": "conn.log, ssl.log et known_modbus.log de soc-zeek01 : un index par journal, un seul pipeline",
+  "processors": [
+    { "rename": { "field": "message", "target_field": "event.original", "ignore_missing": true,
+                  "if": "ctx.event?.original == null" } },
+    { "fingerprint": { "description": "Une ligne relue ne compte pas deux fois",
+                       "fields": ["event.original"], "target_field": "_id" } },
+    { "json": { "field": "event.original", "target_field": "zeek.ligne" } },
+    { "dot_expander": { "field": "*", "path": "zeek.ligne" } },
+    { "date": { "field": "zeek.ligne.ts", "target_field": "@timestamp", "formats": ["UNIX"] } },
+    { "set": { "field": "event.ingested", "value": "{{{_ingest.timestamp}}}" } },
+    { "set": { "field": "event.kind", "value": "event" } },
+    { "rename": { "field": "zeek.ligne.id.orig_h", "target_field": "source.ip", "ignore_missing": true } },
+    { "rename": { "field": "zeek.ligne.id.orig_p", "target_field": "source.port", "ignore_missing": true } },
+    { "rename": { "field": "zeek.ligne.id.resp_h", "target_field": "destination.ip", "ignore_missing": true } },
+    { "rename": { "field": "zeek.ligne.id.resp_p", "target_field": "destination.port", "ignore_missing": true } },
+    { "rename": { "field": "zeek.ligne.uid", "target_field": "zeek.session_id", "ignore_missing": true } },
+    { "rename": { "field": "zeek.ligne.proto", "target_field": "network.transport", "ignore_missing": true } },
+    { "rename": { "field": "zeek.ligne.service", "target_field": "network.protocol", "ignore_missing": true } },
+    { "remove": { "field": ["zeek.ligne.id", "zeek.ligne.ts"], "ignore_missing": true } },
+    { "rename": { "if": "ctx._index.contains('zeek.conn')", "field": "zeek.ligne", "target_field": "zeek.conn" } },
+    { "rename": { "if": "ctx._index.contains('zeek.ssl')", "field": "zeek.ligne", "target_field": "zeek.ssl" } },
+    { "rename": { "if": "ctx._index.contains('zeek.known_modbus')", "field": "zeek.ligne",
+                  "target_field": "zeek.known_modbus" } }
+  ],
+  "on_failure": [
+    { "set": { "field": "event.kind", "value": "pipeline_error" } },
+    { "append": { "field": "error.message",
+                  "value": "{{{ _ingest.on_failure_processor_type }}} : {{{ _ingest.on_failure_message }}}" } }
+  ]
+}

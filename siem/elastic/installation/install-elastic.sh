@@ -60,25 +60,15 @@ for _ in $(seq 90); do
 done
 api GET '/_cluster/health?filter_path=status' ''
 
-echo "3. Pipelines et modeles"
-for n in ot-modbus zeek-notice; do
-  api PUT "/_ingest/pipeline/$n" "@$ici/../pipeline-$n.json"
-  api PUT "/_index_template/$n" "@$ici/../modele-$n.json"
-done
-
-echo "4. Droits"
+echo "3. Comptes, pipelines et droits"
 lecteur=$(hasard)
-api PUT /_security/role/ot_lecture '{
-  "indices": [{"names": ["logs-ot.modbus-*", "logs-zeek.notice-*"], "privileges": ["read", "view_index_metadata"]}],
-  "applications": [{"application": "kibana-.kibana", "privileges": ["feature_dashboard_v2.read", "feature_discover_v2.read"], "resources": ["space:default"]}]}'
 api PUT /_security/user/lecture "{\"password\": \"$lecteur\", \"roles\": [\"ot_lecture\"]}"
-cle=$(api POST /_security/api_key '{"name": "filebeat-soc-zeek01", "role_descriptors": {"envoi": {
-  "cluster": ["monitor"],
-  "indices": [{"names": ["logs-ot.modbus-default", "logs-zeek.notice-default"], "privileges": ["create_doc", "auto_configure"]}]}}}')
+cle=$(api POST /_security/api_key '{"name": "filebeat-soc-zeek01", "role_descriptors": {"envoi": {}}}')
 printf '# Filebeat, ES_API_KEY :\n# %s\n' "$(sed -E 's/.*"id":"([^"]+)".*"api_key":"([^"]+)".*/\1:\2/' <<<"$cle")" \
   >>/root/elastic-secrets
+"$ici/mettre-a-jour.sh"
 
-echo "5. Kibana"
+echo "4. Kibana"
 kb=/opt/kibana
 install -m 600 "$ici/kibana.yml" $kb/config/kibana.yml
 cp $es/config/certs/http.crt $kb/config/http.crt
@@ -95,7 +85,7 @@ for _ in $(seq 90); do
   sleep 2
 done
 
-echo "6. Tableau de bord"
+echo "5. Tableau de bord"
 importer() {
   curl -sS --fail-with-body -K /root/elastic-secrets -H 'kbn-xsrf: 1' \
     "http://$IP:5601/api/saved_objects/_import?overwrite=true" \
@@ -108,6 +98,4 @@ until importer; do
   essai=$((essai + 1))
   sleep 5
 done
-echo "7. Score de la sonde"
-"$ici/ajouter-score.sh"
 echo "Pret : http://$IP:5601/app/dashboards?auth_provider_hint=lecture#/view/ot-cellule"
