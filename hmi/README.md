@@ -42,6 +42,22 @@ journalctl -u hmi-poller -f
 
 L'unité tourne sous l'utilisateur `hmi`, avec un système de fichiers en lecture seule hors `/var/log/ot-soc` (`ProtectSystem=strict`).
 
+## Revenir à un état sain
+
+Avant un essai, prendre un snapshot daté, VM éteinte (`clean-baseline-AAAAMMJJ`). Depuis le PC hôte :
+
+```powershell
+vmrun stop ot-hmi01.vmx soft
+vmrun snapshot ot-hmi01.vmx clean-baseline-20270101
+vmrun start ot-hmi01.vmx nogui
+```
+
+Pour y revenir : `vmrun stop`, `vmrun revertToSnapshot ot-hmi01.vmx clean-baseline-20270101`, puis `vmrun start`.
+
+Essayé sur le lab le 01/01/2027 ([relevé](../docs/preuves/2027-01-01-restauration-ihm.txt)) : le polling reprend seul 16 s après l'ordre de démarrage, l'heure est resynchronisée et les 621 lectures suivantes restent à 1 s (0,990 à 1,008 s). Chaque arrêt lève une alerte `Polling_Silence` sur la sonde, 3 s après la dernière lecture : c'est attendu.
+
+Le retour efface tout ce que la VM a écrit depuis le snapshot, journal CSV compris. Copier le CSV avant.
+
 ## Options
 
 | Option | Défaut | Rôle |

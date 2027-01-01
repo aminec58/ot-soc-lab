@@ -1,0 +1,179 @@
+# Restauration d'ot-hmi01 par snapshot VMware, lab OT-SOC isole, 01/01/2027
+# Coupures de lecture : 24 s (14:48:06 a 14:48:30, CSV de l'IHM), puis 26 s (14:49:41 a 14:50:07, journal de la sonde)
+
+# 1. Etat de depart
+[ot-hmi01 2027-01-01 14:48:04 CET] $ uptime -s; timedatectl show -p NTPSynchronized -p TimeUSec; systemctl is-active hmi-poller; systemctl is-enabled hmi-poller
+2027-01-01 10:28:32
+NTPSynchronized=yes
+TimeUSec=Fri 2027-01-01 14:48:04 CET
+active
+enabled
+
+[ot-hmi01 2027-01-01 14:48:04 CET] $ F=/var/log/ot-soc/hmi_baseline.csv; stat -c "%s octets, modifie %y" $F; wc -l $F; sha256sum $F; head -2 $F; tail -1 $F; ls -l /var/log/ot-soc ~ | head -20; df -h / | tail -1
+14567606 octets, modifie 2027-01-01 14:48:04.696199761 +0100
+190961 /var/log/ot-soc/hmi_baseline.csv
+7b968374b2c40a5a717c6a6b7168544754cd0442171424981b3d8c1f75941bcc  /var/log/ot-soc/hmi_baseline.csv
+ts_utc,niveau_pct,pompe,vanne,alarme_hh,alarme_ll,debit_sortie,nb_demarrages,etat,heartbeat,sp_bas,sp_haut,sp_tb,sp_th,rtt_ms
+2026-12-23T09:15:44.692+00:00,33.6,1,1,0,0,4,9,1,1094,300,800,100,950,15.8
+2027-01-01T13:48:04.696+00:00,42.9,1,1,0,0,4,117,1,5548,300,800,100,950,3.0
+/home/labadmin:
+total 12
+drwxrwxr-x 2 labadmin labadmin 4096 Dec 23 10:15 jalon-1
+drwxrwxr-x 6 labadmin labadmin 4096 Dec 22 22:03 ot-soc-lab
+-rw-r--r-- 1 labadmin labadmin  276 Dec 23 15:03 w4.sh
+
+/var/log/ot-soc:
+total 14232
+-rw-r--r-- 1 hmi hmi 14567606 Jan  1 14:48 hmi_baseline.csv
+/dev/sda2        24G  5.0G   18G  23% /
+
+# 2. Arret propre, snapshot VM eteinte, redemarrage (PC Windows)
+[PC Windows 2027-01-01 14:48:05] > vmrun listSnapshots C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+Total snapshots: 1
+avant-baseline-24h
+code 0, fini a 14:48:05
+
+[PC Windows 2027-01-01 14:48:05] > vmrun stop C:\LAB-OT\ot-hmi01\ot-hmi01.vmx soft
+code 0, fini a 14:48:10
+
+[PC Windows 2027-01-01 14:48:10] > vmrun snapshot C:\LAB-OT\ot-hmi01\ot-hmi01.vmx clean-baseline-20270101
+code 0, fini a 14:48:11
+
+[PC Windows 2027-01-01 14:48:11] > vmrun listSnapshots C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+Total snapshots: 2
+avant-baseline-24h
+clean-baseline-20270101
+code 0, fini a 14:48:11
+
+[PC Windows 2027-01-01 14:48:11] > vmrun start C:\LAB-OT\ot-hmi01\ot-hmi01.vmx nogui
+code 0, fini a 14:48:13
+
+[PC Windows 2027-01-01 14:48:13] > vmrun list
+Total running VMs: 4
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+code 0, fini a 14:48:14
+
+# 3. Apres le snapshot : l'IHM relit l'automate. Partie du CSV figee par le snapshot, puis fichier temoin
+[ot-hmi01 2027-01-01 14:49:23 CET] $ uptime -s; timedatectl show -p NTPSynchronized; systemctl is-active hmi-poller; journalctl -u hmi-poller -b --no-pager -o cat | head -8
+2027-01-01 14:48:19
+NTPSynchronized=yes
+active
+Started hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline).
+2027-01-01 14:48:30,790 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2027-01-01 14:48:30,801 INFO changement d'etat : niveau= 63.8% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=5575 sp=300/800/100/950 rtt=9.3ms
+2027-01-01 14:48:59,787 INFO changement d'etat : niveau= 79.5% pompe=0 vanne=1 HH=0 LL=0 etat=2 hb=5604 sp=300/800/100/950 rtt=3.2ms
+
+[ot-hmi01 2027-01-01 14:49:23 CET] $ F=/var/log/ot-soc/hmi_baseline.csv; N=$(awk -F, "NR>1 && \$1 < \"2027-01-01T13:48:11\" {n=NR} END{print n}" $F); echo "lignes ecrites avant le snapshot : $N"; head -n $N $F | wc -c; head -n $N $F | sha256sum; sed -n "${N}p;$((N+1))p" $F; echo "lignes ecrites apres le snapshot : $(( $(wc -l < $F) - N ))"; tail -1 $F
+lignes ecrites avant le snapshot : 190963
+14567760
+beae79b4e6bf3db23dc45472fd8ad0a304ae6e0c19a5df672d95b770129e143e  -
+2027-01-01T13:48:06.697+00:00,44.5,1,1,0,0,4,117,1,5550,300,800,100,950,3.3
+2027-01-01T13:48:30.801+00:00,63.8,1,1,0,0,4,117,1,5575,300,800,100,950,9.3
+lignes ecrites apres le snapshot : 54
+2027-01-01T13:49:23.787+00:00,57.9,0,1,0,0,9,117,2,5628,300,800,100,950,3.0
+
+[ot-hmi01 2027-01-01 14:49:24 CET] $ echo "cree apres le snapshot, $(date)" > ~/temoin-apres-snapshot; ls -l --time-style=full-iso ~/temoin-apres-snapshot; cat ~/temoin-apres-snapshot; sync
+-rw-rw-r-- 1 labadmin labadmin 53 2027-01-01 14:49:24.220999045 +0100 /home/labadmin/temoin-apres-snapshot
+cree apres le snapshot, Fri Jan  1 14:49:24 CET 2027
+
+# 4. Arret propre, retour au snapshot, redemarrage (PC Windows)
+[PC Windows 2027-01-01 14:49:41] > vmrun stop C:\LAB-OT\ot-hmi01\ot-hmi01.vmx soft
+code 0, fini a 14:49:48
+
+[PC Windows 2027-01-01 14:49:49] > vmrun revertToSnapshot C:\LAB-OT\ot-hmi01\ot-hmi01.vmx clean-baseline-20270101
+code 0, fini a 14:49:49
+
+[PC Windows 2027-01-01 14:49:49] > vmrun listSnapshots C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+Total snapshots: 2
+avant-baseline-24h
+clean-baseline-20270101
+code 0, fini a 14:49:50
+
+[PC Windows 2027-01-01 14:49:50] > vmrun start C:\LAB-OT\ot-hmi01\ot-hmi01.vmx nogui
+code 0, fini a 14:49:51
+
+[PC Windows 2027-01-01 14:49:51] > vmrun list
+Total running VMs: 4
+C:\LAB-ML\MLAD-SENSOR\MLAD-SENSOR.vmx
+C:\LAB-OT\soc-zeek01\soc-zeek01.vmx
+C:\LAB-OT\actif\ot-plc01\ot-plc01.vmx
+C:\LAB-OT\ot-hmi01\ot-hmi01.vmx
+code 0, fini a 14:49:52
+
+# 5. Apres le retour : temoin disparu, CSV d'avant le snapshot identique (memes SHA256 qu'aux points 1 et 3)
+# Les lectures faites entre le snapshot et le retour (14:48:30 a 14:49:41) ne sont plus dans la VM, c'est attendu
+[ot-hmi01 2027-01-01 14:50:54 CET] $ uptime -s; timedatectl show -p NTPSynchronized; systemctl is-active hmi-poller; journalctl -u hmi-poller -b --no-pager -o cat | head -8; journalctl --list-boots --no-pager | tail -3
+2027-01-01 14:49:57
+NTPSynchronized=yes
+active
+Started hmi-poller.service - IHM de reference Modbus/TCP (lab OT-SOC, baseline).
+2027-01-01 14:50:07,401 INFO session Modbus/TCP ouverte vers 10.50.10.10:502 (unit 1)
+2027-01-01 14:50:07,408 INFO changement d'etat : niveau= 31.6% pompe=1 vanne=1 HH=0 LL=0 etat=1 hb=5671 sp=300/800/100/950 rtt=5.8ms
+ -2 [id de demarrage] Thu 2026-12-31 21:58:47 CET Thu 2026-12-31 23:22:27 CET
+ -1 [id de demarrage] Fri 2027-01-01 10:28:39 CET Fri 2027-01-01 14:48:09 CET
+  0 [id de demarrage] Fri 2027-01-01 14:50:02 CET Fri 2027-01-01 14:50:54 CET
+
+[ot-hmi01 2027-01-01 14:50:55 CET] $ ls -l ~/temoin-apres-snapshot
+ls: cannot access '/home/labadmin/temoin-apres-snapshot': No such file or directory
+
+[ot-hmi01 2027-01-01 14:50:55 CET] $ F=/var/log/ot-soc/hmi_baseline.csv; head -n 190963 $F | wc -c; head -n 190963 $F | sha256sum; head -c 14567606 $F | sha256sum; head -2 $F; sed -n "190963p;190964p" $F; echo "lignes ecrites depuis le retour : $(( $(wc -l < $F) - 190963 ))"; tail -1 $F
+14567760
+beae79b4e6bf3db23dc45472fd8ad0a304ae6e0c19a5df672d95b770129e143e  -
+7b968374b2c40a5a717c6a6b7168544754cd0442171424981b3d8c1f75941bcc  -
+ts_utc,niveau_pct,pompe,vanne,alarme_hh,alarme_ll,debit_sortie,nb_demarrages,etat,heartbeat,sp_bas,sp_haut,sp_tb,sp_th,rtt_ms
+2026-12-23T09:15:44.692+00:00,33.6,1,1,0,0,4,9,1,1094,300,800,100,950,15.8
+2027-01-01T13:48:06.697+00:00,44.5,1,1,0,0,4,117,1,5550,300,800,100,950,3.3
+2027-01-01T13:50:07.408+00:00,31.6,1,1,0,0,4,118,1,5671,300,800,100,950,5.8
+lignes ecrites depuis le retour : 49
+2027-01-01T13:50:55.398+00:00,65.6,1,1,0,0,9,118,1,5719,300,800,100,950,3.0
+
+# 6. Dix minutes de lecture apres le retour
+[ot-hmi01 2027-01-01 15:00:27 CET] $ F=/var/log/ot-soc/hmi_baseline.csv; tail -n +190964 $F | python3 -c "import sys,datetime as d; r=[l.split(\",\") for l in sys.stdin]; t=[d.datetime.fromisoformat(x[0]) for x in r]; e=[(b-a).total_seconds() for a,b in zip(t,t[1:])]; print(len(t),\"lectures de\",t[0].time(),\"a\",t[-1].time(),\"UTC, ecart min %.3f s, max %.3f s\"%(min(e),max(e))); print(\"consignes vues :\",{tuple(x[10:14]) for x in r})"; systemctl is-active hmi-poller; journalctl -u hmi-poller -b --no-pager -o cat | grep -cE "ERROR|WARNING"; chronyc tracking 2>/dev/null | grep "System time"; timedatectl | grep synchronized; date "+%F %T.%3N"
+621 lectures de 13:50:07.408000 a 14:00:27.399000 UTC, ecart min 0.990 s, max 1.008 s
+consignes vues : {('300', '800', '100', '950')}
+active
+0
+System clock synchronized: yes
+2027-01-01 15:00:27.654
+
+# 7. Vu de la sonde : une alerte Polling_Silence par arret, rien d'autre ce jour
+# Le message « No such file » vient de la rotation de 15:00 : conn.log et stats.log n'etaient pas encore recrees
+[soc-zeek01 2027-01-01 15:00:29 CET] $ sudo sh -c "zcat /opt/zeek/logs/2027-01-01/notice.*.gz 2>/dev/null; cat /opt/zeek/logs/current/notice.log 2>/dev/null" | jq -c "[(.ts|strflocaltime(\"%F %T\")),.note,.msg]"
+["2027-01-01 14:48:09","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s"]
+["2027-01-01 14:49:44","OTModbus::Polling_Silence","Plus de polling FC1 de 10.50.10.20 vers 10.50.10.10 depuis 3.0 s"]
+
+[soc-zeek01 2027-01-01 15:00:29 CET] $ sudo sh -c "zcat /opt/zeek/logs/2027-01-01/conn.1[45]*.gz 2>/dev/null; cat /opt/zeek/logs/current/conn.log" | jq -c "select(.[\"id.resp_p\"]==502 or .[\"id.resp_p\"]==8443)|[(.ts|strflocaltime(\"%T\")),.[\"id.orig_h\"],.[\"id.resp_p\"],.conn_state,.duration]"
+cat: /opt/zeek/logs/current/conn.log: No such file or directory
+["10:29:02","10.50.10.20",502,"SF",15545.552936792374]
+["14:48:30","10.50.10.20",502,"SF",71.9977548122406]
+
+[soc-zeek01 2027-01-01 15:00:29 CET] $ sudo jq -c "select(.ts>=1798811100)|[(.ts|strflocaltime(\"%T\")),.type,.score,.anormales,.message]" /var/log/ot-score/score.log; sudo cat /opt/zeek/logs/current/stats.log | jq -c "[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]" | tail -5
+["14:45:00","score",1.16,0,null]
+["14:46:00","score",1.3,0,null]
+["14:47:00","score",0.97,0,null]
+["14:48:00","score",1.65,0,null]
+["14:48:15","anomalie",17.0,null,"Trafic inhabituel vers 10.50.10.10 : requetes 25 (normal 42)"]
+["14:49:00","score",19000.84,6,null]
+["14:49:50","anomalie",16.0,null,"Trafic inhabituel vers 10.50.10.10 : requetes 26 (normal 42)"]
+["14:50:00","score",27.0,2,null]
+["14:51:00","score",19000.84,4,null]
+["14:52:00","score",2.48,0,null]
+["14:53:00","score",1.61,0,null]
+["14:54:00","score",2.21,0,null]
+["14:55:00","score",1.97,0,null]
+["14:56:00","score",1.75,0,null]
+["14:57:00","score",1.22,0,null]
+["14:58:00","score",1.84,0,null]
+["14:59:00","score",0.84,0,null]
+["15:00:00","score",1.46,0,null]
+cat: /opt/zeek/logs/current/stats.log: No such file or directory
+
+[soc-zeek01 2027-01-01 15:00:44 CET] $ sudo sh -c "zcat /opt/zeek/logs/2027-01-01/stats.14*.gz; cat /opt/zeek/logs/current/stats.log 2>/dev/null" | jq -c "select(.ts>=1798811100)|[(.ts|strflocaltime(\"%T\")),.pkts_proc,.pkts_dropped]"
+["14:48:48",2048,0]
+["14:53:48",1990,0]
+["14:58:48",1941,0]
+
+# A ecarter des captures : 01/01/2027 de 14:48 a 14:52
